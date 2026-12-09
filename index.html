@@ -143,6 +143,32 @@
       font-size: 1rem;
     }
 
+    .senha-acoes {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .btn-mostrar-senha {
+      background: #ffffff;
+      color: var(--primary-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-mostrar-senha:hover,
+    .btn-mostrar-senha:focus {
+      background: #f0f4f8;
+      outline: 2px solid var(--focus-outline);
+    }
+
     .radios-tipo {
       display: flex;
       gap: 16px;
@@ -152,6 +178,24 @@
     .radios-tipo label {
       font-weight: bold;
       cursor: pointer;
+    }
+
+    .status-registro {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: var(--accent);
+    }
+
+    .aviso-erro-login {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background-color: #fdecea;
+      border: 1px solid #c62828;
+      color: #8e1b1b;
+      font-size: 0.92rem;
+      font-weight: bold;
     }
 
     footer {
@@ -173,6 +217,18 @@
       padding: 0;
     }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -181,6 +237,8 @@
 <body>
 
 <main class="container">
+  <div id="avisoAcessibilidadeIndex" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
   <div class="logo-container">
     <img src="logo.jpg" alt="Logotipo da RH Sem Limites" class="logo-img">
   </div>
@@ -203,29 +261,60 @@
     <form id="formLogin" onsubmit="acaoLogin(event)">
       <div class="form-group" id="groupUsuario">
         <label for="campoUsuario" id="labelUsuario">E-mail ou CPF do Candidato *</label>
-        <input type="text" id="campoUsuario" required aria-required="true">
+        <input type="text" id="campoUsuario" required aria-required="true" oninput="formatarCampoLogin(this)">
       </div>
 
       <div class="form-group">
         <label for="campoSenha">Senha *</label>
         <input type="password" id="campoSenha" required aria-required="true">
+        <div class="senha-acoes">
+          <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('campoSenha', this)">👁️ Mostrar Senha</button>
+          <button type="button" class="link-sub" style="font-size: 0.9rem;" onclick="abrirRecuperarSenha()">Esqueci a senha</button>
+        </div>
       </div>
 
       <button type="submit" class="btn">Entrar</button>
-      
-      <!-- BOTÃO DE RECUPERAÇÃO DE SENHA -->
-      <div style="text-align: right; margin-top: 8px;">
-        <button type="button" class="link-sub" style="font-size: 0.9rem;" onclick="abrirRecuperarSenha()">Esqueceu sua senha?</button>
-      </div>
+      <p id="msgErroLogin" class="aviso-erro-login hidden" role="alert"></p>
     </form>
   </div>
 
   <!-- PAINEL DE PRIMEIRO ACESSO -->
   <div id="boxPrimeiroAcesso" class="box-opcao hidden" role="region" aria-label="Opções de Cadastro">
-    <h3>Escolha como deseja se cadastrar:</h3>
-    <div class="btn-group" style="margin-top: 14px;">
-      <a href="candidato.html" id="linkCadCandidato" class="btn">Sou Candidato (Pessoa Física)</a>
-      <a href="empresa.html" class="btn btn-primeiro-acesso" style="text-align: center;">Sou Empresa / Contratante (CNPJ)</a>
+    <h3>1º Escolha o tipo de cadastro:</h3>
+    <div class="radios-tipo">
+      <label><input type="radio" name="tipoCadastro" value="candidato" onchange="escolherCategoriaCadastro('candidato')"> CPF (Candidato)</label>
+      <label><input type="radio" name="tipoCadastro" value="empresa" onchange="escolherCategoriaCadastro('empresa')"> CNPJ (Empresa)</label>
+    </div>
+
+    <!-- ABRE SOMENTE APÓS CLICAR EM CPF OU CNPJ -->
+    <div id="blocoCredenciaisPrimeiroAcesso" class="hidden">
+      <h3 id="tituloCredenciaisCadastro">2º Defina seu e-mail, documento e senha:</h3>
+      <form id="formPrimeiroAcessoCredenciais" onsubmit="salvarCredenciaisPrimeiroAcesso(event)">
+        <div class="form-group">
+          <label for="cadDocumento" id="labelCadDocumento">CPF *</label>
+          <input type="text" id="cadDocumento" placeholder="000.000.000-00" oninput="formatarDocumentoCadastro(this)" required>
+        </div>
+
+        <div class="form-group">
+          <label for="cadEmail">E-mail *</label>
+          <input type="email" id="cadEmail" placeholder="seuemail@exemplo.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="cadSenha">Senha *</label>
+          <input type="password" id="cadSenha" placeholder="Crie uma senha" required>
+          <div class="senha-acoes">
+            <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('cadSenha', this)">👁️ Mostrar Senha</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn" style="background-color: var(--accent);">Registrar Acesso</button>
+        <p id="msgRegistroPrimeiroAcesso" class="status-registro hidden"></p>
+      </form>
+
+      <div id="blocoProsseguirCadastro" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <a href="candidato.html" id="linkProsseguirCadastro" class="btn">Continuar para o Formulário Completo</a>
+      </div>
     </div>
   </div>
 </main>
@@ -241,7 +330,7 @@
   <form action="https://formsubmit.co/rhsemlimites2024@gmail.com" method="POST">
     <input type="hidden" name="_subject" value="Novo Contato pelo Site - RH Sem Limites">
     <input type="hidden" name="_captcha" value="false">
-    
+
     <div class="form-group">
       <label for="nomeContato">Nome *</label>
       <input type="text" id="nomeContato" name="name" required>
@@ -266,13 +355,24 @@
 <!-- MODAL RECUPERAÇÃO DE SENHA -->
 <div id="modalRecuperarSenha" class="box-opcao hidden" role="dialog" aria-modal="true" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
   <h3>Recuperar Acesso / Senha</h3>
-  <p style="font-size: 0.9rem; color: #555;">Digite seu e-mail cadastrado ou CNPJ/CPF para receber as instruções de redefinição:</p>
+  <p style="font-size: 0.9rem; color: #555;">Digite seu e-mail cadastrado, CNPJ/CPF ou usuário para receber ou redefinir o acesso:</p>
   <form onsubmit="enviarRecuperacaoSenha(event)">
     <div class="form-group">
-      <label for="dadoRecuperacao">E-mail, CPF ou CNPJ *</label>
+      <label for="dadoRecuperacao">E-mail, CPF, CNPJ ou Usuário *</label>
       <input type="text" id="dadoRecuperacao" placeholder="Digite aqui..." required>
     </div>
-    <button type="submit" class="btn" style="background-color: var(--accent);">Enviar Instruções</button>
+
+    <div id="blocoRedefinirAdmin" class="hidden">
+      <div class="form-group">
+        <label for="novaSenhaAdminIndex">Nova Senha ADM *</label>
+        <input type="password" id="novaSenhaAdminIndex" placeholder="Digite a nova senha">
+        <div class="senha-acoes">
+          <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('novaSenhaAdminIndex', this)">👁️ Mostrar Senha</button>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn" style="background-color: var(--accent);">Enviar / Redefinir</button>
     <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharRecuperarSenha()">Cancelar</button>
   </form>
 </div>
@@ -282,52 +382,376 @@
   <h3>Acesso Restrito - Administrador</h3>
   <form onsubmit="acessarPainelAdmin(event)">
     <div class="form-group">
-      <label for="senhaAdmin">Senha de Acesso ADM *</label>
-      <input type="password" id="senhaAdmin" placeholder="Digite a senha" required>
+      <label for="usuarioAdmin">Usuário do Diretor *</label>
+      <input type="text" id="usuarioAdmin" value="adm-odacir" autocomplete="username" required>
     </div>
+
+    <div class="form-group">
+      <label for="senhaAdmin">Senha de Acesso ADM *</label>
+      <input type="password" id="senhaAdmin" placeholder="Digite a senha" autocomplete="current-password" required>
+      <div class="senha-acoes">
+        <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('senhaAdmin', this)">👁️ Mostrar Senha</button>
+        <button type="button" class="link-sub" style="font-size: 0.9rem;" onclick="abrirRecuperarSenhaAdmin()">Esqueci a senha</button>
+      </div>
+    </div>
+
     <button type="submit" class="btn" style="background-color: var(--primary-dark);">Entrar no ADM</button>
     <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharAdmin()">Cancelar</button>
   </form>
 </div>
 
 <script>
+  const CREDENCIAIS_MASTER_PADRAO = {
+    usuario: 'adm-odacir',
+    senha: 'adm1234'
+  };
+
+  let categoriaCadastroSelecionada = null;
+
+  function falarIndex(texto) {
+    const el = document.getElementById('avisoAcessibilidadeIndex');
+    if (!el) return;
+    el.textContent = '';
+    setTimeout(function () {
+      el.textContent = texto;
+    }, 35);
+  }
+
+  function exibirErroLogin(mensagem) {
+    const el = document.getElementById('msgErroLogin');
+    if (el) {
+      el.textContent = mensagem;
+      el.classList.remove('hidden');
+    }
+    falarIndex(mensagem);
+    alert(mensagem);
+  }
+
+  function limparErroLogin() {
+    const el = document.getElementById('msgErroLogin');
+    if (el) {
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+  }
+
+  function formatarCPF(valor) {
+    const digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
+    return digitos
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  }
+
+  function formatarCNPJ(valor) {
+    const digitos = String(valor || '').replace(/\D/g, '').slice(0, 14);
+    return digitos
+      .replace(/^(\d{3})(\d)/, '$1.$2')
+      .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2/$3')
+      .replace(/^(\d{3})\.(\d{3})\/(\d{4})(\d{1,2})$/, '$1.$2/$3-$4');
+  }
+
+  function formatarDocumentoCadastro(input) {
+    if (categoriaCadastroSelecionada === 'empresa') {
+      input.value = formatarCNPJ(input.value);
+    } else {
+      input.value = formatarCPF(input.value);
+    }
+  }
+
+  function formatarCampoLogin(input) {
+    limparErroLogin();
+    const tipo = document.querySelector('input[name="tipoLogin"]:checked')?.value || 'candidato';
+    const valor = input.value;
+    if (/[a-zA-Z@]/.test(valor)) {
+      return;
+    }
+    const digitos = valor.replace(/\D/g, '');
+    if (!digitos) {
+      input.value = '';
+      return;
+    }
+    if (tipo === 'empresa' || digitos.length > 11) {
+      input.value = formatarCNPJ(digitos);
+    } else {
+      input.value = formatarCPF(digitos);
+    }
+  }
+
+  function obterUsuariosCadastrados() {
+    const combinados = [];
+
+    function adicionarUsuario(item, tipoPadrao) {
+      if (!item || typeof item !== 'object') return;
+      const docDigitos = String(item.documentoDigitos || item.documento || item.cpf || item.cnpj || '').replace(/\D/g, '');
+      const emailNorm = String(item.email || item.emailNormalizado || '').trim().toLowerCase();
+      if (!docDigitos && !emailNorm) return;
+
+      const jaExiste = combinados.some(function (u) {
+        return (docDigitos && u.documentoDigitos === docDigitos) || (emailNorm && u.email === emailNorm);
+      });
+
+      if (!jaExiste) {
+        combinados.push({
+          ...item,
+          tipo: item.tipo || tipoPadrao || 'candidato',
+          documentoDigitos: docDigitos,
+          email: emailNorm,
+          senha: String(item.senha || '').trim()
+        });
+      }
+    }
+
+    try {
+      const lista = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
+      if (Array.isArray(lista)) lista.forEach(function (u) { adicionarUsuario(u); });
+    } catch (e) {}
+
+    try {
+      const primeiro = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
+      adicionarUsuario(primeiro);
+    } catch (e) {}
+
+    try {
+      const candidatos = JSON.parse(localStorage.getItem('rhSemLimites_candidatos') || '[]');
+      if (Array.isArray(candidatos)) {
+        candidatos.forEach(function (c) {
+          adicionarUsuario({
+            ...c,
+            tipo: 'candidato',
+            documento: c.cpf || c.cpfNormalizado || c.documento || ''
+          }, 'candidato');
+        });
+      }
+    } catch (e) {}
+
+    try {
+      const empresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+      if (Array.isArray(empresas)) {
+        empresas.forEach(function (emp) {
+          adicionarUsuario({
+            ...emp,
+            tipo: 'empresa',
+            documento: emp.cnpj || emp.cnpjNormalizado || emp.documento || ''
+          }, 'empresa');
+        });
+      }
+    } catch (e) {}
+
+    return combinados;
+  }
+
+  function obterCredenciaisMaster() {
+    try {
+      const salvas = JSON.parse(localStorage.getItem('rhSemLimites_credenciaisMaster') || 'null');
+      if (salvas && typeof salvas.usuario === 'string' && salvas.usuario.trim() && typeof salvas.senha === 'string' && salvas.senha.trim()) {
+        return {
+          usuario: salvas.usuario.trim(),
+          senha: salvas.senha.trim()
+        };
+      }
+    } catch (e) {}
+    return CREDENCIAIS_MASTER_PADRAO;
+  }
+
+  function alternarSenha(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '🙈 Ocultar Senha';
+    } else {
+      input.type = 'password';
+      btn.textContent = '👁️ Mostrar Senha';
+    }
+  }
+
   function mostrarLogin() {
+    limparErroLogin();
     document.getElementById('boxLogin').classList.remove('hidden');
     document.getElementById('boxPrimeiroAcesso').classList.add('hidden');
+    document.getElementById('btnLogin').setAttribute('aria-expanded', 'true');
+    document.getElementById('btnPrimeiroAcesso').setAttribute('aria-expanded', 'false');
     document.getElementById('campoUsuario').focus();
+    falarIndex('Formulário de login aberto.');
   }
 
   function mostrarPrimeiroAcesso() {
     document.getElementById('boxPrimeiroAcesso').classList.remove('hidden');
     document.getElementById('boxLogin').classList.add('hidden');
-    document.getElementById('linkCadCandidato').focus();
+    document.getElementById('btnPrimeiroAcesso').setAttribute('aria-expanded', 'true');
+    document.getElementById('btnLogin').setAttribute('aria-expanded', 'false');
+    falarIndex('Opções de primeiro acesso e cadastro abertas. Escolha CPF para candidato ou CNPJ para empresa.');
+  }
+
+  function escolherCategoriaCadastro(tipo) {
+    categoriaCadastroSelecionada = tipo;
+    const labelDoc = document.getElementById('labelCadDocumento');
+    const inputDoc = document.getElementById('cadDocumento');
+    const linkProsseguir = document.getElementById('linkProsseguirCadastro');
+
+    if (tipo === 'empresa') {
+      labelDoc.textContent = 'CNPJ *';
+      inputDoc.placeholder = '000.000/0000-00';
+      inputDoc.value = formatarCNPJ(inputDoc.value);
+      linkProsseguir.href = 'empresa.html';
+      linkProsseguir.textContent = 'Continuar para o Cadastro da Empresa';
+    } else {
+      labelDoc.textContent = 'CPF *';
+      inputDoc.placeholder = '000.000.000-00';
+      inputDoc.value = formatarCPF(inputDoc.value);
+      linkProsseguir.href = 'candidato.html';
+      linkProsseguir.textContent = 'Continuar para o Cadastro do Candidato';
+    }
+
+    document.getElementById('msgRegistroPrimeiroAcesso').classList.add('hidden');
+    document.getElementById('blocoProsseguirCadastro').classList.add('hidden');
+    document.getElementById('blocoCredenciaisPrimeiroAcesso').classList.remove('hidden');
+    inputDoc.focus();
+  }
+
+  function salvarCredenciaisPrimeiroAcesso(e) {
+    e.preventDefault();
+    if (!categoriaCadastroSelecionada) {
+      alert('Escolha primeiro se o cadastro é por CPF ou CNPJ.');
+      return;
+    }
+
+    const documentoBruto = document.getElementById('cadDocumento').value.trim();
+    const documento = categoriaCadastroSelecionada === 'empresa'
+      ? formatarCNPJ(documentoBruto)
+      : formatarCPF(documentoBruto);
+    const documentoDigitos = documento.replace(/\D/g, '');
+    const email = document.getElementById('cadEmail').value.trim().toLowerCase();
+    const senha = document.getElementById('cadSenha').value.trim();
+
+    if (categoriaCadastroSelecionada === 'candidato' && documentoDigitos.length !== 11) {
+      alert('Informe um CPF válido com 11 dígitos.');
+      return;
+    }
+    if (categoriaCadastroSelecionada === 'empresa' && documentoDigitos.length !== 14) {
+      alert('Informe um CNPJ válido com 14 dígitos.');
+      return;
+    }
+    if (!senha) {
+      alert('Crie uma senha para o seu acesso.');
+      return;
+    }
+
+    const registro = {
+      tipo: categoriaCadastroSelecionada,
+      documento,
+      documentoDigitos,
+      email,
+      senha,
+      registradoEm: new Date().toISOString()
+    };
+
+    localStorage.setItem('rhSemLimites_primeiroAcesso', JSON.stringify(registro));
+
+    const usuarios = obterUsuariosCadastrados();
+    const indiceExistente = usuarios.findIndex(
+      (u) =>
+        (documentoDigitos && u.documentoDigitos === documentoDigitos) ||
+        (email && String(u.email || '').toLowerCase() === email)
+    );
+    if (indiceExistente >= 0) {
+      usuarios[indiceExistente] = registro;
+    } else {
+      usuarios.push(registro);
+    }
+    localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(usuarios));
+
+    const baseHref = categoriaCadastroSelecionada === 'empresa' ? 'empresa.html' : 'candidato.html';
+    const params = new URLSearchParams({
+      tipo: categoriaCadastroSelecionada,
+      documento,
+      email
+    });
+    document.getElementById('linkProsseguirCadastro').href = `${baseHref}?${params.toString()}`;
+
+    const msg = document.getElementById('msgRegistroPrimeiroAcesso');
+    msg.textContent = 'Acesso registrado! CPF/CNPJ e e-mail salvos para preencher o formulário.';
+    msg.classList.remove('hidden');
+
+    const blocoProsseguir = document.getElementById('blocoProsseguirCadastro');
+    blocoProsseguir.classList.remove('hidden');
+    document.getElementById('linkProsseguirCadastro').focus();
   }
 
   function mudarFormLogin(tipo) {
+    limparErroLogin();
     const labelUsuario = document.getElementById('labelUsuario');
     const campoUsuario = document.getElementById('campoUsuario');
     if (tipo === 'empresa') {
       labelUsuario.innerText = 'CNPJ da Empresa *';
-      campoUsuario.placeholder = '00.000.000/0000-00';
+      campoUsuario.placeholder = '000.000/0000-00';
+      if (campoUsuario.value && !/[a-zA-Z@]/.test(campoUsuario.value)) {
+        campoUsuario.value = formatarCNPJ(campoUsuario.value);
+      }
     } else {
       labelUsuario.innerText = 'E-mail ou CPF do Candidato *';
-      campoUsuario.placeholder = '';
+      campoUsuario.placeholder = '000.000.000-00 ou seuemail@exemplo.com';
+      if (campoUsuario.value && !/[a-zA-Z@]/.test(campoUsuario.value)) {
+        campoUsuario.value = formatarCPF(campoUsuario.value);
+      }
     }
   }
 
   function acaoLogin(e) {
     e.preventDefault();
-    const tipo = document.querySelector('input[name="tipoLogin"]:checked').value;
+    limparErroLogin();
+
+    const radioSelecionado = document.querySelector('input[name="tipoLogin"]:checked');
+    const tipoMarcado = radioSelecionado ? radioSelecionado.value : 'candidato';
+    const usuarioDigitado = document.getElementById('campoUsuario').value.trim();
+    const usuarioLower = usuarioDigitado.toLowerCase();
+    const usuarioDigitos = usuarioDigitado.replace(/\D/g, '');
+    const senhaDigitada = document.getElementById('campoSenha').value.trim();
+
+    if (!usuarioDigitado || !senhaDigitada) {
+      exibirErroLogin('Preencha o usuário/documento e a senha para entrar.');
+      return;
+    }
+
+    const usuarios = obterUsuariosCadastrados();
+    const contaEncontrada = usuarios.find((u) => {
+      const emailMatch = u.email && String(u.email).toLowerCase() === usuarioLower;
+      const docMatch = usuarioDigitos && String(u.documento || u.documentoDigitos || '').replace(/\D/g, '') === usuarioDigitos;
+      return emailMatch || docMatch;
+    });
+
+    if (!contaEncontrada) {
+      exibirErroLogin('Cadastro não encontrado. Use "Primeiro Acesso / Cadastre-se" para criar sua conta antes de entrar.');
+      return;
+    }
+
+    if (contaEncontrada.senha && senhaDigitada !== contaEncontrada.senha) {
+      exibirErroLogin('Senha não confere com a cadastrada.');
+      return;
+    }
+
+    const tipoDestino = contaEncontrada.tipo || tipoMarcado;
+    localStorage.setItem('rhSemLimites_usuarioLogado', JSON.stringify(contaEncontrada));
+    localStorage.setItem('rhSemLimites_sessaoAtiva', JSON.stringify({
+      ...contaEncontrada,
+      tipo: tipoDestino,
+      cpfNormalizado: tipoDestino === 'candidato' ? usuarioDigitos : '',
+      cnpjNormalizado: tipoDestino === 'empresa' ? usuarioDigitos : ''
+    }));
+
     alert('Login efetuado com sucesso!');
-    if (tipo === 'empresa') {
+    if (tipoDestino === 'empresa') {
       window.location.href = 'painel-empresa.html';
     } else {
-      window.location.href = 'painel-candidato.html';
+      const cpfParam = usuarioDigitos || String(contaEncontrada.documentoDigitos || '').replace(/\D/g, '');
+      window.location.href = cpfParam ? ('painel-candidato.html?cpf=' + cpfParam) : 'painel-candidato.html';
     }
   }
 
   function abrirFaleConosco() {
     document.getElementById('modalFaleConosco').classList.remove('hidden');
+    document.getElementById('nomeContato').focus();
   }
 
   function fecharFaleConosco() {
@@ -335,22 +759,59 @@
   }
 
   function abrirRecuperarSenha() {
+    document.getElementById('blocoRedefinirAdmin').classList.add('hidden');
+    document.getElementById('novaSenhaAdminIndex').required = false;
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
     document.getElementById('dadoRecuperacao').focus();
+  }
+
+  function abrirRecuperarSenhaAdmin() {
+    const cred = obterCredenciaisMaster();
+    fecharAdmin();
+    document.getElementById('dadoRecuperacao').value = cred.usuario;
+    document.getElementById('blocoRedefinirAdmin').classList.remove('hidden');
+    document.getElementById('novaSenhaAdminIndex').required = true;
+    document.getElementById('modalRecuperarSenha').classList.remove('hidden');
+    document.getElementById('novaSenhaAdminIndex').focus();
   }
 
   function fecharRecuperarSenha() {
     document.getElementById('modalRecuperarSenha').classList.add('hidden');
     document.getElementById('dadoRecuperacao').value = '';
+    document.getElementById('novaSenhaAdminIndex').value = '';
+    document.getElementById('blocoRedefinirAdmin').classList.add('hidden');
   }
 
   function enviarRecuperacaoSenha(e) {
     e.preventDefault();
+    const dado = document.getElementById('dadoRecuperacao').value.trim();
+    const novaSenhaAdmin = document.getElementById('novaSenhaAdminIndex').value.trim();
+    const cred = obterCredenciaisMaster();
+
+    if (!document.getElementById('blocoRedefinirAdmin').classList.contains('hidden')) {
+      if (!novaSenhaAdmin) {
+        alert('Digite uma nova senha para o administrador.');
+        return;
+      }
+      const atualSalvo = JSON.parse(localStorage.getItem('rhSemLimites_credenciaisMaster') || '{}');
+      localStorage.setItem('rhSemLimites_credenciaisMaster', JSON.stringify({
+        ...atualSalvo,
+        usuario: dado || cred.usuario,
+        senha: novaSenhaAdmin
+      }));
+      alert('Nova senha do administrador salva! Agora você já pode entrar com ela.');
+      fecharRecuperarSenha();
+      abrirAdmin();
+      return;
+    }
+
     alert('Se o dado informado estiver cadastrado, as instruções de recuperação de senha foram enviadas para o seu e-mail.');
     fecharRecuperarSenha();
   }
 
   function abrirAdmin() {
+    const cred = obterCredenciaisMaster();
+    document.getElementById('usuarioAdmin').value = cred.usuario;
     document.getElementById('modalAdmin').classList.remove('hidden');
     document.getElementById('senhaAdmin').focus();
   }
@@ -362,12 +823,19 @@
 
   function acessarPainelAdmin(e) {
     e.preventDefault();
-    const senha = document.getElementById('senhaAdmin').value;
-    if (senha === 'admin123' || senha === 'rhsemlimites' || senha === '123456') {
+    const usuarioDigitado = document.getElementById('usuarioAdmin').value.trim().toLowerCase();
+    const senhaDigitada = document.getElementById('senhaAdmin').value.trim();
+    const cred = obterCredenciaisMaster();
+
+    const usuarioValido = usuarioDigitado === cred.usuario.toLowerCase();
+    const senhaValida = senhaDigitada === cred.senha;
+
+    if (usuarioValido && senhaValida) {
+      sessionStorage.setItem('rhSemLimites_masterLogado', 'true');
       alert('Acesso autorizado! Bem-vindo ao painel do Administrador.');
       window.location.href = 'painel-administrador.html';
     } else {
-      alert('Senha incorreta. Tente novamente.');
+      alert('Usuário ou senha incorretos. Tente novamente.');
       document.getElementById('senhaAdmin').value = '';
       document.getElementById('senhaAdmin').focus();
     }

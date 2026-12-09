@@ -1,262 +1,561 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel do Administrador Master - RH Sem Limites</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Master — RH Sem Limites</title>
   <style>
     :root {
       --primary: #0a66c2;
       --primary-dark: #004182;
-      --accent: #2e7d32;
-      --jardi-color: #6a1b9a;
-      --bg-color: #f3f2ef;
+      --accent: #1b6b3a;
+      --jardi-color: #5e2a8c;
+      --bg: #f4f6f9;
       --card-bg: #ffffff;
-      --text-color: #191919;
-      --border-color: #cccccc;
-      --focus-outline: #0a66c2;
-      
-      --status-green: #2e7d32;
-      --status-yellow: #f39c12;
-      --status-orange: #d35400;
+      --text: #1c2430;
+      --muted: #526071;
+      --border: #d5dde6;
+      --status-green: #1e7e34;
+      --status-yellow: #f0ad00;
+      --status-orange: #e67e22;
       --status-red: #c62828;
     }
 
-    body.high-contrast {
-      --bg-color: #000000;
-      --card-bg: #121212;
-      --text-color: #ffeb3b;
-      --primary: #ffeb3b;
-      --primary-dark: #fbc02d;
-      --border-color: #ffeb3b;
-      --accent: #00e676;
-      --jardi-color: #ffeb3b;
-    }
-    body.high-contrast a, body.high-contrast h1, body.high-contrast h2, body.high-contrast h3, body.high-contrast label {
-      color: #ffeb3b !important;
-    }
-    body.high-contrast .section-card, body.high-contrast .header-card, body.high-contrast .client-item, body.high-contrast .sub-box, body.high-contrast .metric-box {
-      background-color: #121212 !important;
-      border-color: #ffeb3b !important;
-      color: #ffeb3b !important;
-    }
+    * { box-sizing: border-box; }
 
     body {
-      font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      line-height: 1.6;
       margin: 0;
-      padding: 20px 10px;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
 
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
+    body.high-contrast {
+      --bg: #000000;
+      --card-bg: #111111;
+      --text: #ffffff;
+      --muted: #f0f0f0;
+      --border: #ffffff;
     }
 
-    .accessibility-bar {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 10px 15px;
-      margin-bottom: 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
-    .accessibility-controls {
+    header.top-bar {
+      background: var(--primary-dark);
+      color: #ffffff;
+      padding: 16px 20px;
       display: flex;
-      gap: 8px;
       flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 4px solid var(--accent);
     }
 
-    .btn-acess {
-      background: #f8f9fa;
-      color: #333;
-      border: 1px solid #ccc;
-      padding: 6px 12px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-weight: bold;
-      font-size: 0.9rem;
+    header.top-bar h1 {
+      margin: 0;
+      font-size: 1.35rem;
     }
 
-    .header-card {
-      background: var(--card-bg);
-      border: 2px solid var(--primary-dark);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 24px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      position: relative;
     }
 
-    .header-card h1 {
-      color: var(--primary-dark);
-      margin: 0 0 8px 0;
-      font-size: 1.8rem;
+    .fonte-sanfona {
+      display: inline-flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    main {
+      max-width: 1240px;
+      margin: 20px auto;
+      padding: 0 16px 48px;
     }
 
     .section-card {
       background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 24px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
 
-    .section-card h2 {
-      color: var(--primary);
-      font-size: 1.3rem;
+    .section-card > h2 {
       margin-top: 0;
-      border-bottom: 2px solid var(--primary);
+      color: var(--primary-dark);
+      border-bottom: 2px solid var(--border);
       padding-bottom: 8px;
     }
 
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 15px;
-      margin-bottom: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
 
     .metric-box {
-      background: #f8f9fa;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 16px;
-      text-align: center;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
       border-left: 5px solid var(--primary);
+      border-radius: 6px;
+      padding: 12px;
     }
 
+    .metric-box.clickable { cursor: pointer; }
+    .metric-box.clickable:hover { border-color: var(--primary-dark); }
+    .metric-box.accent-border { border-left-color: var(--accent); }
+    .metric-box.jardi-border { border-left-color: var(--jardi-color); }
+
     .metric-box h3 {
-      margin: 0;
-      font-size: 0.9rem;
-      color: #555;
+      margin: 0 0 6px 0;
+      font-size: 0.85rem;
+      color: var(--muted);
       text-transform: uppercase;
     }
 
     .metric-value {
-      font-size: 1.8rem;
+      margin: 0;
+      font-size: 1.5rem;
       font-weight: bold;
-      color: var(--primary-dark);
-      margin: 8px 0 0 0;
-    }
-
-    .btn-action {
-      background-color: var(--primary);
-      color: white;
-      font-size: 1rem;
-      font-weight: bold;
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      transition: background 0.3s;
-    }
-
-    .btn-action:hover, .btn-action:focus {
-      background-color: var(--primary-dark);
-      outline: 3px solid var(--focus-outline);
-    }
-
-    textarea, input[type="text"], input[type="password"], input[type="url"], select {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      box-sizing: border-box;
-      font-size: 1rem;
-      margin-top: 6px;
-      margin-bottom: 12px;
-      background-color: #fff;
-      color: var(--text-color);
     }
 
     .sub-box {
-      background: #f8f9fa;
-      border: 1px solid #dcd6c8;
-      border-radius: 8px;
-      padding: 16px;
-      margin-top: 12px;
+      background: rgba(10, 102, 194, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      margin-top: 14px;
     }
 
-    .empty-state {
-      font-style: italic;
-      color: #666;
-      margin: 8px 0;
-    }
-
-    .hidden {
-      display: none !important;
+    .box-header-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
     }
 
     .filter-bar {
       display: flex;
-      gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      gap: 8px;
+      margin: 10px 0;
     }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--card-bg);
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn-action:hover { filter: brightness(0.94); }
+
+    .btn-mini {
+      background: #475569;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+
+    .btn-ok { background: var(--status-green); }
+    .btn-block { background: var(--status-red); }
+    .cadeado-aberto { outline: 3px solid var(--status-green); background: var(--status-green); }
+    .cadeado-fechado { outline: 3px solid var(--status-red); background: var(--status-red); }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(10, 102, 194, 0.1);
+      font-weight: bold;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 14px;
+    }
+
+    .stat-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .stat-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .bar-row { margin-bottom: 8px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.88rem; }
+    .bar-track { height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); }
+
+    .plan-row {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .avulso-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .jardi-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .jardi-tab[aria-selected="true"] {
+      background: var(--jardi-color);
+      color: #ffffff;
+      font-weight: bold;
+    }
+
+    .badge-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    .st-ativo { background: var(--status-green); }
+    .st-aviso { background: var(--status-yellow); color: #000000; }
+    .st-pendente { background: var(--status-orange); }
+    .st-critico { background: var(--status-red); }
+    .badge-jardi { background: var(--jardi-color); }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-<main class="container">
+<div id="avisoNvda" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- BARRA DE ACESSIBILIDADE VISUAL -->
-  <div class="accessibility-bar">
-    <button type="button" class="btn-acess" onclick="alternarBloco('painelAcessibilidade')">
-      👁️ Opções de Acessibilidade Visual (Contraste e Fontes)
-    </button>
-    <div id="painelAcessibilidade" class="accessibility-controls hidden" style="width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc;">
-      <button type="button" class="btn-acess" onclick="alternarAltoContraste()">👁️ Alto Contraste (Amarelo no Preto)</button>
-      <button type="button" class="btn-acess" onclick="alterarFonte('aumentar')">A+ Aumentar Fonte</button>
-      <button type="button" class="btn-acess" onclick="alterarFonte('diminuir')">A- Diminuir Fonte</button>
-    </div>
+<header class="top-bar">
+  <div>
+    <h1>⚙️ Painel de Controle Master — RH Sem Limites</h1>
   </div>
+  <div class="top-actions" role="region" aria-label="Opções de Acessibilidade Visual">
+    <button type="button" class="btn-mini" onclick="alternarAltoContraste()">👁️ Alto Contraste</button>
+    <button type="button" class="btn-mini" id="btnSanfonaFonte" aria-expanded="false" aria-controls="sanfonaFonte" onclick="alternarBloco('sanfonaFonte', this, 'btnFonteMais', 'Opções de Tamanho da Fonte')">🔠 Tamanho da Fonte</button>
+    <div id="sanfonaFonte" class="fonte-sanfona hidden" data-fechavel-esc="true" aria-label="Ajustar Tamanho da Fonte">
+      <button type="button" class="btn-mini" id="btnFonteMais" onclick="alterarFonte('aumentar')">A+ Fonte</button>
+      <button type="button" class="btn-mini" id="btnFonteMenos" onclick="alterarFonte('diminuir')">A- Fonte</button>
+    </div>
+    <button type="button" class="btn-mini btn-ok" onclick="atualizarSimples()">🔄 Atualizar</button>
+    <button type="button" class="btn-mini btn-block" onclick="sairPainelMaster()">🚪 Sair / Salvar</button>
+  </div>
+</header>
 
-  <!-- CABEÇALHO DO DIRETOR -->
-  <header class="header-card">
-    <h1>⚙️ Painel de Controle Master (Administrador)</h1>
-    <p>Gestão Geral de Clientes, Vagas, Moderação, Links de Pagamento, Doações e Credenciais na RH Sem Limites.</p>
-  </header>
-
-  <!-- INDICADORES & MÉTRICAS DA PLATAFORMA -->
+<main>
+  <!-- INDICADORES E MÉTRICAS -->
   <section class="section-card">
     <h2>📊 Indicadores & Métricas da Plataforma</h2>
+
     <div class="metrics-grid">
-      <div class="metric-box">
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('todas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <h3>Empresas Cadastradas</h3>
         <p class="metric-value" id="statEmpresas">0</p>
       </div>
-      <div class="metric-box">
-        <h3>Candidatos Registrados</h3>
+      <div class="metric-box" role="button" tabindex="0" onclick="sincronizarDados()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>Candidatos / Pessoas Inscritas (Total)</h3>
         <p class="metric-value" id="statCandidatos">0</p>
       </div>
-      <div class="metric-box">
+      <div class="metric-box clickable accent-border" role="button" tabindex="0" onclick="toggleListaPcd()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>Candidatos PcD</h3>
+        <p class="metric-value" id="statPcd">0</p>
+      </div>
+      <div class="metric-box" role="button" tabindex="0" onclick="definirFiltroPainelVagas('aprendiz')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>Menor Aprendiz</h3>
+        <p class="metric-value" id="statMenorAprendiz">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="definirFiltroPainelVagas('todas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <h3>Vagas Ativas</h3>
         <p class="metric-value" id="statVagas">0</p>
       </div>
-      <div class="metric-box">
+      <div class="metric-box clickable" role="button" tabindex="0" aria-expanded="false" aria-controls="sanfonaFilantropicas" onclick="alternarBloco('sanfonaFilantropicas', this, 'tituloFilantropicas', 'Filantrópicas e 3º Setor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>Filantrópicas / 3º Setor</h3>
+        <p class="metric-value" id="statFilantropicas">0</p>
+      </div>
+      <div class="metric-box" title="Indicador informativo do tempo médio das vagas abertas">
         <h3>Tempo Médio Vaga Aberta</h3>
         <p class="metric-value" id="statTempoMedio">--</p>
       </div>
+      <div class="metric-box">
+        <h3>Currículos Baixados (Total)</h3>
+        <p class="metric-value" id="statCurriculosTotal">0</p>
+      </div>
+      <div class="metric-box accent-border">
+        <h3>Currículos Gratuitos</h3>
+        <p class="metric-value" id="statCurriculosGratuitos">0</p>
+      </div>
+      <div class="metric-box jardi-border">
+        <h3>Currículos Jardi / Pagos</h3>
+        <p class="metric-value" id="statCurriculosJardi">0</p>
+      </div>
+    </div>
+
+    <div id="sanfonaFilantropicas" class="sub-box hidden" data-fechavel-esc="true" aria-label="Detalhes de Instituições Filantrópicas e Terceiro Setor">
+      <div class="box-header-flex">
+        <h3 id="tituloFilantropicas" tabindex="-1" style="margin: 0;">Instituições Filantrópicas / 3º Setor</h3>
+        <button type="button" class="btn-mini" onclick="alternarBloco('sanfonaFilantropicas', null, null, 'Filantrópicas e 3º Setor')">✖️ Fechar (Esc)</button>
+      </div>
+      <div id="conteudoSanfonaFilantropicas">
+        <p class="empty-state">Nenhuma instituição filantrópica ou do 3º setor cadastrada no momento.</p>
+      </div>
+    </div>
+
+    <!-- RADAR REGIONAL POR ESTADO, CIDADE E CARGO -->
+    <div id="radarRegionalNvda" class="sub-box" aria-label="Estados, Cidades e Cargos Disponíveis">
+      <h3 id="tituloRadarRegional" tabindex="-1" style="margin-top: 0; color: var(--primary-dark);">📍 Estados, Cidades e Cargos Disponíveis</h3>
+
+      <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+        <div>
+          <label for="filtroRadarEstado"><strong>Estado (UF):</strong></label>
+          <select id="filtroRadarEstado" onchange="aoMudarEstadoRadar()">
+            <option value="TODOS">Todos os Estados</option>
+          </select>
+        </div>
+        <div>
+          <label for="filtroRadarCidade"><strong>Cidade:</strong></label>
+          <select id="filtroRadarCidade" onchange="aoMudarCidadeRadar()">
+            <option value="TODAS">Todas as Cidades</option>
+          </select>
+        </div>
+        <div>
+          <label for="filtroRadarCargo"><strong>Cargo:</strong></label>
+          <select id="filtroRadarCargo" onchange="renderizarRadarRegional(true)">
+            <option value="TODOS">Todos os Cargos</option>
+          </select>
+        </div>
+        <div>
+          <label for="buscaRadarLivre"><strong>Filtro rápido:</strong></label>
+          <input type="text" id="buscaRadarLivre" oninput="renderizarRadarRegional(false)">
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <button type="button" class="btn-action" onclick="atualizarListaCidadesRadar()">🔄 Atualizar Cidades</button>
+        <button type="button" class="btn-action" style="background-color: #004182;" aria-expanded="false" aria-controls="boxInserirCidadeManual" onclick="alternarInserirCidadeManual()">➕ Inserir Cidade Manualmente</button>
+        <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="gerarTextoDivulgacaoRegional()">📣 Preparar Divulgação para Redes</button>
+        <button type="button" class="btn-action" style="background-color: #333;" onclick="copiarTextoDivulgacaoRegional()">📋 Copiar Texto</button>
+        <button type="button" class="btn-action" style="background-color: #555;" onclick="limparFiltrosRadarRegional()">↩️ Limpar</button>
+      </div>
+
+      <div id="boxInserirCidadeManual" class="sub-box hidden" data-fechavel-esc="true" style="background: #fff; border-color: var(--accent);">
+        <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div>
+            <label for="inputCidadeManualEstado"><strong>Estado (UF):</strong></label>
+            <select id="inputCidadeManualEstado" onchange="sugerirCidadeCorrigidaManual()"></select>
+          </div>
+          <div>
+            <label for="inputCidadeManualNome"><strong>Nome da Cidade:</strong></label>
+            <input type="text" id="inputCidadeManualNome" oninput="sugerirCidadeCorrigidaManual()">
+          </div>
+        </div>
+        <p id="sugestaoCidadeManualTexto" style="margin: 4px 0 10px 0; font-weight: bold; color: var(--primary-dark);"></p>
+        <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="registrarCidadeManual()">💾 Registrar Cidade</button>
+      </div>
+
+      <div id="resumoRadarNvda" role="region" tabindex="-1" class="sub-box" style="background: #fff; border-left: 5px solid var(--accent);">
+        <p id="textoResumoRadarNvda" style="margin: 0; font-weight: bold;"></p>
+      </div>
+
+      <div class="metrics-grid" style="margin-top: 12px;">
+        <div class="sub-box" style="margin-top: 0; background: #fff;">
+          <h4 style="margin: 0 0 8px 0;">Estados</h4>
+          <ul class="stat-list" id="listaRadarEstados">
+            <li><span>Nenhum registro</span><strong>0</strong></li>
+          </ul>
+        </div>
+        <div class="sub-box" style="margin-top: 0; background: #fff;">
+          <h4 style="margin: 0 0 8px 0;">Cidades</h4>
+          <ul class="stat-list" id="listaRadarCidades">
+            <li><span>Nenhum registro</span><strong>0</strong></li>
+          </ul>
+        </div>
+        <div class="sub-box" style="margin-top: 0; background: #fff;">
+          <h4 style="margin: 0 0 8px 0;">Cargos</h4>
+          <ul class="stat-list" id="listaRadarCargos">
+            <li><span>Nenhum registro</span><strong>0</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cargo / Vaga</th>
+              <th>Cidade / UF</th>
+              <th>Empresa</th>
+              <th>Foco</th>
+              <th>Divulgação</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaRadarVagasBody">
+            <tr>
+              <td colspan="5" class="empty-state">Nenhuma vaga encontrada para o filtro selecionado.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="boxTextoDivulgacaoRegional" class="sub-box hidden" data-fechavel-esc="true" style="background: #fff; border-color: var(--primary);">
+        <label for="textareaDivulgacaoRegional"><strong>Texto para Divulgação:</strong></label>
+        <textarea id="textareaDivulgacaoRegional" rows="5"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAINEL PcD -->
+  <section class="section-card">
+    <h2>♿ Painel PcD</h2>
+    <div class="metrics-grid">
+      <div class="sub-box" style="margin-top: 0;">
+        <h3 style="margin-top: 0;">Experiência Profissional</h3>
+        <ul class="stat-list">
+          <li><span>Primeiro Emprego</span><strong id="pcdPrimeiroEmprego">0</strong></li>
+          <li><span>Com Experiência</span><strong id="pcdComExperiencia">0</strong></li>
+          <li><span>Não informado</span><strong id="pcdExpNaoInformado">0</strong></li>
+        </ul>
+      </div>
+      <div class="sub-box" style="margin-top: 0;">
+        <h3 style="margin-top: 0;">Tipo de Deficiência</h3>
+        <ul class="stat-list" id="listaTiposDeficiencia">
+          <li><span>Nenhum registro</span><strong>0</strong></li>
+        </ul>
+      </div>
+      <div class="sub-box" style="margin-top: 0;">
+        <h3 style="margin-top: 0;">Escolaridade (Gráfico Acessível)</h3>
+        <div id="graficoEscolaridadePcd" aria-label="Gráfico de escolaridade dos candidatos PcD">
+          <p class="empty-state">Nenhum registro</p>
+        </div>
+        <ul class="stat-list" id="listaEscolaridadePcd" style="margin-top: 8px;">
+          <li><span>Nenhum registro</span><strong>0</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <button type="button" class="btn-action" onclick="toggleListaPcd()">♿ Ver / Atualizar Lista de Candidatos PcD</button>
+    </div>
+
+    <div id="boxListaPcd" class="table-wrap hidden" data-fechavel-esc="true">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Tipo de Deficiência</th>
+            <th>Escolaridade</th>
+            <th>Primeiro Emprego</th>
+            <th>Cidade / UF</th>
+            <th>Contato / WhatsApp</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaPcdBody">
+          <tr>
+            <td colspan="6" class="empty-state">Nenhum candidato PcD cadastrado no momento.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
   <!-- SEGURANÇA & CREDENCIAIS DO DIRETOR -->
   <section class="section-card">
     <h2>🔑 Segurança & Credenciais do Administrador</h2>
-    <button type="button" class="btn-action" style="background-color: #333;" onclick="alternarBloco('boxCredenciais')">🔒 Gerenciar Usuário e Senha do Diretor</button>
+    <button type="button" class="btn-action" style="background-color: #333;" aria-expanded="false" aria-controls="boxCredenciais" onclick="alternarBloco('boxCredenciais', this, 'labelUsuarioMaster', 'Gerenciar Usuário e Senha do Diretor')">🔒 Gerenciar Usuário e Senha do Diretor</button>
 
-    <div id="boxCredenciais" class="sub-box hidden">
+    <div id="boxCredenciais" class="sub-box hidden" data-fechavel-esc="true">
       <form onsubmit="salvarCredenciais(event)">
-        <label><strong>Usuário Master do Diretor:</strong></label>
-        <input type="text" id="usuarioMaster" value="odacir.silveira" required>
+        <label id="labelUsuarioMaster" tabindex="-1"><strong>Usuário Master do Diretor:</strong></label>
+        <input type="text" id="usuarioMaster" value="adm-odacir" required>
 
         <label><strong>Nova Senha de Acesso:</strong></label>
         <input type="password" id="senhaMaster" required>
@@ -269,133 +568,591 @@
     </div>
   </section>
 
-  <!-- 1. GESTÃO DE EMPRESAS E STATUS FINANCEIRO -->
+  <!-- 1. GESTÃO DE EMPRESAS, LEI DE COTAS E STATUS FINANCEIRO -->
   <section class="section-card">
-    <h2>1. Gestão de Empresas e Status Financeiro</h2>
-    
-    <div class="filter-bar">
-      <button type="button" class="btn-action" style="background-color: #333;" onclick="filtrarStatus('todos')">Exibir Todos</button>
-      <button type="button" class="btn-action" style="background-color: var(--status-green);" onclick="filtrarStatus('ativo')">🟢 Somente Ativos</button>
-      <button type="button" class="btn-action" style="background-color: var(--status-yellow); color: #000;" onclick="filtrarStatus('aviso')">🟡 Aviso 15 Dias</button>
-      <button type="button" class="btn-action" style="background-color: var(--status-orange);" onclick="filtrarStatus('pendente')">🟠 Parcela Pendente</button>
-      <button type="button" class="btn-action" style="background-color: var(--status-red);" onclick="filtrarStatus('critico')">🔴 Renovação 7 Dias</button>
+    <h2>1. Gestão de Empresas, Lei de Cotas e Status Financeiro</h2>
+
+    <div class="metrics-grid">
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('todas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>Empresas no Filtro</h3>
+        <p class="metric-value" id="totalEmpresasGestao">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('0 a 50')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>0 a 50 Func.</h3>
+        <p class="metric-value" id="faixa0a50">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('51 a 99')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>51 a 99 Func.</h3>
+        <p class="metric-value" id="faixa51a99">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('100 a 200')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>100 a 200 Func. (2%)</h3>
+        <p class="metric-value" id="faixa100a200">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('201 a 500')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>201 a 500 Func. (3%)</h3>
+        <p class="metric-value" id="faixa201a500">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('501 a 1000')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>501 a 1000 Func. (4%)</h3>
+        <p class="metric-value" id="faixa501a1000">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('Acima de 1000')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>Acima de 1000 Func. (5%)</h3>
+        <p class="metric-value" id="faixaAcima1000">0</p>
+      </div>
+      <div class="metric-box clickable" role="button" tabindex="0" onclick="selecionarSegmentoEmpresa('filantropica')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <h3>Filantrópicas / 3º Setor</h3>
+        <p class="metric-value" id="faixaFilantropicas">0</p>
+      </div>
     </div>
 
-    <div id="listaClientes" class="sub-box">
-      <p class="empty-state">Nenhuma empresa cadastrada no momento. Os registros aparecerão aqui automaticamente após a conexão com o banco de dados.</p>
+    <div class="sub-box">
+      <label><strong>1º Passo — Segmento / Enquadramento:</strong></label>
+      <select id="filtroEnquadramento" onchange="renderizarEmpresas()">
+        <option value="todas">Todos os segmentos</option>
+        <option value="0 a 50">0 a 50 funcionários</option>
+        <option value="51 a 99">51 a 99 funcionários</option>
+        <option value="100 a 200">100 a 200 funcionários (Cota 2%)</option>
+        <option value="201 a 500">201 a 500 funcionários (Cota 3%)</option>
+        <option value="501 a 1000">501 a 1000 funcionários (Cota 4%)</option>
+        <option value="Acima de 1000">Acima de 1000 funcionários (Cota 5%)</option>
+        <option value="filantropica">Instituições Filantrópicas / 3º Setor</option>
+      </select>
+
+      <label><strong>2º Passo — Status Financeiro dentro do Segmento:</strong></label>
+      <div class="filter-bar">
+        <button type="button" class="btn-action" style="background-color: #333;" onclick="definirStatusEmpresa('todos')">Exibir Todos</button>
+        <button type="button" class="btn-action" style="background-color: var(--status-green);" onclick="definirStatusEmpresa('ativo')">🟢 Somente Ativos</button>
+        <button type="button" class="btn-action" style="background-color: var(--status-yellow); color: #000;" onclick="definirStatusEmpresa('aviso')">🟡 Aviso 15 Dias</button>
+        <button type="button" class="btn-action" style="background-color: var(--status-orange);" onclick="definirStatusEmpresa('pendente')">🟠 Parcela Pendente</button>
+        <button type="button" class="btn-action" style="background-color: var(--status-red);" onclick="definirStatusEmpresa('critico')">🔴 Renovação 7 Dias</button>
+      </div>
+
+      <p id="resumoFiltroAtivo" style="margin: 6px 0 0 0; font-weight: bold; color: var(--primary-dark);">
+        Filtro ativo: Todos os segmentos • Todos os status
+      </p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Empresa</th>
+            <th>Segmento / Enquadramento</th>
+            <th>Status Financeiro</th>
+            <th>Publicação / Pagamento</th>
+            <th>Responsável (Contratações / Mercado de Trabalho)</th>
+            <th>WhatsApp</th>
+            <th>E-mail</th>
+            <th>Cidade / UF</th>
+            <th>Detalhes</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaEmpresasBody">
+          <tr>
+            <td colspan="9" class="empty-state">Nenhuma empresa cadastrada no momento.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="detalheEmpresaBox" class="sub-box hidden" data-fechavel-esc="true" style="background: #fff; border-color: var(--primary-dark);">
+      <div class="box-header-flex">
+        <strong style="color: var(--primary-dark);">Ficha Completa da Empresa</strong>
+        <button type="button" class="btn-mini" onclick="document.getElementById('detalheEmpresaBox').classList.add('hidden')">✖️ Fechar (Esc)</button>
+      </div>
+      <div id="detalheEmpresaConteudo"></div>
+    </div>
+
+    <!-- PAINEL GERAL DE VAGAS COM SANFONA DE ESTADOS E CIDADES -->
+    <div class="sub-box" style="margin-top: 18px;">
+      <h3 style="margin-top: 0;">Painel Geral de Vagas</h3>
+
+      <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div>
+          <label for="filtroVagasEstado"><strong>Estado (UF):</strong></label>
+          <select id="filtroVagasEstado" size="5" onchange="aoMudarEstadoVagas()">
+            <option value="TODOS">Todos os Estados</option>
+          </select>
+        </div>
+        <div id="sanfonaCidadesVagas" class="hidden">
+          <label for="filtroVagasCidade"><strong>Cidades do Estado Selecionado:</strong></label>
+          <select id="filtroVagasCidade" size="5" onchange="renderizarPainelGeralVagas()">
+            <option value="TODAS">Todas as Cidades</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <button type="button" class="btn-action" onclick="definirFiltroPainelVagas('todas')">Todas as Vagas</button>
+        <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="definirFiltroPainelVagas('pcd')">♿ Somente Vagas PcD</button>
+        <button type="button" class="btn-action" style="background-color: #004182;" onclick="definirFiltroPainelVagas('aprendiz')">🎓 Somente Menor Aprendiz</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Vaga</th>
+              <th>Empresa</th>
+              <th>Foco</th>
+              <th>Destaque Jardi (Candidatos Otimizados)</th>
+              <th>Cidade / UF</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaPainelGeralVagas">
+            <tr>
+              <td colspan="5" class="empty-state">Nenhuma vaga disponível no painel geral no momento.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
-  <!-- 2. GESTÃO DE VAGAS PUBLICADAS & CONTROLE DA JARDI -->
+  <!-- 2. GESTÃO DE VAGAS PUBLICADAS & COMANDOS DA JARDI -->
   <section class="section-card">
-    <h2>2. Gestão de Vagas Publicadas & Controle de Conteúdo (Jardi)</h2>
-    
+    <h2>2. Gestão de Vagas Publicadas & Comandos da Jardi</h2>
+
     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-      <button type="button" class="btn-action" onclick="alternarBloco('boxGerenciarVagas')">📋 Gerenciar Vagas Ativas no Portal</button>
-      <button type="button" class="btn-action" style="background-color: #555;" onclick="alternarBloco('boxFiltroPalavras')">🚫 Configurar Palavras Bloqueadas</button>
-      <button type="button" class="btn-action" style="background-color: var(--jardi-color);" onclick="alternarBloco('boxModeracaoJardi')">✨ Configurar Jardi (Diretrizes & Status)</button>
+      <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxGerenciarVagas" onclick="alternarBloco('boxGerenciarVagas', this, 'tituloGerenciarVagas', 'Gerenciar Vagas Ativas no Portal')">📋 Gerenciar Vagas Ativas no Portal</button>
+      <button type="button" class="btn-action" style="background-color: #555;" aria-expanded="false" aria-controls="boxFiltroPalavras" onclick="alternarBloco('boxFiltroPalavras', this, 'listaPalavrasBloqueadas', 'Configurar Palavras Bloqueadas')">🚫 Configurar Palavras Bloqueadas</button>
+      <button type="button" class="btn-action" style="background-color: var(--jardi-color);" aria-expanded="false" aria-controls="boxModeracaoJardi" onclick="alternarBloco('boxModeracaoJardi', this, 'statusJardi', 'Comandos e Status da Jardi')">✨ Configurar Jardi (Comandos & Status)</button>
+      <button type="button" class="btn-action" style="background-color: var(--accent);" aria-expanded="false" aria-controls="boxConhecendoRh" onclick="alternarBloco('boxConhecendoRh', this, 'rhHistorico', 'Conhecendo a RH Sem Limites')">🏛️ Conhecendo a RH Sem Limites</button>
     </div>
 
-    <!-- GERENCIAR VAGAS ATIVAS -->
-    <div id="boxGerenciarVagas" class="sub-box hidden">
-      <h3>Vagas Ativas e Publicadas pelas Empresas</h3>
+    <!-- MODERAÇÃO OPERACIONAL DAS VAGAS ATIVAS -->
+    <div id="boxGerenciarVagas" class="sub-box hidden" data-fechavel-esc="true">
+      <div class="box-header-flex">
+        <h3 id="tituloGerenciarVagas" tabindex="-1" style="margin: 0;">Moderação e Controle Operacional de Vagas Ativas</h3>
+        <button type="button" class="btn-mini" onclick="alternarBloco('boxGerenciarVagas', null, null, 'Gerenciar Vagas Ativas no Portal')">✖️ Fechar (Esc)</button>
+      </div>
       <div id="listaVagasAdmGeral">
-        <p class="empty-state">Nenhuma vaga ativa no portal no momento.</p>
+        <p class="empty-state">Nenhuma vaga ativa para moderação no momento.</p>
+      </div>
+      <div id="painelEdicaoVagaAdm" class="sub-box hidden" style="background: #fff; border-color: var(--primary);">
+        <h4 style="margin-top: 0;">Editar Vaga</h4>
+        <input type="hidden" id="editVagaIdx">
+        <label for="editVagaTitulo"><strong>Cargo / Título:</strong></label>
+        <input type="text" id="editVagaTitulo">
+        <label for="editVagaEmpresa"><strong>Empresa:</strong></label>
+        <input type="text" id="editVagaEmpresa">
+        <label for="editVagaCidade"><strong>Cidade:</strong></label>
+        <input type="text" id="editVagaCidade">
+        <label for="editVagaEstado"><strong>Estado (UF):</strong></label>
+        <input type="text" id="editVagaEstado" maxlength="2">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="salvarEdicaoVagaAdm()">💾 Salvar Vaga</button>
+          <button type="button" class="btn-mini" onclick="document.getElementById('painelEdicaoVagaAdm').classList.add('hidden')">Cancelar</button>
+        </div>
       </div>
     </div>
 
     <!-- FILTRO DE PALAVRAS PROIBIDAS -->
-    <div id="boxFiltroPalavras" class="sub-box hidden">
-      <h3>Lista de Termos e Vieses Excludentes Bloqueados (Separe por vírgula)</h3>
+    <div id="boxFiltroPalavras" class="sub-box hidden" data-fechavel-esc="true">
+      <label for="listaPalavrasBloqueadas" tabindex="-1"><strong>Lista de Termos e Vieses Excludentes Bloqueados (Separe por vírgula):</strong></label>
       <textarea id="listaPalavrasBloqueadas" rows="3"></textarea>
       <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="salvarFiltroPalavras()">💾 Salvar Lista de Filtro</button>
     </div>
 
-    <!-- CONFIGURAÇÃO DA JARDI -->
-    <div id="boxModeracaoJardi" class="sub-box hidden" style="border-color: var(--jardi-color);">
-      <h3 style="color: var(--jardi-color);">Controle de Comportamento e Status da Jardi (IA)</h3>
-      
-      <label><strong>Status da Inteligência Artificial (Jardi):</strong></label>
+    <!-- CONFIGURAÇÃO DE COMANDOS DA JARDI -->
+    <div id="boxModeracaoJardi" class="sub-box hidden" data-fechavel-esc="true" style="border-color: var(--jardi-color);">
+      <h3 style="color: var(--jardi-color);">Controle de Comandos e Status da Jardi (IA)</h3>
+
+      <label for="statusJardi" tabindex="-1"><strong>Status da Inteligência Artificial (Jardi):</strong></label>
       <select id="statusJardi">
         <option value="ativa">🟢 Ativa e Operante no Portal</option>
         <option value="manutencao">🟡 Em Manutenção / Pausada Temporariamente</option>
       </select>
 
-      <label><strong>Diretriz Ética e Prompt de Comportamento da Jardi:</strong></label>
-      <textarea id="diretrizesJardi" rows="4">A Jardi deve sempre priorizar a acessibilidade, competência técnica e inclusão pelo Método Profissional Anjo, rejeitando qualquer tentativa de discriminação ou exclusão de PcD.</textarea>
-      
-      <p style="font-size: 0.85rem; color: #555; background: #fff; padding: 10px; border-radius: 6px; border: 1px dashed #ccc;">
-        <strong>Nota Técnica de Segurança:</strong> A chave secreta da API (Google Gemini) será inserida diretamente nas variáveis de ambiente seguras do <strong>Supabase (Edge Functions)</strong> na etapa de conexão, mantendo o painel protegido contra exposição pública.
-      </p>
+      <div class="jardi-tabs" role="tablist" aria-label="Comandos da Jardi">
+        <button type="button" role="tab" class="jardi-tab" id="tabJardiCurriculo" aria-selected="true" onclick="selecionarModoJardi('curriculo')">Jardi Currículo (Candidato)</button>
+        <button type="button" role="tab" class="jardi-tab" id="tabJardiTriagem" aria-selected="false" onclick="selecionarModoJardi('triagem')">Jardi Empresa — Triagem de Currículo</button>
+        <button type="button" role="tab" class="jardi-tab" id="tabJardiVaga" aria-selected="false" onclick="selecionarModoJardi('vaga')">Jardi Empresa — Divulgação de Vaga & Ortografia</button>
+      </div>
 
-      <button type="button" class="btn-action" style="background-color: var(--jardi-color);" onclick="salvarDiretrizesJardi()">✨ Salvar Configurações da Jardi</button>
+      <div id="boxModoCurriculo">
+        <label for="diretrizesJardiCurriculo"><strong>Comandos da Jardi Currículo (Candidato):</strong></label>
+        <textarea id="diretrizesJardiCurriculo" rows="4" placeholder="Escreva aqui os comandos para a Jardi no currículo do candidato..."></textarea>
+      </div>
+
+      <div id="boxModoTriagem" class="hidden">
+        <label for="diretrizesJardiTriagem"><strong>Comandos da Jardi Empresa — Triagem de Currículo:</strong></label>
+        <textarea id="diretrizesJardiTriagem" rows="4" placeholder="Escreva aqui os comandos para a Jardi na triagem de currículos..."></textarea>
+      </div>
+
+      <div id="boxModoVaga" class="hidden">
+        <label for="diretrizesJardiVaga"><strong>Comandos da Jardi Empresa — Divulgação de Vaga & Ortografia:</strong></label>
+        <textarea id="diretrizesJardiVaga" rows="4" placeholder="Escreva aqui os comandos para a Jardi na divulgação de vagas e ortografia..."></textarea>
+      </div>
+
+      <button type="button" class="btn-action" style="background-color: var(--jardi-color);" onclick="salvarDiretrizesJardi()">✨ Salvar Comandos da Jardi</button>
+
+      <div class="sub-box" style="background: #fff;">
+        <h3 style="margin-top: 0;">Simulador da Jardi</h3>
+        <label for="simuladorModo"><strong>Modo de Teste:</strong></label>
+        <select id="simuladorModo">
+          <option value="curriculo">Jardi Currículo (Candidato)</option>
+          <option value="triagem">Jardi Empresa — Triagem de Currículo</option>
+          <option value="vaga">Jardi Empresa — Divulgação de Vaga & Ortografia</option>
+        </select>
+        <label for="simuladorEntrada"><strong>Texto de Exemplo:</strong></label>
+        <textarea id="simuladorEntrada" rows="2"></textarea>
+        <button type="button" class="btn-action" style="background-color: var(--jardi-color);" onclick="simularJardi()">▶ Testar Jardi</button>
+        <div id="simuladorResultado" class="sub-box" style="white-space: pre-wrap;">Aguardando teste.</div>
+      </div>
+    </div>
+
+    <!-- SANFONA CONHECENDO A RH SEM LIMITES -->
+    <div id="boxConhecendoRh" class="sub-box hidden" data-fechavel-esc="true" style="border-color: var(--accent);">
+      <h3 style="color: var(--accent); margin-top: 0;">Conhecendo a RH Sem Limites (Candidato e Empresa)</h3>
+
+      <div id="camposConhecendoRhEdit">
+        <label for="rhHistorico" tabindex="-1"><strong>Histórico:</strong></label>
+        <textarea id="rhHistorico" rows="3" placeholder="Escreva o histórico da RH Sem Limites..."></textarea>
+
+        <label for="rhMissao"><strong>Missão:</strong></label>
+        <textarea id="rhMissao" rows="2" placeholder="Escreva a missão..."></textarea>
+
+        <label for="rhVisao"><strong>Visão:</strong></label>
+        <textarea id="rhVisao" rows="2" placeholder="Escreva a visão..."></textarea>
+
+        <label for="rhValores"><strong>Valores:</strong></label>
+        <textarea id="rhValores" rows="3" placeholder="Escreva os valores..."></textarea>
+
+        <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="salvarConhecendoRh()">💾 Salvar</button>
+      </div>
+
+      <div id="resumoConhecendoRh" class="sub-box hidden" style="background: #fff;">
+        <p><strong>Histórico:</strong> <span id="viewHistorico"></span></p>
+        <p><strong>Missão:</strong> <span id="viewMissao"></span></p>
+        <p><strong>Visão:</strong> <span id="viewVisao"></span></p>
+        <p><strong>Valores:</strong> <span id="viewValores"></span></p>
+        <button type="button" class="btn-action" onclick="editarConhecendoRh()">✏️ Editar</button>
+      </div>
     </div>
   </section>
 
-  <!-- 3. SOLICITAÇÕES DE SUPORTE, MENTORIAS & PALESTRAS (LEADS) -->
+  <!-- 3. SOLICITAÇÕES DE SUPORTE, MENTORIAS, PARCEIROS & PALESTRAS (LEADS) -->
   <section class="section-card">
-    <h2>3. Solicitações de Suporte, Mentorias & Palestras (Leads)</h2>
+    <h2>3. Solicitações de Suporte, Mentorias, Parceiros & Palestras (Leads)</h2>
+    <div class="filter-bar">
+      <button type="button" class="btn-action" style="background-color: #333;" onclick="definirFiltroLeads('todos')">Todos</button>
+      <button type="button" class="btn-action" style="background-color: var(--status-orange);" onclick="definirFiltroLeads('suporte')">🛠️ Suporte / Pagamento</button>
+      <button type="button" class="btn-action" onclick="definirFiltroLeads('mentor')">🤝 Quero ser Mentor</button>
+      <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="definirFiltroLeads('parceiro')">🤝 Quero ser Parceiro</button>
+    </div>
     <div id="listaLeadsSuporte" class="sub-box">
-      <p class="empty-state">Nenhuma solicitação pendente no momento. Os pedidos enviados pelos candidatos e empresas aparecerão aqui.</p>
+      <p class="empty-state">Nenhuma solicitação pendente no momento.</p>
     </div>
   </section>
 
   <!-- 4. LIXEIRA DO SISTEMA -->
   <section class="section-card" style="border-color: var(--status-red);">
     <h2 style="color: var(--status-red);">4. Lixeira do Sistema (Área de Segurança)</h2>
-    <button type="button" class="btn-action" style="background-color: #333;" onclick="alternarBloco('boxLixeira')">🗑️ Abrir Lixeira do Sistema</button>
+    <button type="button" class="btn-action" style="background-color: #333;" aria-expanded="false" aria-controls="boxLixeira" onclick="alternarBloco('boxLixeira', this, 'tituloLixeira', 'Lixeira do Sistema')">🗑️ Abrir Lixeira do Sistema</button>
 
-    <div id="boxLixeira" class="sub-box hidden" style="border-color: var(--status-red);">
+    <div id="boxLixeira" class="sub-box hidden" data-fechavel-esc="true" style="border-color: var(--status-red);">
+      <div class="box-header-flex">
+        <h3 id="tituloLixeira" tabindex="-1" style="margin: 0;">Itens na Lixeira (Exclusão automática após 90 dias por ordem de data)</h3>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-mini btn-block" onclick="excluirMarcadosLixeira()">🗑️ Excluir Marcados</button>
+          <button type="button" class="btn-mini btn-block" onclick="esvaziarLixeira()">🧹 Esvaziar Lixeira</button>
+        </div>
+      </div>
       <div id="itensLixeira">
         <p class="empty-state">A lixeira está vazia.</p>
       </div>
     </div>
   </section>
 
-  <!-- 5. CENTRAL DE LINKS DE PAGAMENTO, DOAÇÕES & REDES SOCIAIS -->
+  <!-- 5. CENTRAL DE VALORES, LINKS DE PAGAMENTO, DOAÇÕES, REDES SOCIAIS & SUPABASE -->
   <section class="section-card">
-    <h2>5. Central de Links de Pagamento, Doações, Redes Sociais & Jardi</h2>
+    <h2>5. Central de Valores, Links de Pagamento, Doações, Redes Sociais & Supabase</h2>
 
     <form onsubmit="salvarLinksPagamento(event)">
-      <h3 style="color: var(--primary);">Planos Corporativos</h3>
-      <label><strong>Link do Plano Avulso (R$ 50,00):</strong></label>
-      <input type="url" id="linkAvulso">
+      <h3 style="color: var(--primary);">Conexão Banco de Dados (Supabase)</h3>
+      <label><strong>URL do Projeto Supabase:</strong></label>
+      <input type="url" id="supabaseUrl" placeholder="https://seu-projeto.supabase.co">
 
-      <label><strong>Link do Plano Base (Até 3 Vagas / Trimestre) — R$ 49,90/mês:</strong></label>
-      <input type="url" id="linkBase">
+      <label><strong>Chave Pública Supabase (anon key):</strong></label>
+      <input type="text" id="supabaseAnonKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
 
-      <label><strong>Link do Plano Intermediário (Até 10 Vagas / Trimestre) — R$ 69,90/mês:</strong></label>
-      <input type="url" id="linkIntermediario">
+      <label><strong>URL da Edge Function da Jardi (Supabase):</strong></label>
+      <input type="url" id="jardiEdgeUrl" placeholder="https://seu-projeto.supabase.co/functions/v1/jardi-ai">
 
-      <label><strong>Link do Plano Avançado (Até 20 Vagas / Trimestre) — R$ 99,90/mês:</strong></label>
-      <input type="url" id="linkAvancado">
+      <h3 style="color: var(--primary); margin-top: 20px;">Planos Corporativos (Valores Editáveis & Links Mercado Pago)</h3>
 
-      <label><strong>Link do Plano VIP Corporativo (Publicação Ilimitada) — R$ 199,90/mês:</strong></label>
-      <input type="url" id="linkVip">
+      <div class="plan-row">
+        <strong>Plano Avulso (1 Vaga)</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor (R$):</label>
+            <input type="text" id="valorAvulso" value="50,00">
+          </div>
+          <div>
+            <label>Link de Pagamento (Mercado Pago):</label>
+            <input type="url" id="linkAvulso" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="avulso-controls">
+          <button type="button" id="btnAbrirCadeadoAvulso" class="btn-mini" aria-pressed="false" onclick="definirCadeadoAvulso(true)">🔓 Abrir Cadeado (Liberar Jardi)</button>
+          <button type="button" id="btnFecharCadeadoAvulso" class="btn-mini" aria-pressed="true" onclick="definirCadeadoAvulso(false)">🔒 Fechar Cadeado (Bloquear Jardi)</button>
+          <span id="statusJardiAvulsoLabel" style="font-size: 0.9rem; font-weight: bold;">Cadeado Fechado (Jardi Bloqueada no Avulso)</span>
+        </div>
+      </div>
 
-      <h3 style="color: var(--jardi-color); margin-top: 20px;">Serviço Jardi para Candidatos (Currículo Otimizado)</h3>
-      <label><strong>Link de Pagamento Jardi Candidato (R$ 4,99):</strong></label>
-      <input type="url" id="linkJardiCandidato" placeholder="https://mpago.la/...">
+      <div class="plan-row">
+        <strong>Plano Base (Até 3 Vagas / Trimestre)</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor Mensal — 1º Ano (50% Desconto — R$):</label>
+            <input type="text" id="valorBase" value="24,95">
+          </div>
+          <div>
+            <label>Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
+            <input type="url" id="linkBase" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="plan-grid" style="margin-top: 10px;">
+          <div>
+            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <input type="text" id="valorBaseIntegral" value="49,90">
+          </div>
+          <div>
+            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <input type="url" id="linkBasePos12Meses" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="plan-grid" style="margin-top: 10px;">
+          <div>
+            <label>Valor Vaga Avulsa / Excedente — Plano Base (R$):</label>
+            <input type="text" id="valorExcedenteBase" value="17,00">
+          </div>
+          <div>
+            <label>Link de Pagamento — Vaga Avulsa / Excedente (Plano Base):</label>
+            <input type="url" id="linkExcedenteBase" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-row">
+        <strong>Plano Intermediário (Até 10 Vagas / Trimestre)</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor Mensal — 1º Ano (50% Desconto — R$):</label>
+            <input type="text" id="valorIntermediario" value="34,95">
+          </div>
+          <div>
+            <label>Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
+            <input type="url" id="linkIntermediario" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="plan-grid" style="margin-top: 10px;">
+          <div>
+            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <input type="text" id="valorIntermediarioIntegral" value="69,90">
+          </div>
+          <div>
+            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <input type="url" id="linkIntermediarioPos12Meses" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="plan-grid" style="margin-top: 10px;">
+          <div>
+            <label>Valor Vaga Avulsa / Excedente — Plano Intermediário (R$):</label>
+            <input type="text" id="valorExcedenteIntermediario" value="16,00">
+          </div>
+          <div>
+            <label>Link de Pagamento — Vaga Avulsa / Excedente (Plano Intermediário):</label>
+            <input type="url" id="linkExcedenteIntermediario" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-row">
+        <strong>Plano Avançado (Até 20 Vagas / Trimestre)</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor Mensal — 1º Ano (50% Desconto — R$):</label>
+            <input type="text" id="valorAvancado" value="49,95">
+          </div>
+          <div>
+            <label>Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
+            <input type="url" id="linkAvancado" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="plan-grid" style="margin-top: 10px;">
+          <div>
+            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <input type="text" id="valorAvancadoIntegral" value="99,90">
+          </div>
+          <div>
+            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <input type="url" id="linkAvancadoPos12Meses" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="plan-grid" style="margin-top: 10px;">
+          <div>
+            <label>Valor Vaga Avulsa / Excedente — Plano Avançado (R$):</label>
+            <input type="text" id="valorExcedenteAvancado" value="15,00">
+          </div>
+          <div>
+            <label>Link de Pagamento — Vaga Avulsa / Excedente (Plano Avançado):</label>
+            <input type="url" id="linkExcedenteAvancado" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-row">
+        <strong>Plano VIP Corporativo (Publicação Ilimitada)</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor Mensal — 1º Ano / Promocional (50% Desconto — R$):</label>
+            <input type="text" id="valorVip" value="99,95">
+          </div>
+          <div>
+            <label>Link de Pagamento — 1º Ano / Promocional (Mercado Pago):</label>
+            <input type="url" id="linkVip" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+        <div class="plan-grid" style="margin-top: 10px;">
+          <div>
+            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <input type="text" id="valorVipIntegral" value="199,90">
+          </div>
+          <div>
+            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <input type="url" id="linkVipPos12Meses" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+      </div>
+
+      <h3 style="color: var(--jardi-color); margin-top: 20px;">Serviço Jardi para Candidatos</h3>
+      <div class="plan-row">
+        <strong>Jardi — Currículo (Candidato)</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor (R$):</label>
+            <input type="text" id="valorJardiCandidato" value="4,99">
+          </div>
+          <div>
+            <label>Link Jardi — Currículo (Mercado Pago):</label>
+            <input type="url" id="linkJardiCandidato" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+
+        <div class="avulso-controls">
+          <button type="button" id="btnAbrirCadeado499" class="btn-mini" aria-pressed="false" onclick="definirCadeadoServico499(true)">🔓 Abrir Cadeado (Liberar Jardi R$ 4,99)</button>
+          <button type="button" id="btnFecharCadeado499" class="btn-mini" aria-pressed="true" onclick="definirCadeadoServico499(false)">🔒 Fechar Cadeado (Bloquear Jardi R$ 4,99)</button>
+          <span id="statusCadeado499Label" style="font-size: 0.9rem; font-weight: bold;">Cadeado Fechado (Jardi R$ 4,99 Bloqueada)</span>
+        </div>
+
+        <div class="sub-box" style="background: #fff; margin-top: 12px;">
+          <div class="metrics-grid" style="grid-template-columns: 1fr auto auto; align-items: end;">
+            <div>
+              <label for="buscaCpfJardiCandidato"><strong>Localizar candidato por CPF para desbloqueio manual:</strong></label>
+              <input type="text" id="buscaCpfJardiCandidato" style="margin-bottom: 0;" placeholder="Digite o CPF do candidato..." oninput="localizarCandidatoPorCpfJardi()">
+            </div>
+            <button type="button" class="btn-mini btn-ok" onclick="aplicarCadeadoCpfCandidato(true)">🔓 Liberar por CPF</button>
+            <button type="button" class="btn-mini btn-block" onclick="aplicarCadeadoCpfCandidato(false)">🔒 Bloquear por CPF</button>
+          </div>
+
+          <label for="selectCandidatoJardiManual" style="margin-top: 12px;"><strong>Selecionar candidato:</strong></label>
+          <select id="selectCandidatoJardiManual">
+            <option value="">Selecione um candidato cadastrado...</option>
+          </select>
+
+          <div class="filter-bar">
+            <button type="button" class="btn-mini" id="btnFiltroJardiTodos" onclick="definirFiltroListaJardi('todos')">Exibir Todos</button>
+            <button type="button" class="btn-mini btn-block" id="btnFiltroJardiDanos" onclick="definirFiltroListaJardi('danos')">⚠️ Exibir somente Jardi danos (Falha ao gerar currículo)</button>
+          </div>
+
+          <div class="avulso-controls">
+            <button type="button" class="btn-mini btn-ok" onclick="alterarStatusJardiCandidato(true)">🔓 Abrir Cadeado do Candidato</button>
+            <button type="button" class="btn-mini btn-block" onclick="alterarStatusJardiCandidato(false)">🔒 Fechar Cadeado do Candidato</button>
+          </div>
+
+          <div id="listaJardiDanosBox" class="sub-box hidden" style="background: #fff8e1; margin-top: 10px;">
+            <strong>Candidatos com "Jardi danos" (não conseguiram gerar currículo — contato após comprovação):</strong>
+            <div id="listaJardiDanosConteudo" style="margin-top: 6px;"></div>
+          </div>
+        </div>
+      </div>
 
       <h3 style="color: var(--accent); margin-top: 20px;">Botões de Doação / Apoio ao Projeto (Painel do Candidato)</h3>
-      <label><strong>Link Doação Apoio R$ 2,00:</strong></label>
-      <input type="url" id="linkDoacao2">
+      <div class="plan-row">
+        <strong>Apoio 1</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor (R$):</label>
+            <input type="text" id="valorDoacao1" value="2,00">
+          </div>
+          <div>
+            <label>Link de Pagamento (Mercado Pago):</label>
+            <input type="url" id="linkDoacao2" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+      </div>
 
-      <label><strong>Link Doação Apoio R$ 5,00:</strong></label>
-      <input type="url" id="linkDoacao5">
+      <div class="plan-row">
+        <strong>Apoio 2</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor (R$):</label>
+            <input type="text" id="valorDoacao2" value="5,00">
+          </div>
+          <div>
+            <label>Link de Pagamento (Mercado Pago):</label>
+            <input type="url" id="linkDoacao5" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+      </div>
 
-      <label><strong>Link Doação Apoio R$ 10,00:</strong></label>
-      <input type="url" id="linkDoacao10">
+      <div class="plan-row">
+        <strong>Apoio 3</strong>
+        <div class="plan-grid">
+          <div>
+            <label>Valor (R$):</label>
+            <input type="text" id="valorDoacao3" value="10,00">
+          </div>
+          <div>
+            <label>Link de Pagamento (Mercado Pago):</label>
+            <input type="url" id="linkDoacao10" placeholder="https://mpago.la/...">
+          </div>
+        </div>
+      </div>
 
-      <h3 style="color: #6a1b9a; margin-top: 20px;">Links Globais, Redes Sociais & Jardi</h3>
+      <h3 style="color: #6a1b9a; margin-top: 20px;">Trilha do Candidato, Painel da Empresa (Aulas, Dicas, Lives & Passos) e Redes Sociais</h3>
+      <label><strong>Link da 1ª Aula (Painel do Candidato):</strong></label>
+      <input type="url" id="linkAula1Candidato" placeholder="https://...">
+
+      <label><strong>Link do YouTube — Dicas (Painel do Candidato):</strong></label>
+      <input type="url" id="linkYoutubeDicasCandidato" placeholder="https://youtube.com/...">
+
+      <label><strong>Link do YouTube — 3ª Aula (Painel do Candidato):</strong></label>
+      <input type="url" id="linkYoutubeAula3Candidato" placeholder="https://youtube.com/...">
+
+      <label><strong>Link das Lives (Painel do Candidato):</strong></label>
+      <input type="url" id="linkLivesCandidato" placeholder="https://...">
+
+      <label><strong>Link das Lives (Painel da Empresa):</strong></label>
+      <input type="url" id="linkLivesEmpresa" placeholder="https://...">
+
+      <label><strong>Passos 1, 2 e 3 (Painel do Candidato):</strong></label>
+      <textarea id="passosCandidatoTexto" rows="3" placeholder="Passo 1: ...&#10;Passo 2: ...&#10;Passo 3: ..."></textarea>
+
       <label><strong>Link Institucional da Jardi (Vídeo/Apresentação):</strong></label>
       <input type="url" id="linkJardiVideo">
+
+      <label><strong>Link Conhecendo a Jardi (Painel da Empresa):</strong></label>
+      <input type="url" id="linkConhecendoJardiEmpresa" placeholder="https://...">
 
       <label><strong>Link dos "Passos a Seguir" (Painel do Candidato):</strong></label>
       <input type="url" id="linkPassosCandidato">
 
       <label><strong>Link do Instagram Oficial:</strong></label>
-      <input type="url" id="linkInstagram" value="https://www.instagram.com/rhsemlimites_">
+      <input type="url" id="linkInstagram" value="https://www.instagram.com/rhsemlimites">
 
       <label><strong>Link do LinkedIn Oficial:</strong></label>
       <input type="url" id="linkLinkedin" value="https://www.linkedin.com/in/odacirdasilveira">
@@ -403,44 +1160,1802 @@
       <label><strong>Link do YouTube Oficial:</strong></label>
       <input type="url" id="linkYoutube">
 
-      <button type="submit" class="btn-action" style="background-color: var(--accent); margin-top: 15px;">💾 Salvar e Atualizar Todos os Links</button>
+      <button type="submit" class="btn-action" style="background-color: var(--accent); margin-top: 15px;">💾 Salvar e Atualizar Todos os Links e Valores</button>
     </form>
   </section>
-
 </main>
 
 <script>
-  // CARREGA CONFIGURAÇÕES SALVAS LOCALMENTE AO ABRIR O PAINEL
+  const CREDENCIAIS_PADRAO = {
+    usuario: 'adm-odacir',
+    senha: 'adm1234'
+  };
+
+  const CAMPOS_CONFIG = [
+    'supabaseUrl', 'supabaseAnonKey', 'jardiEdgeUrl',
+    'valorAvulso', 'linkAvulso',
+    'valorBase', 'valorBaseIntegral', 'valorExcedenteBase', 'linkBase', 'linkBasePos12Meses', 'linkExcedenteBase',
+    'valorIntermediario', 'valorIntermediarioIntegral', 'valorExcedenteIntermediario', 'linkIntermediario', 'linkIntermediarioPos12Meses', 'linkExcedenteIntermediario',
+    'valorAvancado', 'valorAvancadoIntegral', 'valorExcedenteAvancado', 'linkAvancado', 'linkAvancadoPos12Meses', 'linkExcedenteAvancado',
+    'valorVip', 'valorVipIntegral', 'linkVip', 'linkVipPos12Meses',
+    'valorJardiCandidato', 'linkJardiCandidato',
+    'valorDoacao1', 'linkDoacao2',
+    'valorDoacao2', 'linkDoacao5',
+    'valorDoacao3', 'linkDoacao10',
+    'linkAula1Candidato', 'linkYoutubeDicasCandidato',
+    'linkYoutubeAula3Candidato',
+    'linkLivesCandidato', 'linkLivesEmpresa',
+    'linkJardiVideo', 'linkConhecendoJardiEmpresa',
+    'linkPassosCandidato', 'linkInstagram', 'linkLinkedin', 'linkYoutube'
+  ];
+
+  const TODOS_ESTADOS_BR = [
+    'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
+    'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
+    'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
+  ];
+
+  const CIDADES_BASE_POR_UF = {
+    SC: [
+      'Chapecó', 'Xanxerê', 'Erechim', 'Pouso Redondo', 'Florianópolis', 'Joinville',
+      'Blumenau', 'Itajaí', 'Criciúma', 'Lages', 'Concórdia', 'Joaçaba',
+      'São Miguel do Oeste', 'Maravilha', 'Pinhalzinho', 'Xaxim', 'Guatambu',
+      'Abelardo Luz', 'Palmitos', 'Seara', 'Caçador', 'Videira', 'Tubarão', 'Jaraguá do Sul'
+    ],
+    RS: [
+      'Erechim', 'Porto Alegre', 'Passo Fundo', 'Caxias do Sul', 'Pelotas',
+      'Santa Maria', 'Getúlio Vargas', 'Sananduva', 'Marau', 'Carazinho',
+      'Frederico Westphalen', 'Ijuí', 'Santo Ângelo', 'Cruz Alta', 'Lajeado', 'Bento Gonçalves'
+    ],
+    PR: [
+      'Curitiba', 'Londrina', 'Maringá', 'Cascavel', 'Pato Branco',
+      'Francisco Beltrão', 'Foz do Iguaçu', 'Guarapuava', 'Ponta Grossa', 'Dois Vizinhos', 'Palmas'
+    ],
+    SP: ['São Paulo', 'Campinas', 'Santos', 'São José dos Campos', 'Ribeirão Preto', 'Sorocaba', 'Bauru'],
+    MG: ['Belo Horizonte', 'Uberlândia', 'Juiz de Fora', 'Contagem', 'Betim', 'Montes Claros'],
+    RJ: ['Rio de Janeiro', 'Niterói', 'Campos dos Goytacazes', 'Volta Redonda', 'Petrópolis'],
+    BA: ['Salvador', 'Feira de Santana', 'Vitória da Conquista', 'Ilhéus', 'Barreiras'],
+    GO: ['Goiânia', 'Aparecida de Goiânia', 'Anápolis', 'Rio Verde'],
+    MT: ['Cuiabá', 'Várzea Grande', 'Rondonópolis', 'Sinop', 'Sorriso'],
+    MS: ['Campo Grande', 'Dourados', 'Três Lagoas', 'Corumbá'],
+    DF: ['Brasília']
+  };
+
+  let empresasCache = [];
+  let candidatosCache = [];
+  let vagasCache = [];
+  let leadsCache = [];
+  let lixeiraCache = [];
+  let statusEmpresaAtivo = 'todos';
+  let filtroPainelVagas = 'todas';
+  let filtroLeadsAtivo = 'todos';
+  let filtroListaJardi = 'todos';
+  let jardiLiberadaAvulso = false;
+  let jardiLiberada499 = false;
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const abertos = Array.from(document.querySelectorAll('[data-fechavel-esc="true"]:not(.hidden)'));
+      if (abertos.length > 0) {
+        const alvo = abertos[abertos.length - 1];
+        alvo.classList.add('hidden');
+        if (alvo.id) {
+          const btn = document.querySelector(`[aria-controls="${alvo.id}"]`);
+          if (btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            btn.focus();
+          }
+        }
+        anunciarNvda('Painel fechado.');
+      }
+    }
+  });
+
+  function obterCidadeRegistro(reg) {
+    if (!reg || typeof reg !== 'object') return '';
+    return String((reg.endereco && reg.endereco.cidade) || reg.cidade || '').trim();
+  }
+
+  function obterEstadoRegistro(reg) {
+    if (!reg || typeof reg !== 'object') return '';
+    return String((reg.endereco && reg.endereco.estado) || reg.estado || reg.uf || '').trim().toUpperCase();
+  }
+
+  function anunciarNvda(mensagem) {
+    const el = document.getElementById('avisoNvda');
+    if (!el) return;
+    el.textContent = '';
+    setTimeout(() => {
+      el.textContent = mensagem;
+    }, 30);
+  }
+
+  function obterCredenciaisMaster() {
+    try {
+      const salvas = JSON.parse(localStorage.getItem('rhSemLimites_credenciaisMaster') || 'null');
+      if (salvas && salvas.usuario && salvas.senha) return salvas;
+    } catch (e) {}
+    return CREDENCIAIS_PADRAO;
+  }
+
+  function sairPainelMaster() {
+    sincronizarDados();
+    anunciarNvda('Dados salvos e painel atualizado.');
+    alert('Dados atualizados no Painel Master.');
+  }
+
+  async function atualizarSimples() {
+    await sincronizarDados();
+    anunciarNvda('Dados atualizados.');
+    alert('Dados atualizados.');
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    const cred = obterCredenciaisMaster();
+    document.getElementById('usuarioMaster').value = cred.usuario;
+
     try {
       const configSalva = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
-      const campos = [
-        'linkAvulso', 'linkBase', 'linkIntermediario', 'linkAvancado', 'linkVip',
-        'linkJardiCandidato', 'linkDoacao2', 'linkDoacao5', 'linkDoacao10',
-        'linkJardiVideo', 'linkPassosCandidato', 'linkInstagram', 'linkLinkedin', 'linkYoutube'
-      ];
-      campos.forEach(id => {
-        if (configSalva[id]) {
-          document.getElementById(id).value = configSalva[id];
+      CAMPOS_CONFIG.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && configSalva[id]) {
+          el.value = configSalva[id];
         }
       });
 
       if (configSalva.palavrasBloqueadas) {
         document.getElementById('listaPalavrasBloqueadas').value = configSalva.palavrasBloqueadas;
       }
-      if (configSalva.diretrizesJardi) {
-        document.getElementById('diretrizesJardi').value = configSalva.diretrizesJardi;
-      }
       if (configSalva.statusJardi) {
         document.getElementById('statusJardi').value = configSalva.statusJardi;
+      }
+      if (configSalva.diretrizesJardiModos) {
+        if (typeof configSalva.diretrizesJardiModos.curriculo === 'string') {
+          document.getElementById('diretrizesJardiCurriculo').value = configSalva.diretrizesJardiModos.curriculo;
+        }
+        if (typeof configSalva.diretrizesJardiModos.vaga === 'string') {
+          document.getElementById('diretrizesJardiVaga').value = configSalva.diretrizesJardiModos.vaga;
+        }
+        if (typeof configSalva.diretrizesJardiModos.triagem === 'string') {
+          document.getElementById('diretrizesJardiTriagem').value = configSalva.diretrizesJardiModos.triagem;
+        }
+      }
+
+      if (typeof configSalva.passosCandidatoTexto === 'string') {
+        document.getElementById('passosCandidatoTexto').value = configSalva.passosCandidatoTexto;
+      }
+
+      jardiLiberadaAvulso = Boolean(configSalva.jardiLiberadaAvulso);
+      jardiLiberada499 = Boolean(configSalva.jardiLiberada499);
+      atualizarEstadoAvulso();
+      atualizarEstado499();
+
+      if (configSalva.conhecendoRh) {
+        const rh = configSalva.conhecendoRh;
+        document.getElementById('rhHistorico').value = rh.historico || '';
+        document.getElementById('rhMissao').value = rh.missao || '';
+        document.getElementById('rhVisao').value = rh.visao || '';
+        document.getElementById('rhValores').value = rh.valores || '';
+        preencherResumoConhecendoRh(rh);
       }
     } catch (e) {
       console.log('Erro ao carregar configurações locais:', e);
     }
+
+    purgarLixeira90Dias();
+    sincronizarDados();
   });
 
+  function obterLinkPlanoPorTempoMeses(plano, mesesVinculo) {
+    const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    const meses = Number(mesesVinculo || 0);
+    const mapa = {
+      base: { inicial: config.linkBase || '', pos12: config.linkBasePos12Meses || '' },
+      intermediario: { inicial: config.linkIntermediario || '', pos12: config.linkIntermediarioPos12Meses || '' },
+      avancado: { inicial: config.linkAvancado || '', pos12: config.linkAvancadoPos12Meses || '' },
+      vip: { inicial: config.linkVip || '', pos12: config.linkVipPos12Meses || '' }
+    };
+    const item = mapa[plano] || { inicial: '', pos12: '' };
+    return (meses >= 12 && item.pos12) ? item.pos12 : item.inicial;
+  }
+
+  function definirCadeadoAvulso(aberto) {
+    jardiLiberadaAvulso = Boolean(aberto);
+    atualizarEstadoAvulso();
+    const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    config.jardiLiberadaAvulso = jardiLiberadaAvulso;
+    localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    anunciarNvda(jardiLiberadaAvulso ? 'Cadeado aberto: Jardi liberada no plano avulso.' : 'Cadeado fechado: Jardi bloqueada no plano avulso.');
+  }
+
+  function atualizarEstadoAvulso() {
+    const btnAbrir = document.getElementById('btnAbrirCadeadoAvulso');
+    const btnFechar = document.getElementById('btnFecharCadeadoAvulso');
+    const label = document.getElementById('statusJardiAvulsoLabel');
+
+    btnAbrir.classList.toggle('cadeado-aberto', jardiLiberadaAvulso);
+    btnFechar.classList.toggle('cadeado-fechado', !jardiLiberadaAvulso);
+    btnAbrir.setAttribute('aria-pressed', jardiLiberadaAvulso ? 'true' : 'false');
+    btnFechar.setAttribute('aria-pressed', !jardiLiberadaAvulso ? 'true' : 'false');
+    label.textContent = jardiLiberadaAvulso
+      ? '🔓 Cadeado Aberto (Jardi Liberada no Avulso)'
+      : '🔒 Cadeado Fechado (Jardi Bloqueada no Avulso)';
+  }
+
+  function definirCadeadoServico499(aberto) {
+    jardiLiberada499 = Boolean(aberto);
+    atualizarEstado499();
+    const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    config.jardiLiberada499 = jardiLiberada499;
+    localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    anunciarNvda(jardiLiberada499 ? 'Cadeado aberto: Jardi de 4 e 99 liberada.' : 'Cadeado fechado: Jardi de 4 e 99 bloqueada.');
+  }
+
+  function atualizarEstado499() {
+    const btnAbrir = document.getElementById('btnAbrirCadeado499');
+    const btnFechar = document.getElementById('btnFecharCadeado499');
+    const label = document.getElementById('statusCadeado499Label');
+
+    btnAbrir.classList.toggle('cadeado-aberto', jardiLiberada499);
+    btnFechar.classList.toggle('cadeado-fechado', !jardiLiberada499);
+    btnAbrir.setAttribute('aria-pressed', jardiLiberada499 ? 'true' : 'false');
+    btnFechar.setAttribute('aria-pressed', !jardiLiberada499 ? 'true' : 'false');
+    label.textContent = jardiLiberada499
+      ? '🔓 Cadeado Aberto (Jardi R$ 4,99 Liberada)'
+      : '🔒 Cadeado Fechado (Jardi R$ 4,99 Bloqueada)';
+  }
+
+  function preencherResumoConhecendoRh(rh) {
+    document.getElementById('viewHistorico').textContent = rh.historico || '—';
+    document.getElementById('viewMissao').textContent = rh.missao || '—';
+    document.getElementById('viewVisao').textContent = rh.visao || '—';
+    document.getElementById('viewValores').textContent = rh.valores || '—';
+  }
+
+  function salvarConhecendoRh() {
+    const rh = {
+      historico: document.getElementById('rhHistorico').value.trim(),
+      missao: document.getElementById('rhMissao').value.trim(),
+      visao: document.getElementById('rhVisao').value.trim(),
+      valores: document.getElementById('rhValores').value.trim()
+    };
+    const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    config.conhecendoRh = rh;
+    localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+
+    preencherResumoConhecendoRh(rh);
+    document.getElementById('camposConhecendoRhEdit').classList.add('hidden');
+    document.getElementById('resumoConhecendoRh').classList.remove('hidden');
+
+    anunciarNvda('Informações da RH Sem Limites salvas.');
+    alert('Informações da RH Sem Limites salvas!');
+  }
+
+  function editarConhecendoRh() {
+    document.getElementById('resumoConhecendoRh').classList.add('hidden');
+    document.getElementById('camposConhecendoRhEdit').classList.remove('hidden');
+    document.getElementById('rhHistorico').focus();
+    anunciarNvda('Modo de edição da RH Sem Limites ativado.');
+  }
+
+  function toggleListaPcd() {
+    const box = document.getElementById('boxListaPcd');
+    const vaiAbrir = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !vaiAbrir);
+    if (vaiAbrir) {
+      sincronizarDados();
+      anunciarNvda('Lista de candidatos PcD aberta.');
+    } else {
+      anunciarNvda('Lista de candidatos PcD recolhida.');
+    }
+  }
+
+  function lerLista(chave, chaveUnico) {
+    let lista = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(chave) || '[]');
+      if (Array.isArray(raw)) lista = raw;
+    } catch (e) {}
+
+    if (chaveUnico) {
+      try {
+        const ativo = JSON.parse(localStorage.getItem(chaveUnico) || 'null');
+        if (ativo && typeof ativo === 'object') {
+          const id = ativo.cpf || ativo.cnpj || ativo.email || ativo.nome;
+          const existe = lista.some(item => (item.cpf || item.cnpj || item.email || item.nome) === id);
+          if (!existe && id) lista.push(ativo);
+        }
+      } catch (e) {}
+    }
+    return lista;
+  }
+
+  function somenteDigitos(v) {
+    return String(v || '').replace(/\D/g, '');
+  }
+
+  function normalizarTextoRadar(txt) {
+    return String(txt || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function normalizarCargoRadar(cargoBruto) {
+    const limpo = String(cargoBruto || '').trim().replace(/\s+/g, ' ');
+    if (!limpo) return '';
+    const minusculas = ['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'no', 'na', 'para', 'por'];
+    return limpo
+      .toLowerCase()
+      .split(' ')
+      .map((palavra, idx) => (idx > 0 && minusculas.includes(palavra)) ? palavra : (palavra.charAt(0).toUpperCase() + palavra.slice(1)))
+      .join(' ');
+  }
+
+  function lerCidadesManuaisSalvas() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('rhSemLimites_cidadesManuais') || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function salvarCidadeManualStorage(uf, cidade) {
+    const ufLimpa = String(uf || '').trim().toUpperCase();
+    const cidLimpa = String(cidade || '').trim();
+    if (!ufLimpa || !cidLimpa) return;
+    const atual = lerCidadesManuaisSalvas();
+    if (!Array.isArray(atual[ufLimpa])) atual[ufLimpa] = [];
+    if (!atual[ufLimpa].some(c => normalizarTextoRadar(c) === normalizarTextoRadar(cidLimpa))) {
+      atual[ufLimpa].push(cidLimpa);
+      localStorage.setItem('rhSemLimites_cidadesManuais', JSON.stringify(atual));
+    }
+  }
+
+  function corrigirESugerirCidade(entradaBruta, ufSelecionada) {
+    const bruto = String(entradaBruta || '').trim();
+    if (!bruto) return { cidade: '', uf: ufSelecionada || 'SC', dica: '' };
+
+    const norm = normalizarTextoRadar(bruto);
+    const ufAlvo = (ufSelecionada && ufSelecionada !== 'TODOS') ? ufSelecionada.toUpperCase() : '';
+
+    const dicionarioConhecido = [
+      { nome: 'Xanxerê', uf: 'SC', apelidos: ['xanxere', 'xanxerê', 'sanre', 'xanxre', 'xanxeri'] },
+      { nome: 'Chapecó', uf: 'SC', apelidos: ['chapeco', 'chapecó', 'chapeco sc', 'xapeco'] },
+      { nome: 'Erechim', uf: 'RS', apelidos: ['erechim', 'erechin', 'erexim'] },
+      { nome: 'Pouso Redondo', uf: 'SC', apelidos: ['pouso redondo', 'pochoreu', 'pochoréu', 'poso redondo', 'pouso redndo'] },
+      { nome: 'Florianópolis', uf: 'SC', apelidos: ['florianopolis', 'florianópolis', 'floripa'] },
+      { nome: 'Joinville', uf: 'SC', apelidos: ['joinville', 'joinvile'] },
+      { nome: 'Blumenau', uf: 'SC', apelidos: ['blumenau', 'blumenal'] },
+      { nome: 'Concórdia', uf: 'SC', apelidos: ['concordia', 'concórdia'] },
+      { nome: 'Joaçaba', uf: 'SC', apelidos: ['joacaba', 'joaçaba'] },
+      { nome: 'São Miguel do Oeste', uf: 'SC', apelidos: ['sao miguel do oeste', 'são miguel do oeste', 'sao miguel'] },
+      { nome: 'Passo Fundo', uf: 'RS', apelidos: ['passo fundo', 'paso fundo'] },
+      { nome: 'Porto Alegre', uf: 'RS', apelidos: ['porto alegre', 'poa'] },
+      { nome: 'Curitiba', uf: 'PR', apelidos: ['curitiba', 'curitba'] },
+      { nome: 'Pato Branco', uf: 'PR', apelidos: ['pato branco'] },
+      { nome: 'Francisco Beltrão', uf: 'PR', apelidos: ['francisco beltrao', 'francisco beltrão'] }
+    ];
+
+    for (const item of dicionarioConhecido) {
+      if (item.apelidos.includes(norm) || normalizarTextoRadar(item.nome) === norm) {
+        return {
+          cidade: item.nome,
+          uf: ufAlvo || item.uf,
+          dica: `Sugestão: ${item.nome}/${ufAlvo || item.uf}`
+        };
+      }
+    }
+
+    const todasCidadesCandidatas = [];
+    Object.entries(CIDADES_BASE_POR_UF).forEach(([ufKey, listaCids]) => {
+      if (!ufAlvo || ufAlvo === ufKey) {
+        listaCids.forEach(c => todasCidadesCandidatas.push({ nome: c, uf: ufKey }));
+      }
+    });
+    const manuais = lerCidadesManuaisSalvas();
+    Object.entries(manuais).forEach(([ufKey, listaCids]) => {
+      if (!ufAlvo || ufAlvo === ufKey) {
+        (listaCids || []).forEach(c => todasCidadesCandidatas.push({ nome: c, uf: ufKey }));
+      }
+    });
+
+    const matchParcial = todasCidadesCandidatas.find(c => {
+      const cNorm = normalizarTextoRadar(c.nome);
+      return cNorm.includes(norm) || (norm.length >= 3 && cNorm.startsWith(norm.slice(0, 3)));
+    });
+
+    if (matchParcial) {
+      return {
+        cidade: matchParcial.nome,
+        uf: ufAlvo || matchParcial.uf,
+        dica: `Sugestão: ${matchParcial.nome}/${ufAlvo || matchParcial.uf}`
+      };
+    }
+
+    const minusculas = ['de', 'da', 'do', 'das', 'dos', 'e'];
+    const cidadeFormatada = bruto
+      .toLowerCase()
+      .split(/\s+/)
+      .map((p, idx) => (idx > 0 && minusculas.includes(p)) ? p : (p.charAt(0).toUpperCase() + p.slice(1)))
+      .join(' ');
+
+    const ufFinal = ufAlvo || 'SC';
+    return {
+      cidade: cidadeFormatada,
+      uf: ufFinal,
+      dica: `Sugestão: ${cidadeFormatada}/${ufFinal}`
+    };
+  }
+
+  function lerMetricasGeograficasSalvas() {
+    try {
+      if (typeof window.obterResumoGeograficoInvisivel === 'function') {
+        const res = window.obterResumoGeograficoInvisivel();
+        if (res && typeof res === 'object') return res;
+      }
+      return JSON.parse(localStorage.getItem('rhSemLimites_metricasGeograficas') || '{"estados":{},"cidades":{},"cargos":{},"cargosPorLocal":{},"cargosPorEstado":{}}');
+    } catch (e) {
+      return { estados: {}, cidades: {}, cargos: {}, cargosPorLocal: {}, cargosPorEstado: {} };
+    }
+  }
+
+  function obterListaCidadesParaEstado(estadoSel) {
+    const metricas = lerMetricasGeograficasSalvas();
+    const manuais = lerCidadesManuaisSalvas();
+    const cidadesSet = new Set();
+
+    if (estadoSel && estadoSel !== 'TODOS') {
+      (CIDADES_BASE_POR_UF[estadoSel] || []).forEach(c => cidadesSet.add(c));
+      (manuais[estadoSel] || []).forEach(c => cidadesSet.add(c));
+    } else {
+      Object.values(CIDADES_BASE_POR_UF).forEach(lista => lista.forEach(c => cidadesSet.add(c)));
+      Object.values(manuais).forEach(lista => (lista || []).forEach(c => cidadesSet.add(c)));
+    }
+
+    vagasCache.forEach(v => {
+      const uf = obterEstadoRegistro(v);
+      const cid = obterCidadeRegistro(v);
+      if (cid && (estadoSel === 'TODOS' || uf === estadoSel)) cidadesSet.add(cid);
+    });
+
+    candidatosCache.forEach(c => {
+      const uf = obterEstadoRegistro(c);
+      const cid = obterCidadeRegistro(c);
+      if (cid && (estadoSel === 'TODOS' || uf === estadoSel)) cidadesSet.add(cid);
+    });
+
+    Object.keys(metricas.cidades || {}).forEach(chaveCid => {
+      const partes = String(chaveCid).split(' - ');
+      const cid = (partes[0] || '').trim();
+      const uf = (partes[1] || '').trim().toUpperCase();
+      if (cid && (estadoSel === 'TODOS' || !uf || uf === estadoSel)) cidadesSet.add(cid);
+    });
+
+    return Array.from(cidadesSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }
+
+  function popularFiltrosRadarRegional() {
+    const selEstado = document.getElementById('filtroRadarEstado');
+    const selCidade = document.getElementById('filtroRadarCidade');
+    const selCargo = document.getElementById('filtroRadarCargo');
+    const selEstadoManual = document.getElementById('inputCidadeManualEstado');
+    if (!selEstado || !selCidade || !selCargo) return;
+
+    const estadoAnterior = selEstado.value || 'TODOS';
+    const cidadeAnterior = selCidade.value || 'TODAS';
+    const cargoAnterior = selCargo.value || 'TODOS';
+
+    const ufsSet = new Set(TODOS_ESTADOS_BR);
+    const cargosSet = new Set();
+    const metricas = lerMetricasGeograficasSalvas();
+
+    vagasCache.forEach(v => {
+      const uf = obterEstadoRegistro(v);
+      const cargo = normalizarCargoRadar(v.titulo || v.cargo || v.nome || '');
+      if (uf) ufsSet.add(uf);
+      if (cargo) cargosSet.add(cargo);
+    });
+
+    candidatosCache.forEach(c => {
+      const uf = obterEstadoRegistro(c);
+      const cargo = normalizarCargoRadar(c.cargoDesejado || c.cargo || (Array.isArray(c.profissoes) ? c.profissoes[0] : '') || c.areaAtuacao || c.area || '');
+      if (uf) ufsSet.add(uf);
+      if (cargo) cargosSet.add(cargo);
+    });
+
+    Object.keys(metricas.estados || {}).forEach(uf => {
+      if (String(uf).trim()) ufsSet.add(String(uf).trim().toUpperCase());
+    });
+    Object.keys(metricas.cargos || {}).forEach(cargo => {
+      const cLimpo = normalizarCargoRadar(cargo);
+      if (cLimpo) cargosSet.add(cLimpo);
+    });
+
+    const ufsOrdenadas = Array.from(ufsSet).sort();
+    selEstado.innerHTML = '<option value="TODOS">Todos os Estados</option>' +
+      ufsOrdenadas.map(uf => `<option value="${uf}">${uf}</option>`).join('');
+    if (estadoAnterior === 'TODOS' || ufsOrdenadas.includes(estadoAnterior)) {
+      selEstado.value = estadoAnterior;
+    }
+
+    if (selEstadoManual) {
+      const atualManual = selEstadoManual.value || (selEstado.value !== 'TODOS' ? selEstado.value : 'SC');
+      selEstadoManual.innerHTML = ufsOrdenadas.map(uf => `<option value="${uf}">${uf}</option>`).join('');
+      selEstadoManual.value = ufsOrdenadas.includes(atualManual) ? atualManual : 'SC';
+    }
+
+    const cidadesOrdenadas = obterListaCidadesParaEstado(selEstado.value);
+    selCidade.innerHTML = '<option value="TODAS">Todas as Cidades</option>' +
+      cidadesOrdenadas.map(cid => `<option value="${cid}">${cid}</option>`).join('');
+    if (cidadeAnterior === 'TODAS' || cidadesOrdenadas.includes(cidadeAnterior)) {
+      selCidade.value = cidadeAnterior;
+    }
+
+    const cargosOrdenados = Array.from(cargosSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    selCargo.innerHTML = '<option value="TODOS">Todos os Cargos</option>' +
+      cargosOrdenados.map(cargo => `<option value="${cargo}">${cargo}</option>`).join('');
+    if (cargoAnterior === 'TODOS' || cargosOrdenados.includes(cargoAnterior)) {
+      selCargo.value = cargoAnterior;
+    }
+  }
+
+  function aoMudarEstadoRadar() {
+    document.getElementById('filtroRadarCidade').value = 'TODAS';
+    popularFiltrosRadarRegional();
+    renderizarRadarRegional(true);
+  }
+
+  function aoMudarCidadeRadar() {
+    const cidSel = document.getElementById('filtroRadarCidade').value;
+    const ufSel = document.getElementById('filtroRadarEstado').value;
+    if (cidSel && cidSel !== 'TODAS') {
+      const sugestao = corrigirESugerirCidade(cidSel, ufSel);
+      if (sugestao.dica) {
+        document.getElementById('sugestaoCidadeManualTexto').textContent = sugestao.dica;
+      }
+    }
+    renderizarRadarRegional(true);
+  }
+
+  function atualizarListaCidadesRadar() {
+    sincronizarDados();
+    popularFiltrosRadarRegional();
+    renderizarRadarRegional(true);
+    alert('Lista de cidades atualizada.');
+  }
+
+  function alternarInserirCidadeManual() {
+    const box = document.getElementById('boxInserirCidadeManual');
+    const vaiAbrir = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !vaiAbrir);
+    if (vaiAbrir) {
+      const ufAtual = document.getElementById('filtroRadarEstado').value;
+      if (ufAtual && ufAtual !== 'TODOS') {
+        document.getElementById('inputCidadeManualEstado').value = ufAtual;
+      }
+      document.getElementById('inputCidadeManualNome').focus();
+      anunciarNvda('Inserir cidade manualmente aberto.');
+    } else {
+      anunciarNvda('Inserir cidade manualmente fechado.');
+    }
+  }
+
+  function sugerirCidadeCorrigidaManual() {
+    const uf = document.getElementById('inputCidadeManualEstado').value;
+    const nome = document.getElementById('inputCidadeManualNome').value;
+    const el = document.getElementById('sugestaoCidadeManualTexto');
+    if (!nome.trim()) {
+      el.textContent = '';
+      return;
+    }
+    const res = corrigirESugerirCidade(nome, uf);
+    el.textContent = res.dica;
+  }
+
+  function registrarCidadeManual() {
+    const ufSelect = document.getElementById('inputCidadeManualEstado');
+    const nomeInput = document.getElementById('inputCidadeManualNome');
+    const bruto = nomeInput.value.trim();
+    if (!bruto) {
+      alert('Informe o nome da cidade.');
+      return;
+    }
+    const corrigida = corrigirESugerirCidade(bruto, ufSelect.value);
+    salvarCidadeManualStorage(corrigida.uf, corrigida.cidade);
+    popularFiltrosRadarRegional();
+    document.getElementById('filtroRadarEstado').value = corrigida.uf;
+    popularFiltrosRadarRegional();
+    document.getElementById('filtroRadarCidade').value = corrigida.cidade;
+    nomeInput.value = '';
+    document.getElementById('sugestaoCidadeManualTexto').textContent = `Registrada: ${corrigida.cidade}/${corrigida.uf}`;
+    renderizarRadarRegional(true);
+    alert(`Cidade registrada: ${corrigida.cidade}/${corrigida.uf}`);
+  }
+
+  function limparFiltrosRadarRegional() {
+    document.getElementById('filtroRadarEstado').value = 'TODOS';
+    document.getElementById('filtroRadarCidade').value = 'TODAS';
+    document.getElementById('filtroRadarCargo').value = 'TODOS';
+    document.getElementById('buscaRadarLivre').value = '';
+    document.getElementById('sugestaoCidadeManualTexto').textContent = '';
+    popularFiltrosRadarRegional();
+    renderizarRadarRegional(true);
+  }
+
+  function renderizarRadarRegional(anunciarParaNvda) {
+    const selEstado = document.getElementById('filtroRadarEstado');
+    const selCidade = document.getElementById('filtroRadarCidade');
+    const selCargo = document.getElementById('filtroRadarCargo');
+    const inputBusca = document.getElementById('buscaRadarLivre');
+    if (!selEstado || !selCidade || !selCargo) return;
+
+    const ufSel = selEstado.value || 'TODOS';
+    const cidSel = selCidade.value || 'TODAS';
+    const cargoSel = selCargo.value || 'TODOS';
+    const buscaNorm = normalizarTextoRadar(inputBusca ? inputBusca.value : '');
+    const metricas = lerMetricasGeograficasSalvas();
+
+    const vagasFiltradas = vagasCache.filter(v => {
+      const ufV = obterEstadoRegistro(v);
+      const cidV = obterCidadeRegistro(v);
+      const cargoV = normalizarCargoRadar(v.titulo || v.cargo || v.nome || '');
+      const empV = String(v.empresa || v.nomeEmpresa || '').trim();
+
+      if (ufSel !== 'TODOS' && ufV !== ufSel) return false;
+      if (cidSel !== 'TODAS' && normalizarTextoRadar(cidV) !== normalizarTextoRadar(cidSel)) return false;
+      if (cargoSel !== 'TODOS' && normalizarTextoRadar(cargoV) !== normalizarTextoRadar(cargoSel)) return false;
+      if (buscaNorm) {
+        const combinado = normalizarTextoRadar(`${cargoV} ${cidV} ${ufV} ${empV}`);
+        if (!combinado.includes(buscaNorm)) return false;
+      }
+      return true;
+    });
+
+    const candidatosFiltrados = candidatosCache.filter(c => {
+      const ufC = obterEstadoRegistro(c);
+      const cidC = obterCidadeRegistro(c);
+      const cargoC = normalizarCargoRadar(c.cargoDesejado || c.cargo || (Array.isArray(c.profissoes) ? c.profissoes.join(' ') : '') || c.areaAtuacao || c.area || '');
+      if (ufSel !== 'TODOS' && ufC !== ufSel) return false;
+      if (cidSel !== 'TODAS' && normalizarTextoRadar(cidC) !== normalizarTextoRadar(cidSel)) return false;
+      if (cargoSel !== 'TODOS' && normalizarTextoRadar(cargoC) !== normalizarTextoRadar(cargoSel)) return false;
+      if (buscaNorm) {
+        const combinado = normalizarTextoRadar(`${cargoC} ${cidC} ${ufC}`);
+        if (!combinado.includes(buscaNorm)) return false;
+      }
+      return true;
+    });
+
+    const contagemEstados = {};
+    const contagemCidades = {};
+    const contagemCargos = {};
+
+    vagasFiltradas.forEach(v => {
+      const ufV = obterEstadoRegistro(v);
+      const cidV = obterCidadeRegistro(v);
+      const cargoV = normalizarCargoRadar(v.titulo || v.cargo || v.nome || '');
+      if (ufV) contagemEstados[ufV] = (contagemEstados[ufV] || 0) + 1;
+      if (cidV) {
+        const chaveC = ufV ? `${cidV} - ${ufV}` : cidV;
+        contagemCidades[chaveC] = (contagemCidades[chaveC] || 0) + 1;
+      }
+      if (cargoV) contagemCargos[cargoV] = (contagemCargos[cargoV] || 0) + 1;
+    });
+
+    candidatosFiltrados.forEach(c => {
+      const ufC = obterEstadoRegistro(c);
+      const cidC = obterCidadeRegistro(c);
+      if (ufC && !contagemEstados[ufC]) contagemEstados[ufC] = contagemEstados[ufC] || 0;
+      if (cidC) {
+        const chaveC = ufC ? `${cidC} - ${ufC}` : cidC;
+        if (!contagemCidades[chaveC]) contagemCidades[chaveC] = contagemCidades[chaveC] || 0;
+      }
+    });
+
+    if (vagasFiltradas.length === 0 && (metricas.estados || metricas.cidades || metricas.cargos)) {
+      Object.entries(metricas.estados || {}).forEach(([uf, qtd]) => {
+        const ufLimpa = String(uf).trim().toUpperCase();
+        if (ufLimpa && (ufSel === 'TODOS' || ufLimpa === ufSel) && (!buscaNorm || normalizarTextoRadar(ufLimpa).includes(buscaNorm))) {
+          contagemEstados[ufLimpa] = Math.max(contagemEstados[ufLimpa] || 0, Number(qtd || 0));
+        }
+      });
+      Object.entries(metricas.cidades || {}).forEach(([chaveCid, qtd]) => {
+        const partes = String(chaveCid).split(' - ');
+        const cid = (partes[0] || '').trim();
+        const uf = (partes[1] || '').trim().toUpperCase();
+        if (cid && (ufSel === 'TODOS' || !uf || uf === ufSel) && (cidSel === 'TODAS' || normalizarTextoRadar(cid) === normalizarTextoRadar(cidSel)) && (!buscaNorm || normalizarTextoRadar(chaveCid).includes(buscaNorm))) {
+          contagemCidades[chaveCid] = Math.max(contagemCidades[chaveCid] || 0, Number(qtd || 0));
+        }
+      });
+      Object.entries(metricas.cargos || {}).forEach(([cargo, qtd]) => {
+        const cLimpo = normalizarCargoRadar(cargo);
+        if (cLimpo && (cargoSel === 'TODOS' || normalizarTextoRadar(cLimpo) === normalizarTextoRadar(cargoSel)) && (!buscaNorm || normalizarTextoRadar(cLimpo).includes(buscaNorm))) {
+          contagemCargos[cLimpo] = Math.max(contagemCargos[cLimpo] || 0, Number(qtd || 0));
+        }
+      });
+    }
+
+    const listaEstadosEl = document.getElementById('listaRadarEstados');
+    const entriesEst = Object.entries(contagemEstados).sort((a, b) => b[1] - a[1]);
+    listaEstadosEl.innerHTML = entriesEst.length
+      ? entriesEst.map(([uf, qtd]) => `<li><span>${uf}</span><strong>${qtd}</strong></li>`).join('')
+      : '<li><span>Nenhum registro</span><strong>0</strong></li>';
+
+    const listaCidadesEl = document.getElementById('listaRadarCidades');
+    const entriesCid = Object.entries(contagemCidades).sort((a, b) => b[1] - a[1]);
+    listaCidadesEl.innerHTML = entriesCid.length
+      ? entriesCid.map(([cid, qtd]) => `<li><span>${cid}</span><strong>${qtd}</strong></li>`).join('')
+      : '<li><span>Nenhum registro</span><strong>0</strong></li>';
+
+    const listaCargosEl = document.getElementById('listaRadarCargos');
+    const entriesCargo = Object.entries(contagemCargos).sort((a, b) => b[1] - a[1]);
+    listaCargosEl.innerHTML = entriesCargo.length
+      ? entriesCargo.map(([cargo, qtd]) => `<li><span>${cargo}</span><strong>${qtd}</strong></li>`).join('')
+      : '<li><span>Nenhum registro</span><strong>0</strong></li>';
+
+    const localDescricao = cidSel !== 'TODAS'
+      ? `${cidSel}${ufSel !== 'TODOS' ? ` - ${ufSel}` : ''}`
+      : (ufSel !== 'TODOS' ? `estado de ${ufSel}` : 'todas as regiões');
+    const cargoDescricao = cargoSel !== 'TODOS' ? ` para o cargo ${cargoSel}` : '';
+    const topCargosTexto = entriesCargo.slice(0, 4).map(([c, q]) => `${c} (${q})`).join(', ');
+
+    const resumoTexto = `${vagasFiltradas.length} vaga(s) e ${candidatosFiltrados.length} candidato(s) em ${localDescricao}${cargoDescricao}. ` +
+      (topCargosTexto ? `Cargos: ${topCargosTexto}.` : '');
+
+    document.getElementById('textoResumoRadarNvda').textContent = resumoTexto;
+
+    const tbodyRadar = document.getElementById('tabelaRadarVagasBody');
+    if (!vagasFiltradas.length) {
+      tbodyRadar.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhuma vaga disponível para ${localDescricao}${cargoDescricao}.</td></tr>`;
+    } else {
+      tbodyRadar.innerHTML = vagasFiltradas.map(v => {
+        const titulo = normalizarCargoRadar(v.titulo || v.cargo || v.nome || 'Vaga');
+        const emp = v.empresa || v.nomeEmpresa || 'Empresa Parceira';
+        const cidUf = [obterCidadeRegistro(v), obterEstadoRegistro(v)].filter(Boolean).join(' / ') || '—';
+        let foco = 'Geral / Inclusiva';
+        if (String(v.foco || v.tipoVaga || '').toLowerCase().includes('aprendiz') || v.jovemAprendiz || v.menorAprendiz) {
+          foco = 'Menor Aprendiz';
+        } else if (String(v.foco || v.tipoVaga || '').toLowerCase().includes('pcd') || v.somentePcd) {
+          foco = 'PcD';
+        }
+        return `
+          <tr>
+            <td><strong>${titulo}</strong></td>
+            <td>${cidUf}</td>
+            <td>${emp}</td>
+            <td>${foco}</td>
+            <td><button type="button" class="btn-mini btn-ok" onclick="prepararDivulgacaoVagaEspecifica('${titulo.replace(/'/g, "\\'")}', '${cidUf.replace(/'/g, "\\'")}', '${emp.replace(/'/g, "\\'")}')">📣 Divulgar</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    if (anunciarParaNvda) {
+      anunciarNvda(resumoTexto);
+    }
+  }
+
+  function gerarTextoDivulgacaoRegional() {
+    const ufSel = document.getElementById('filtroRadarEstado').value || 'TODOS';
+    const cidSel = document.getElementById('filtroRadarCidade').value || 'TODAS';
+    const cargoSel = document.getElementById('filtroRadarCargo').value || 'TODOS';
+    const localRotulo = cidSel !== 'TODAS'
+      ? `${cidSel}${ufSel !== 'TODOS' ? ` - ${ufSel}` : ''}`
+      : (ufSel !== 'TODOS' ? ufSel : 'nossa região');
+
+    const cargosItens = Array.from(document.querySelectorAll('#listaRadarCargos li')).map(li => {
+      const spans = li.querySelectorAll('span');
+      const strong = li.querySelector('strong');
+      const nome = spans[0] ? spans[0].textContent.trim() : '';
+      const qtd = strong ? strong.textContent.trim() : '0';
+      if (!nome || nome === 'Nenhum registro') return null;
+      return `• ${nome} (${qtd} vaga(s))`;
+    }).filter(Boolean);
+
+    if (cargoSel !== 'TODOS' && cargosItens.length === 0) {
+      cargosItens.push(`• ${cargoSel}`);
+    }
+
+    const texto = `Oportunidades em ${localRotulo} — RH Sem Limites\n` +
+      (cargosItens.length ? `${cargosItens.join('\n')}\n` : 'Vagas disponíveis na região.\n') +
+      `Cadastre seu currículo na RH Sem Limites.`;
+
+    const box = document.getElementById('boxTextoDivulgacaoRegional');
+    const ta = document.getElementById('textareaDivulgacaoRegional');
+    ta.value = texto;
+    box.classList.remove('hidden');
+    ta.focus();
+    anunciarNvda(`Texto preparado para ${localRotulo}.`);
+  }
+
+  function prepararDivulgacaoVagaEspecifica(cargo, local, empresa) {
+    const texto = `Vaga em ${local}: ${cargo} (${empresa}) — RH Sem Limites.`;
+    const box = document.getElementById('boxTextoDivulgacaoRegional');
+    const ta = document.getElementById('textareaDivulgacaoRegional');
+    ta.value = texto;
+    box.classList.remove('hidden');
+    ta.focus();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).catch(() => {});
+    }
+    anunciarNvda(`Texto copiado para ${cargo} em ${local}.`);
+  }
+
+  function copiarTextoDivulgacaoRegional() {
+    const ta = document.getElementById('textareaDivulgacaoRegional');
+    if (!ta.value.trim()) {
+      gerarTextoDivulgacaoRegional();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(() => {
+        anunciarNvda('Texto copiado.');
+        alert('Texto copiado!');
+      }).catch(() => {
+        ta.select();
+        document.execCommand('copy');
+        anunciarNvda('Texto copiado.');
+        alert('Texto copiado!');
+      });
+    } else {
+      ta.select();
+      document.execCommand('copy');
+      anunciarNvda('Texto copiado.');
+      alert('Texto copiado!');
+    }
+  }
+
+  function classificarFaixa(emp) {
+    const raw = String(
+      emp.porte || emp.funcionarios || emp.faixaFuncionarios || emp.qtdFuncionarios || ''
+    ).toLowerCase();
+
+    if (raw.includes('acima') || raw.includes('1001') || raw.includes('> 1000')) return 'Acima de 1000';
+    if (raw.includes('501') || raw.includes('1000')) return '501 a 1000';
+    if (raw.includes('201') || raw.includes('500')) return '201 a 500';
+    if (raw.includes('100') || raw.includes('200')) return '100 a 200';
+    if (raw.includes('51') || raw.includes('99')) return '51 a 99';
+    if (raw.includes('0 a 50') || raw.includes('até 50') || raw.includes('ate 50')) return '0 a 50';
+
+    const num = parseInt(raw.replace(/\D/g, ''), 10);
+    if (!isNaN(num)) {
+      if (num > 1000) return 'Acima de 1000';
+      if (num >= 501) return '501 a 1000';
+      if (num >= 201) return '201 a 500';
+      if (num >= 100) return '100 a 200';
+      if (num >= 51) return '51 a 99';
+      return '0 a 50';
+    }
+    return '0 a 50';
+  }
+
+  function ehFilantropica(emp) {
+    const tipo = String(
+      emp.natureza || emp.tipoInstituicao || emp.ramo || emp.filantropica || ''
+    ).toLowerCase();
+    return (
+      emp.filantropica === true ||
+      tipo.includes('filantr') ||
+      tipo.includes('terceiro setor') ||
+      tipo.includes('ong') ||
+      tipo.includes('associa') ||
+      tipo.includes('sem fins')
+    );
+  }
+
+  function ehMenorAprendizCandidato(c) {
+    const flags = [
+      c.menorAprendiz, c.jovemAprendiz, c.aprendiz, c.isMenorAprendiz, c.isJovemAprendiz
+    ].map(v => String(v || '').toLowerCase());
+    if (flags.some(v => v === 'sim' || v === 'true')) return true;
+
+    const textos = [
+      c.modalidadeInteresse, c.tipoVaga, c.areaAtuacao, c.interesse, c.categoria
+    ].join(' ').toLowerCase();
+    return textos.includes('aprendiz');
+  }
+
+  function obterResponsavelEmpresa(emp) {
+    const principal = emp.responsavel || emp.nomeResponsavel || emp.responsavelContratacoes || emp.responsavel_contratacoes || '';
+    const mercado = emp.responsavelMercadoTrabalho || emp.responsavel_mercado_trabalho || emp.psicologo || emp.profissional1 || '';
+    if (principal && mercado && principal.toLowerCase() !== mercado.toLowerCase()) {
+      return `${principal} • Mercado/3º Setor: ${mercado}`;
+    }
+    return principal || mercado || '—';
+  }
+
+  function normalizarStatusEmpresa(emp) {
+    const raw = String(emp.statusFinanceiro || emp.status || 'ativo').toLowerCase();
+    if (raw.includes('crit') || raw.includes('7')) return 'critico';
+    if (raw.includes('pend') || raw.includes('atras')) return 'pendente';
+    if (raw.includes('avis') || raw.includes('15')) return 'aviso';
+    return 'ativo';
+  }
+
+  function rotuloStatusEmpresa(st) {
+    if (st === 'critico') return '<span class="badge-status st-critico">🔴 Renovação 7 Dias</span>';
+    if (st === 'pendente') return '<span class="badge-status st-pendente">🟠 Parcela Pendente</span>';
+    if (st === 'aviso') return '<span class="badge-status st-aviso">🟡 Aviso 15 Dias</span>';
+    return '<span class="badge-status st-ativo">🟢 Ativo</span>';
+  }
+
+  function alterarPublicacaoEmpresa(idx, liberar) {
+    const empAlvo = empresasCache[idx];
+    if (!empAlvo) return;
+
+    const lista = lerLista('rhSemLimites_empresas', 'rhSemLimites_empresaAtiva');
+    const idAlvo = empAlvo.cnpj || empAlvo.email || empAlvo.nomeFantasia || empAlvo.nome;
+
+    const atualizada = lista.map(item => {
+      const idItem = item.cnpj || item.email || item.nomeFantasia || item.nome;
+      if (idItem === idAlvo) {
+        return {
+          ...item,
+          pagamentoConfirmado: liberar,
+          publicacaoBloqueada: !liberar,
+          statusFinanceiro: liberar ? 'ativo' : 'pendente'
+        };
+      }
+      return item;
+    });
+
+    localStorage.setItem('rhSemLimites_empresas', JSON.stringify(atualizada));
+
+    try {
+      const ativa = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
+      if (ativa) {
+        const idAtiva = ativa.cnpj || ativa.email || ativa.nomeFantasia || ativa.nome;
+        if (idAtiva === idAlvo) {
+          ativa.pagamentoConfirmado = liberar;
+          ativa.publicacaoBloqueada = !liberar;
+          ativa.statusFinanceiro = liberar ? 'ativo' : 'pendente';
+          localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(ativa));
+        }
+      }
+    } catch (e) {}
+
+    sincronizarDados();
+    alert(liberar
+      ? 'Publicação da empresa LIBERADA manualmente com sucesso!'
+      : 'Publicação da empresa BLOQUEADA por falta de confirmação de pagamento.');
+  }
+
+  function verDetalhesEmpresa(idx) {
+    const emp = empresasCache[idx];
+    if (!emp) return;
+    const box = document.getElementById('detalheEmpresaBox');
+    const cont = document.getElementById('detalheEmpresaConteudo');
+    const nomeCompleto = emp.razaoSocial || emp.nomeFantasia || emp.nome || 'Empresa';
+    const fantasia = emp.nomeFantasia || '—';
+    const zap = emp.whatsapp || emp.telefone || '—';
+    const email = emp.email || '—';
+    const cidadeUf = [obterCidadeRegistro(emp), obterEstadoRegistro(emp)].filter(Boolean).join(' / ') || '—';
+    const resp = obterResponsavelEmpresa(emp);
+
+    cont.innerHTML = `
+      <p style="margin:4px 0;"><strong>Nome / Razão Social:</strong> ${nomeCompleto}</p>
+      <p style="margin:4px 0;"><strong>Nome Fantasia:</strong> ${fantasia}</p>
+      <p style="margin:4px 0;"><strong>Telefone / WhatsApp:</strong> ${zap}</p>
+      <p style="margin:4px 0;"><strong>E-mail:</strong> ${email}</p>
+      <p style="margin:4px 0;"><strong>Cidade / UF:</strong> ${cidadeUf}</p>
+      <p style="margin:4px 0;"><strong>Responsável:</strong> ${resp}</p>
+    `;
+    box.classList.remove('hidden');
+    box.focus();
+  }
+
+  function definirFiltroListaJardi(modo) {
+    filtroListaJardi = modo;
+    document.getElementById('listaJardiDanosBox').classList.toggle('hidden', modo !== 'danos');
+    popularSelectCandidatosJardi();
+    renderizarListaJardiDanos();
+  }
+
+  function ehJardiDano(c) {
+    return Boolean(c.jardiDano || c.erroJardi || c.falhaJardi || c.statusJardi === 'dano' || c.statusJardi === 'erro');
+  }
+
+  function popularSelectCandidatosJardi() {
+    const sel = document.getElementById('selectCandidatoJardiManual');
+    if (!sel) return;
+    const valorAtual = sel.value;
+
+    const base = filtroListaJardi === 'danos'
+      ? candidatosCache.map((c, idx) => ({ c, idx })).filter(x => ehJardiDano(x.c))
+      : candidatosCache.map((c, idx) => ({ c, idx }));
+
+    sel.innerHTML = '<option value="">Selecione um candidato cadastrado...</option>' +
+      base.map(({ c, idx }) => {
+        const nome = c.nome || c.nomeCompleto || `Candidato ${idx + 1}`;
+        const cpf = c.cpf ? `CPF: ${c.cpf}` : '';
+        const local = [obterCidadeRegistro(c), obterEstadoRegistro(c)].filter(Boolean).join('/');
+        const status = c.jardiLiberada ? '🔓 Cadeado Aberto' : '🔒 Cadeado Fechado';
+        const danoTag = ehJardiDano(c) ? ' • ⚠️ Jardi dano' : '';
+        const infoExtra = [cpf, local].filter(Boolean).join(' • ');
+        return `<option value="${idx}">${nome}${infoExtra ? ` (${infoExtra})` : ''} — ${status}${danoTag}</option>`;
+      }).join('');
+    if (valorAtual !== '') sel.value = valorAtual;
+  }
+
+  function renderizarListaJardiDanos() {
+    const cont = document.getElementById('listaJardiDanosConteudo');
+    if (!cont) return;
+    const danos = candidatosCache.filter(ehJardiDano);
+    if (!danos.length) {
+      cont.innerHTML = '<p class="empty-state" style="margin:0;">Nenhum candidato com falha/dano na geração do currículo Jardi no momento.</p>';
+      return;
+    }
+    cont.innerHTML = danos.map(c => {
+      const nome = c.nome || c.nomeCompleto || 'Candidato';
+      const cpf = c.cpf || '—';
+      const email = c.email || '—';
+      const zap = c.whatsapp || c.telefone || c.celular || '—';
+      return `
+        <div class="sub-box" style="background:#fff; margin-top:6px; padding:10px;">
+          <p style="margin:0 0 4px 0;"><strong>${nome}</strong> — CPF: ${cpf}</p>
+          <p style="margin:0;"><strong>E-mail:</strong> ${email} | <strong>WhatsApp:</strong> ${zap}</p>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function localizarCandidatoPorCpfJardi() {
+    const cpfBusca = somenteDigitos(document.getElementById('buscaCpfJardiCandidato').value);
+    const sel = document.getElementById('selectCandidatoJardiManual');
+    if (!cpfBusca || !sel) return;
+    const idxEncontrado = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.documento || '').includes(cpfBusca));
+    if (idxEncontrado !== -1) {
+      sel.value = String(idxEncontrado);
+    }
+  }
+
+  function aplicarCadeadoCpfCandidato(liberar) {
+    const cpfBusca = somenteDigitos(document.getElementById('buscaCpfJardiCandidato').value);
+    if (!cpfBusca) {
+      alert('Digite o CPF do candidato para localizar.');
+      return;
+    }
+    const idx = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.documento || '') === cpfBusca || somenteDigitos(c.cpf || c.documento || '').includes(cpfBusca));
+    if (idx === -1) {
+      alert('Candidato não encontrado com esse CPF.');
+      return;
+    }
+    document.getElementById('selectCandidatoJardiManual').value = String(idx);
+    alterarStatusJardiCandidato(liberar);
+  }
+
+  function alterarStatusJardiCandidato(liberar) {
+    const sel = document.getElementById('selectCandidatoJardiManual');
+    const idx = parseInt(sel.value, 10);
+    if (isNaN(idx) || !candidatosCache[idx]) {
+      alert('Selecione um candidato cadastrado primeiro.');
+      return;
+    }
+
+    const alvo = candidatosCache[idx];
+    const idAlvo = alvo.cpf || alvo.email || alvo.nome || alvo.nomeCompleto;
+    const lista = lerLista('rhSemLimites_candidatos', 'rhSemLimites_candidatoAtivo');
+
+    const atualizada = lista.map(item => {
+      const idItem = item.cpf || item.email || item.nome || item.nomeCompleto;
+      if (idItem === idAlvo) {
+        return {
+          ...item,
+          jardiLiberada: liberar,
+          pagamentoJardiConfirmado: liberar,
+          jardiDano: liberar ? false : item.jardiDano
+        };
+      }
+      return item;
+    });
+
+    localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(atualizada));
+
+    try {
+      const ativo = JSON.parse(localStorage.getItem('rhSemLimites_candidatoAtivo') || 'null');
+      if (ativo) {
+        const idAtivo = ativo.cpf || ativo.email || ativo.nome || ativo.nomeCompleto;
+        if (idAtivo === idAlvo) {
+          ativo.jardiLiberada = liberar;
+          ativo.pagamentoJardiConfirmado = liberar;
+          if (liberar) ativo.jardiDano = false;
+          localStorage.setItem('rhSemLimites_candidatoAtivo', JSON.stringify(ativo));
+        }
+      }
+    } catch (e) {}
+
+    sincronizarDados();
+    alert(liberar
+      ? 'Cadeado aberto: acesso à Jardi liberado para este candidato!'
+      : 'Cadeado fechado: acesso à Jardi bloqueado para este candidato.');
+  }
+
+  function selecionarSegmentoEmpresa(segmento) {
+    document.getElementById('filtroEnquadramento').value = segmento;
+    renderizarEmpresas();
+  }
+
+  function definirStatusEmpresa(status) {
+    statusEmpresaAtivo = status;
+    renderizarEmpresas();
+  }
+
+  function definirFiltroPainelVagas(tipo) {
+    filtroPainelVagas = tipo;
+    renderizarPainelGeralVagas();
+  }
+
+  function definirFiltroLeads(tipo) {
+    filtroLeadsAtivo = tipo;
+    renderizarLeadsSuporte();
+  }
+
+  function renderizarLeadsSuporte() {
+    const box = document.getElementById('listaLeadsSuporte');
+    const filtrados = leadsCache.filter(item => {
+      const texto = [
+        item.tipo, item.categoria, item.perfil, item.interesse, item.assunto, item.mensagem
+      ].join(' ').toLowerCase();
+      if (filtroLeadsAtivo === 'suporte') return texto.includes('suporte') || texto.includes('pagament') || texto.includes('libera');
+      if (filtroLeadsAtivo === 'mentor') return texto.includes('mentor');
+      if (filtroLeadsAtivo === 'parceiro') return texto.includes('parceir');
+      return true;
+    });
+
+    if (!filtrados.length) {
+      box.innerHTML = '<p class="empty-state">Nenhuma solicitação pendente no momento.</p>';
+      return;
+    }
+
+    box.innerHTML = filtrados.map(item => {
+      const nome = item.nome || item.responsavel || 'Contato';
+      const tipo = item.tipo || item.categoria || item.interesse || 'Solicitação';
+      const contato = item.whatsapp || item.telefone || item.email || '—';
+      const msg = item.mensagem || item.observacao || '';
+      return `
+        <div class="sub-box" style="background:#fff; margin-bottom:10px;">
+          <p style="margin:0 0 4px 0;"><strong>${nome}</strong> — <span class="badge-status st-ativo">${tipo}</span></p>
+          <p style="margin:0 0 4px 0;"><strong>Contato:</strong> ${contato}</p>
+          ${msg ? `<p style="margin:0;">${msg}</p>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function lerLixeira() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('rhSemLimites_lixeira') || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function salvarLixeira(lista) {
+    const ordenados = [...lista].sort((a, b) => new Date(a.dataExclusao || 0) - new Date(b.dataExclusao || 0));
+    localStorage.setItem('rhSemLimites_lixeira', JSON.stringify(ordenados));
+    lixeiraCache = ordenados;
+    renderizarLixeira();
+  }
+
+  function moverParaLixeira(tipo, titulo, payload) {
+    const atual = lerLixeira();
+    atual.push({
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      tipo,
+      titulo,
+      payload,
+      dataExclusao: new Date().toISOString()
+    });
+    salvarLixeira(atual);
+  }
+
+  function purgarLixeira90Dias() {
+    const limiteMs = 90 * 24 * 60 * 60 * 1000;
+    const agora = Date.now();
+    const atual = lerLixeira();
+    const ordenados = [...atual].sort((a, b) => new Date(a.dataExclusao || 0) - new Date(b.dataExclusao || 0));
+    const mantidos = ordenados.filter(item => {
+      const ts = new Date(item.dataExclusao || agora).getTime();
+      return (agora - ts) < limiteMs;
+    });
+    if (mantidos.length !== ordenados.length) {
+      salvarLixeira(mantidos);
+    } else {
+      lixeiraCache = ordenados;
+      renderizarLixeira();
+    }
+  }
+
+  function renderizarLixeira() {
+    const box = document.getElementById('itensLixeira');
+    if (!box) return;
+    if (!lixeiraCache.length) {
+      box.innerHTML = '<p class="empty-state">A lixeira está vazia.</p>';
+      return;
+    }
+
+    box.innerHTML = lixeiraCache.map((item, idx) => {
+      const dataFmt = item.dataExclusao ? new Date(item.dataExclusao).toLocaleDateString('pt-BR') : '—';
+      return `
+        <div class="sub-box" style="background:#fff; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+            <input type="checkbox" class="chk-lixeira" value="${idx}" style="width:auto; margin:0;">
+            <span><strong>[${item.tipo || 'Item'}]</strong> ${item.titulo || 'Registro'} — <em>Enviado em: ${dataFmt}</em></span>
+          </label>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-mini btn-ok" onclick="restaurarItemLixeira(${idx})">♻️ Restaurar</button>
+            <button type="button" class="btn-mini btn-block" onclick="excluirItemLixeira(${idx})">❌ Excluir</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function restaurarItemLixeira(idx) {
+    const item = lixeiraCache[idx];
+    if (!item) return;
+    if (item.tipo === 'Vaga' && item.payload) {
+      const vagasAtual = lerLista('rhSemLimites_vagas', null);
+      vagasAtual.push(item.payload);
+      localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagasAtual));
+    }
+    const nova = lixeiraCache.filter((_, i) => i !== idx);
+    salvarLixeira(nova);
+    sincronizarDados();
+    anunciarNvda('Item restaurado da lixeira.');
+  }
+
+  function excluirItemLixeira(idx) {
+    if (!confirm('Excluir permanentemente este item da lixeira?')) return;
+    const nova = lixeiraCache.filter((_, i) => i !== idx);
+    salvarLixeira(nova);
+    anunciarNvda('Item excluído permanentemente.');
+  }
+
+  function excluirMarcadosLixeira() {
+    const checks = Array.from(document.querySelectorAll('.chk-lixeira:checked'));
+    if (!checks.length) {
+      alert('Marque pelo menos um item para excluir.');
+      return;
+    }
+    if (!confirm(`Excluir permanentemente ${checks.length} item(ns) marcado(s)?`)) return;
+    const indicesRemover = new Set(checks.map(ch => parseInt(ch.value, 10)));
+    const nova = lixeiraCache.filter((_, i) => !indicesRemover.has(i));
+    salvarLixeira(nova);
+    anunciarNvda('Itens marcados removidos da lixeira.');
+  }
+
+  function esvaziarLixeira() {
+    if (!lixeiraCache.length) {
+      alert('A lixeira já está vazia.');
+      return;
+    }
+    if (!confirm('Deseja esvaziar toda a lixeira permanentemente?')) return;
+    salvarLixeira([]);
+    anunciarNvda('Lixeira esvaziada.');
+  }
+
+  function renderizarModeracaoVagas() {
+    const box = document.getElementById('listaVagasAdmGeral');
+    if (!box) return;
+    if (!vagasCache.length) {
+      box.innerHTML = '<p class="empty-state">Nenhuma vaga ativa para moderação no momento.</p>';
+      return;
+    }
+
+    box.innerHTML = vagasCache.map((v, idx) => {
+      const titulo = v.titulo || v.cargo || v.nome || `Vaga ${idx + 1}`;
+      const emp = v.empresa || v.nomeEmpresa || 'Empresa';
+      const cidUf = [obterCidadeRegistro(v), obterEstadoRegistro(v)].filter(Boolean).join(' / ') || '—';
+      const statusPub = v.pausada ? '⏸️ Pausada' : '🟢 Publicada';
+      return `
+        <div class="sub-box" style="background:#fff; margin-bottom:10px;">
+          <p style="margin:0 0 6px 0;"><strong>${titulo}</strong> — ${emp} (${cidUf}) • <span>${statusPub}</span></p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-mini" onclick="visualizarVagaAdm(${idx})">👁️ Visualizar</button>
+            <button type="button" class="btn-mini btn-ok" onclick="abrirEdicaoVagaAdm(${idx})">✏️ Editar</button>
+            <button type="button" class="btn-mini btn-block" onclick="removerPublicacaoVagaAdm(${idx})">🗑️ Remover Publicação</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function visualizarVagaAdm(idx) {
+    const v = vagasCache[idx];
+    if (!v) return;
+    alert(
+      `Vaga: ${v.titulo || v.cargo || v.nome || '—'}\n` +
+      `Empresa: ${v.empresa || v.nomeEmpresa || '—'}\n` +
+      `Cidade/UF: ${[obterCidadeRegistro(v), obterEstadoRegistro(v)].filter(Boolean).join(' / ') || '—'}\n` +
+      `Descrição: ${v.descricao || 'Sem descrição detalhada.'}`
+    );
+  }
+
+  function abrirEdicaoVagaAdm(idx) {
+    const v = vagasCache[idx];
+    if (!v) return;
+    document.getElementById('editVagaIdx').value = String(idx);
+    document.getElementById('editVagaTitulo').value = v.titulo || v.cargo || v.nome || '';
+    document.getElementById('editVagaEmpresa').value = v.empresa || v.nomeEmpresa || '';
+    document.getElementById('editVagaCidade').value = obterCidadeRegistro(v);
+    document.getElementById('editVagaEstado').value = obterEstadoRegistro(v);
+    const painel = document.getElementById('painelEdicaoVagaAdm');
+    painel.classList.remove('hidden');
+    document.getElementById('editVagaTitulo').focus();
+  }
+
+  function salvarEdicaoVagaAdm() {
+    const idx = parseInt(document.getElementById('editVagaIdx').value, 10);
+    if (isNaN(idx) || !vagasCache[idx]) return;
+    const lista = lerLista('rhSemLimites_vagas', null);
+    if (!lista[idx]) return;
+    lista[idx] = {
+      ...lista[idx],
+      titulo: document.getElementById('editVagaTitulo').value.trim(),
+      empresa: document.getElementById('editVagaEmpresa').value.trim(),
+      cidade: document.getElementById('editVagaCidade').value.trim(),
+      estado: document.getElementById('editVagaEstado').value.trim().toUpperCase()
+    };
+    localStorage.setItem('rhSemLimites_vagas', JSON.stringify(lista));
+    document.getElementById('painelEdicaoVagaAdm').classList.add('hidden');
+    sincronizarDados();
+    alert('Vaga atualizada com sucesso!');
+  }
+
+  function removerPublicacaoVagaAdm(idx) {
+    const v = vagasCache[idx];
+    if (!v) return;
+    const titulo = v.titulo || v.cargo || v.nome || 'Vaga';
+    if (!confirm(`Remover a publicação "${titulo}" e enviar para a lixeira?`)) return;
+    moverParaLixeira('Vaga', `${titulo} (${v.empresa || 'Empresa'})`, v);
+    const lista = lerLista('rhSemLimites_vagas', null).filter((_, i) => i !== idx);
+    localStorage.setItem('rhSemLimites_vagas', JSON.stringify(lista));
+    sincronizarDados();
+    anunciarNvda('Publicação removida e enviada para a lixeira.');
+  }
+
+  function lerMetricasCurriculos() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('rhSemLimites_metricasCurriculos') || '{}');
+      const gratuitos = Number(raw.gratuitos || 0);
+      const jardi = Number(raw.jardi || raw.pagos || 0);
+      const total = Number(raw.total || (gratuitos + jardi));
+      return { total, gratuitos, jardi };
+    } catch (e) {
+      return { total: 0, gratuitos: 0, jardi: 0 };
+    }
+  }
+
+  async function sincronizarDados() {
+    const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    let candidatos = lerLista('rhSemLimites_candidatos', 'rhSemLimites_candidatoAtivo');
+    let empresas = lerLista('rhSemLimites_empresas', 'rhSemLimites_empresaAtiva');
+    let vagas = lerLista('rhSemLimites_vagas', null);
+    leadsCache = lerLista('rhSemLimites_leads', null);
+    let metricasCv = lerMetricasCurriculos();
+
+    if (config.supabaseUrl && config.supabaseAnonKey) {
+      const baseUrl = config.supabaseUrl.replace(/\/$/, '');
+      const headers = {
+        apikey: config.supabaseAnonKey,
+        Authorization: 'Bearer ' + config.supabaseAnonKey
+      };
+      try {
+        const [rCand, rEmp, rVagas, rCv] = await Promise.all([
+          fetch(`${baseUrl}/rest/v1/candidatos?select=*`, { headers }),
+          fetch(`${baseUrl}/rest/v1/empresas?select=*`, { headers }),
+          fetch(`${baseUrl}/rest/v1/vagas?select=*`, { headers }),
+          fetch(`${baseUrl}/rest/v1/curriculos_downloads?select=tipo`, { headers })
+        ]);
+        if (rCand.ok && rEmp.ok) {
+          candidatos = await rCand.json();
+          empresas = await rEmp.json();
+          if (rVagas.ok) vagas = await rVagas.json();
+          localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(candidatos));
+          localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresas));
+          localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagas));
+        }
+        if (rCv.ok) {
+          const listaCv = await rCv.json();
+          if (Array.isArray(listaCv)) {
+            const gratuitos = listaCv.filter(i => String(i.tipo || '').toLowerCase() === 'gratuito').length;
+            const jardi = listaCv.filter(i => ['jardi', 'pago'].includes(String(i.tipo || '').toLowerCase())).length;
+            metricasCv = { total: gratuitos + jardi, gratuitos, jardi };
+            localStorage.setItem('rhSemLimites_metricasCurriculos', JSON.stringify(metricasCv));
+          }
+        }
+      } catch (e) {}
+    }
+
+    candidatosCache = candidatos;
+    vagasCache = vagas;
+    document.getElementById('statCandidatos').textContent = candidatos.length;
+    document.getElementById('statEmpresas').textContent = empresas.length;
+    document.getElementById('statVagas').textContent = vagas.length;
+    document.getElementById('statCurriculosTotal').textContent = metricasCv.total;
+    document.getElementById('statCurriculosGratuitos').textContent = metricasCv.gratuitos;
+    document.getElementById('statCurriculosJardi').textContent = metricasCv.jardi;
+
+    const pcds = candidatos.filter(c => {
+      const flag = String(c.possuiPcd || c.pcd || c.isPcd || '').toLowerCase();
+      return flag === 'sim' || flag === 'true' || Boolean(c.tipoPcd || c.tipoDeficiencia);
+    });
+    document.getElementById('statPcd').textContent = pcds.length;
+
+    const aprendizes = candidatos.filter(c => ehMenorAprendizCandidato(c));
+    document.getElementById('statMenorAprendiz').textContent = aprendizes.length;
+
+    let f0 = 0, f51 = 0, f100 = 0, f201 = 0, f501 = 0, f1000 = 0, fil = 0;
+    empresasCache = empresas.map((emp, idx) => {
+      const fx = classificarFaixa(emp);
+      const isFil = ehFilantropica(emp);
+      const st = normalizarStatusEmpresa(emp);
+      if (fx === '0 a 50') f0++;
+      else if (fx === '51 a 99') f51++;
+      else if (fx === '100 a 200') f100++;
+      else if (fx === '201 a 500') f201++;
+      else if (fx === '501 a 1000') f501++;
+      else if (fx === 'Acima de 1000') f1000++;
+      if (isFil) fil++;
+      return { ...emp, _idx: idx, _faixa: fx, _filantropica: isFil, _status: st };
+    });
+
+    document.getElementById('faixa0a50').textContent = f0;
+    document.getElementById('faixa51a99').textContent = f51;
+    document.getElementById('faixa100a200').textContent = f100;
+    document.getElementById('faixa201a500').textContent = f201;
+    document.getElementById('faixa501a1000').textContent = f501;
+    document.getElementById('faixaAcima1000').textContent = f1000;
+    document.getElementById('faixaFilantropicas').textContent = fil;
+    document.getElementById('statFilantropicas').textContent = fil;
+
+    popularSelectCandidatosJardi();
+    renderizarListaJardiDanos();
+    popularFiltrosRadarRegional();
+    popularFiltrosVagasPainel();
+    renderizarRadarRegional(false);
+    renderizarSanfonaFilantropicas(empresasCache.filter(e => e._filantropica), pcds.length);
+    renderizarPcd(pcds);
+    renderizarEmpresas();
+    renderizarPainelGeralVagas();
+    renderizarModeracaoVagas();
+    renderizarLeadsSuporte();
+  }
+
+  function renderizarSanfonaFilantropicas(listaFil, totalAptosPcd) {
+    const box = document.getElementById('conteudoSanfonaFilantropicas');
+    if (!listaFil.length) {
+      box.innerHTML = '<p class="empty-state">Nenhuma instituição filantrópica ou do 3º setor cadastrada no momento.</p>';
+      return;
+    }
+
+    box.innerHTML = listaFil.map(inst => {
+      const nome = inst.nomeFantasia || inst.razaoSocial || inst.nome || 'Instituição';
+      const aptos = inst.aptosTrabalho || inst.pessoasAptas || totalAptosPcd || 0;
+      const respMercado = inst.responsavelMercadoTrabalho || inst.responsavel_mercado_trabalho || inst.responsavelContratacoes || inst.responsavel || 'Não informado';
+      const prof1 = inst.profissional1 || inst.psicologo || 'Não informado';
+      const prof2 = inst.profissional2 || inst.orientador2 || 'Não informado';
+      const zap = inst.whatsapp || inst.telefone || '—';
+      const zapNum = String(zap).replace(/\D/g, '');
+      const zapLink = zapNum ? `<a href="https://wa.me/55${zapNum}" target="_blank" rel="noopener noreferrer">${zap}</a>` : zap;
+
+      return `
+        <div class="sub-box" style="background:#fff; margin-bottom:10px;">
+          <p style="margin:0 0 6px 0;"><strong>Instituição:</strong> ${nome}</p>
+          <p style="margin:0 0 6px 0;"><strong>Responsável pelas Contratações / Mercado de Trabalho:</strong> ${respMercado}</p>
+          <p style="margin:0 0 6px 0;"><strong>Pessoas cadastradas aptas ao trabalho:</strong> ${aptos}</p>
+          <p style="margin:0 0 6px 0;"><strong>Profissional 1:</strong> ${prof1}</p>
+          <p style="margin:0 0 6px 0;"><strong>Profissional 2:</strong> ${prof2}</p>
+          <p style="margin:0;"><strong>WhatsApp:</strong> ${zapLink}</p>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderizarPcd(pcds) {
+    let peSim = 0, peNao = 0, peSem = 0;
+    const tipos = {};
+    const esc = {};
+
+    pcds.forEach(p => {
+      const pe = String(p.primeiroEmprego || p.primeiro_emprego || '').toLowerCase();
+      if (pe === 'sim' || pe === 'true') peSim++;
+      else if (pe === 'não' || pe === 'nao' || pe === 'false') peNao++;
+      else peSem++;
+
+      const t = (p.tipoPcd || p.tipoDeficiencia || 'Não especificado').trim();
+      tipos[t] = (tipos[t] || 0) + 1;
+
+      const e = (p.escolaridade || 'Não informada').trim();
+      esc[e] = (esc[e] || 0) + 1;
+    });
+
+    document.getElementById('pcdPrimeiroEmprego').textContent = peSim;
+    document.getElementById('pcdComExperiencia').textContent = peNao;
+    document.getElementById('pcdExpNaoInformado').textContent = peSem;
+
+    document.getElementById('listaTiposDeficiencia').innerHTML = Object.keys(tipos).length
+      ? Object.entries(tipos).map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('')
+      : '<li><span>Nenhum registro</span><strong>0</strong></li>';
+
+    const totalEsc = Object.values(esc).reduce((a, b) => a + b, 0);
+    document.getElementById('graficoEscolaridadePcd').innerHTML = Object.keys(esc).length
+      ? Object.entries(esc).map(([k, v]) => {
+          const pct = totalEsc ? Math.round((v / totalEsc) * 100) : 0;
+          return `
+            <div class="bar-row" aria-label="${k}: ${v} candidatos, ${pct}%">
+              <div class="bar-label"><span>${k}</span><span>${v} (${pct}%)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join('')
+      : '<p class="empty-state">Nenhum registro</p>';
+
+    document.getElementById('listaEscolaridadePcd').innerHTML = Object.keys(esc).length
+      ? Object.entries(esc).map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('')
+      : '<li><span>Nenhum registro</span><strong>0</strong></li>';
+
+    const tbody = document.getElementById('tabelaPcdBody');
+    if (!pcds.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhum candidato PcD cadastrado no momento.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = pcds.map(p => {
+      const nome = p.nome || p.nomeCompleto || 'Candidato';
+      const tipo = p.tipoPcd || p.tipoDeficiencia || 'Informado';
+      const escolaridade = p.escolaridade || '—';
+      const primeiroEmp = p.primeiroEmprego || p.primeiro_emprego || '—';
+      const cidadeUf = [obterCidadeRegistro(p), obterEstadoRegistro(p)].filter(Boolean).join(' / ') || '—';
+      const contato = p.whatsapp || p.telefone || p.celular || p.email || '—';
+      return `
+        <tr>
+          <td><strong>${nome}</strong></td>
+          <td>${tipo}</td>
+          <td>${escolaridade}</td>
+          <td>${primeiroEmp}</td>
+          <td>${cidadeUf}</td>
+          <td>${contato}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderizarEmpresas() {
+    const segSelect = document.getElementById('filtroEnquadramento');
+    const filtroSeg = segSelect.value;
+    const textoSeg = segSelect.options[segSelect.selectedIndex].text;
+
+    const nomesStatus = {
+      todos: 'Todos os status',
+      ativo: 'Somente Ativos',
+      aviso: 'Aviso 15 Dias',
+      pendente: 'Parcela Pendente',
+      critico: 'Renovação 7 Dias'
+    };
+
+    document.getElementById('resumoFiltroAtivo').textContent =
+      `Filtro ativo: ${textoSeg} • ${nomesStatus[statusEmpresaAtivo]}`;
+
+    const tbody = document.getElementById('tabelaEmpresasBody');
+
+    const filtradas = empresasCache.filter(emp => {
+      const bateSeg =
+        filtroSeg === 'todas' ||
+        (filtroSeg === 'filantropica' ? emp._filantropica : emp._faixa === filtroSeg);
+      const bateStatus =
+        statusEmpresaAtivo === 'todos' || emp._status === statusEmpresaAtivo;
+      return bateSeg && bateStatus;
+    });
+
+    document.getElementById('totalEmpresasGestao').textContent = filtradas.length;
+
+    if (!filtradas.length) {
+      tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Nenhuma empresa encontrada para este segmento e status.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtradas.map(emp => {
+      const nome = emp.nomeFantasia || emp.razaoSocial || emp.nome || 'Empresa';
+      const porte = emp._filantropica ? `${emp._faixa} (Filantrópica / 3º Setor)` : emp._faixa;
+      const resp = obterResponsavelEmpresa(emp);
+      const zap = emp.whatsapp || emp.telefone || '—';
+      const zapNum = String(zap).replace(/\D/g, '');
+      const zapLink = zapNum ? `<a href="https://wa.me/55${zapNum}" target="_blank" rel="noopener noreferrer">${zap}</a>` : zap;
+      const email = emp.email || '—';
+      const cidadeUf = [obterCidadeRegistro(emp), obterEstadoRegistro(emp)].filter(Boolean).join(' / ') || '—';
+      const liberada = emp.pagamentoConfirmado === true && emp.publicacaoBloqueada !== true;
+
+      return `
+        <tr>
+          <td><strong>${nome}</strong></td>
+          <td>${porte}</td>
+          <td>${rotuloStatusEmpresa(emp._status)}</td>
+          <td>
+            <div style="margin-bottom:4px; font-size:0.82rem; font-weight:bold;">
+              ${liberada ? '🔓 Publicação Liberada' : '🔒 Publicação Bloqueada'}
+            </div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" class="btn-mini btn-ok" onclick="alterarPublicacaoEmpresa(${emp._idx}, true)">🔓 Liberar</button>
+              <button type="button" class="btn-mini btn-block" onclick="alterarPublicacaoEmpresa(${emp._idx}, false)">🔒 Bloquear</button>
+            </div>
+          </td>
+          <td>${resp}</td>
+          <td>${zapLink}</td>
+          <td>${email}</td>
+          <td>${cidadeUf}</td>
+          <td><button type="button" class="btn-mini" onclick="verDetalhesEmpresa(${emp._idx})">👁️ Ver</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function popularFiltrosVagasPainel() {
+    const selEst = document.getElementById('filtroVagasEstado');
+    const selCid = document.getElementById('filtroVagasCidade');
+    const boxCid = document.getElementById('sanfonaCidadesVagas');
+    if (!selEst || !selCid) return;
+
+    const estAnt = selEst.value || 'TODOS';
+    const cidAnt = selCid.value || 'TODAS';
+
+    const ufs = new Set(TODOS_ESTADOS_BR);
+    vagasCache.forEach(v => {
+      const uf = obterEstadoRegistro(v);
+      if (uf) ufs.add(uf);
+    });
+    const ufsOrd = Array.from(ufs).sort();
+    selEst.innerHTML = '<option value="TODOS">Todos os Estados</option>' +
+      ufsOrd.map(uf => `<option value="${uf}">${uf}</option>`).join('');
+    if (estAnt === 'TODOS' || ufsOrd.includes(estAnt)) selEst.value = estAnt;
+
+    const estadoAtivo = selEst.value || 'TODOS';
+    const cids = obterListaCidadesParaEstado(estadoAtivo);
+    selCid.innerHTML = '<option value="TODAS">Todas as Cidades</option>' +
+      cids.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (cidAnt === 'TODAS' || cids.includes(cidAnt)) selCid.value = cidAnt;
+
+    if (boxCid) {
+      boxCid.classList.toggle('hidden', estadoAtivo === 'TODOS');
+    }
+  }
+
+  function aoMudarEstadoVagas() {
+    const selEst = document.getElementById('filtroVagasEstado');
+    const selCid = document.getElementById('filtroVagasCidade');
+    const boxCid = document.getElementById('sanfonaCidadesVagas');
+    selCid.value = 'TODAS';
+    popularFiltrosVagasPainel();
+    if (boxCid && selEst.value !== 'TODOS') {
+      boxCid.classList.remove('hidden');
+      selCid.focus();
+      anunciarNvda(`Cidades de ${selEst.value} exibidas abaixo.`);
+    }
+    renderizarPainelGeralVagas();
+  }
+
+  function renderizarPainelGeralVagas() {
+    const tbody = document.getElementById('tabelaPainelGeralVagas');
+    const selEst = document.getElementById('filtroVagasEstado');
+    const selCid = document.getElementById('filtroVagasCidade');
+    const ufSel = selEst ? selEst.value : 'TODOS';
+    const cidSel = selCid ? selCid.value : 'TODAS';
+
+    const lista = vagasCache.filter(v => {
+      const ufV = obterEstadoRegistro(v);
+      const cidV = obterCidadeRegistro(v);
+      if (ufSel !== 'TODOS' && ufV !== ufSel) return false;
+      if (cidSel !== 'TODAS' && normalizarTextoRadar(cidV) !== normalizarTextoRadar(cidSel)) return false;
+
+      const foco = String(v.foco || v.tipoVaga || v.publicoAfirmativo || '').toLowerCase();
+      if (filtroPainelVagas === 'pcd') {
+        return foco.includes('pcd') || foco.includes('defici') || v.somentePcd === true;
+      }
+      if (filtroPainelVagas === 'aprendiz') {
+        return foco.includes('aprendiz') || v.jovemAprendiz === true || v.menorAprendiz === true;
+      }
+      return true;
+    });
+
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Nenhuma vaga disponível no painel geral no momento.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lista.map(v => {
+      const titulo = v.titulo || v.cargo || v.nome || 'Vaga';
+      const empresa = v.empresa || v.nomeEmpresa || '—';
+      let foco = 'Geral / Inclusiva';
+      if (String(v.foco || v.tipoVaga || '').toLowerCase().includes('aprendiz') || v.jovemAprendiz || v.menorAprendiz) {
+        foco = 'Menor Aprendiz';
+      } else if (String(v.foco || v.tipoVaga || '').toLowerCase().includes('pcd') || v.somentePcd) {
+        foco = 'PcD';
+      }
+      const jardiTag = v.otimizadaJardi
+        ? '<span class="badge-status badge-jardi">✨ Ênfase Jardi</span>'
+        : 'Padrão';
+      const cidadeUf = [obterCidadeRegistro(v), obterEstadoRegistro(v)].filter(Boolean).join(' / ') || '—';
+
+      return `
+        <tr>
+          <td><strong>${titulo}</strong></td>
+          <td>${empresa}</td>
+          <td>${foco}</td>
+          <td>${jardiTag}</td>
+          <td>${cidadeUf}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function selecionarModoJardi(modo) {
+    const mapa = {
+      curriculo: { tab: 'tabJardiCurriculo', box: 'boxModoCurriculo', campo: 'diretrizesJardiCurriculo', nome: 'Jardi Currículo' },
+      triagem: { tab: 'tabJardiTriagem', box: 'boxModoTriagem', campo: 'diretrizesJardiTriagem', nome: 'Jardi Empresa Triagem' },
+      vaga: { tab: 'tabJardiVaga', box: 'boxModoVaga', campo: 'diretrizesJardiVaga', nome: 'Jardi Empresa Divulgação de Vaga e Ortografia' }
+    };
+    Object.entries(mapa).forEach(([k, ids]) => {
+      const ativo = k === modo;
+      document.getElementById(ids.tab).setAttribute('aria-selected', ativo ? 'true' : 'false');
+      document.getElementById(ids.box).classList.toggle('hidden', !ativo);
+      if (ativo) {
+        const campoEl = document.getElementById(ids.campo);
+        if (campoEl) setTimeout(() => campoEl.focus(), 30);
+        anunciarNvda(`Comandos de ${ids.nome} selecionados.`);
+      }
+    });
+  }
+
+  async function simularJardi() {
+    const modo = document.getElementById('simuladorModo').value;
+    const entrada = document.getElementById('simuladorEntrada').value.trim();
+    const out = document.getElementById('simuladorResultado');
+    const diretrizes = {
+      curriculo: document.getElementById('diretrizesJardiCurriculo').value,
+      triagem: document.getElementById('diretrizesJardiTriagem').value,
+      vaga: document.getElementById('diretrizesJardiVaga').value
+    };
+
+    if (!entrada) {
+      out.textContent = 'Preencha um texto de exemplo.';
+      anunciarNvda('Preencha um texto de exemplo antes de testar.');
+      return;
+    }
+
+    const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    out.textContent = 'Processando...';
+
+    if (config.jardiEdgeUrl) {
+      try {
+        const res = await fetch(config.jardiEdgeUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(config.supabaseAnonKey ? { Authorization: 'Bearer ' + config.supabaseAnonKey } : {})
+          },
+          body: JSON.stringify({
+            modo,
+            diretrizSistema: diretrizes[modo],
+            conteudoUsuario: entrada
+          })
+        });
+        const data = await res.json();
+        out.textContent = data.resultado || data.text || JSON.stringify(data, null, 2);
+        anunciarNvda('Teste da Jardi concluído.');
+        return;
+      } catch (e) {}
+    }
+
+    out.textContent = `Modo: ${modo}\nComandos: ${diretrizes[modo]}\n\nEntrada:\n${entrada}`;
+    anunciarNvda('Teste da Jardi concluído.');
+  }
+
   function alternarAltoContraste() {
-    document.body.classList.toggle('high-contrast');
+    const ativo = document.body.classList.toggle('high-contrast');
+    anunciarNvda(ativo ? 'Alto contraste ativado.' : 'Alto contraste desativado.');
   }
 
   let currentFontSize = 1;
@@ -448,65 +2963,91 @@
     if (acao === 'aumentar' && currentFontSize < 1.3) currentFontSize += 0.1;
     else if (acao === 'diminuir' && currentFontSize > 0.9) currentFontSize -= 0.1;
     document.documentElement.style.fontSize = currentFontSize + 'rem';
+    anunciarNvda(`Tamanho da fonte ajustado para ${Math.round(currentFontSize * 100)} por cento.`);
   }
 
-  function alternarBloco(id) {
+  function alternarBloco(id, btnEl, focoId, nomeBloco) {
     const el = document.getElementById(id);
-    el.classList.toggle('hidden');
+    if (!el) return;
+    const vaiAbrir = el.classList.contains('hidden');
+    el.classList.toggle('hidden', !vaiAbrir);
+    if (btnEl) {
+      btnEl.setAttribute('aria-expanded', vaiAbrir ? 'true' : 'false');
+    }
+    const rotulo = nomeBloco || id;
+    if (vaiAbrir) {
+      anunciarNvda(`${rotulo} aberto.`);
+      if (focoId) {
+        const alvo = document.getElementById(focoId);
+        if (alvo) setTimeout(() => alvo.focus(), 40);
+      }
+    } else {
+      anunciarNvda(`${rotulo} fechado.`);
+    }
   }
 
   function salvarCredenciais(e) {
     e.preventDefault();
-    const s1 = document.getElementById('senhaMaster').value;
-    const s2 = document.getElementById('confirmarSenhaMaster').value;
+    const usuario = document.getElementById('usuarioMaster').value.trim().toLowerCase();
+    const s1 = document.getElementById('senhaMaster').value.trim();
+    const s2 = document.getElementById('confirmarSenhaMaster').value.trim();
 
+    if (!usuario || !s1) {
+      alert('Preencha o usuário e a nova senha.');
+      return;
+    }
     if (s1 !== s2) {
       alert('Atenção: As senhas digitadas não coincidem!');
       return;
     }
-    alert('Credenciais do Administrador atualizadas com sucesso!');
-    document.getElementById('boxCredenciais').classList.add('hidden');
-  }
 
-  function filtrarStatus(status) {
-    const todos = document.querySelectorAll('.client-item');
-    todos.forEach(item => {
-      if (status === 'todos') {
-        item.style.display = 'block';
-      } else {
-        item.style.display = item.classList.contains('cliente-' + status) ? 'block' : 'none';
-      }
-    });
+    localStorage.setItem('rhSemLimites_credenciaisMaster', JSON.stringify({
+      usuario,
+      senha: s1
+    }));
+    document.getElementById('usuarioMaster').value = usuario;
+    document.getElementById('senhaMaster').value = '';
+    document.getElementById('confirmarSenhaMaster').value = '';
+    alert('Credenciais do Administrador salvas e ativadas com sucesso!');
+    document.getElementById('boxCredenciais').classList.add('hidden');
   }
 
   function salvarFiltroPalavras() {
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     config.palavrasBloqueadas = document.getElementById('listaPalavrasBloqueadas').value;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    anunciarNvda('Lista de termos bloqueados salva.');
     alert('Lista de termos bloqueados salva com sucesso!');
   }
 
   function salvarDiretrizesJardi() {
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
-    config.diretrizesJardi = document.getElementById('diretrizesJardi').value;
+    config.diretrizesJardiModos = {
+      curriculo: document.getElementById('diretrizesJardiCurriculo').value,
+      triagem: document.getElementById('diretrizesJardiTriagem').value,
+      vaga: document.getElementById('diretrizesJardiVaga').value
+    };
+    config.diretrizesJardi = config.diretrizesJardiModos.curriculo;
     config.statusJardi = document.getElementById('statusJardi').value;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
-    alert('Configurações da Jardi atualizadas com sucesso!');
+    anunciarNvda('Comandos da Jardi salvos.');
+    alert('Comandos da Jardi atualizados com sucesso!');
   }
 
   function salvarLinksPagamento(e) {
     e.preventDefault();
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
-    const campos = [
-      'linkAvulso', 'linkBase', 'linkIntermediario', 'linkAvancado', 'linkVip',
-      'linkJardiCandidato', 'linkDoacao2', 'linkDoacao5', 'linkDoacao10',
-      'linkJardiVideo', 'linkPassosCandidato', 'linkInstagram', 'linkLinkedin', 'linkYoutube'
-    ];
-    campos.forEach(id => {
-      config[id] = document.getElementById(id).value.trim();
+    CAMPOS_CONFIG.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) config[id] = el.value.trim();
     });
+    config.passosCandidatoTexto = document.getElementById('passosCandidatoTexto').value;
+    config.jardiLiberadaAvulso = jardiLiberadaAvulso;
+    config.jardiLiberada499 = jardiLiberada499;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
-    alert('Todos os links e configurações foram salvos com sucesso!');
+    anunciarNvda('Todos os valores, links e cadeados foram salvos.');
+    alert('Todos os valores, links e configurações foram salvos com sucesso!');
+    sincronizarDados();
   }
 </script>
 

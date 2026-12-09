@@ -7,35 +7,52 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
 </head>
-<body class="bg-light d-flex align-items-center min-vh-100">
+<body class="bg-light d-flex align-items-center min-vh-100 py-4">
+
+  <div id="avisoRetorno" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <div class="container">
     <div class="row justify-content-center">
-      <div class="col-md-6 text-center">
+      <div class="col-md-7 col-lg-6 text-center">
         <div class="card shadow-sm border-0 p-4">
           <div class="card-body">
-            
+
             <!-- Ícone de Sucesso -->
-            <div class="mb-3 text-success">
+            <div class="mb-3 text-success" aria-hidden="true">
               <i class="bi bi-check-circle-fill display-1"></i>
             </div>
 
-            <h2 class="card-title fw-bold mb-3">Pagamento Recebido!</h2>
-            <p class="card-text text-muted">
+            <h1 id="tituloConfirmacao" class="card-title h2 fw-bold mb-3">Pagamento Recebido!</h1>
+            <p id="mensagemConfirmacao" class="card-text text-muted">
               Agradecemos a confiança. O seu pedido foi processado com sucesso pela <strong>RH Sem Limites</strong>.
             </p>
 
+            <div id="resumoRetornoBox" class="alert alert-success text-start d-none my-3" role="region" aria-label="Detalhes do retorno">
+              <div id="resumoRetornoTexto" class="small mb-0"></div>
+            </div>
+
             <div class="alert alert-info text-start my-4" role="alert">
-              <i class="bi bi-info-circle me-2"></i>
-              Enviamos os detalhes do seu plano e os próximos passos para o seu e-mail cadastrado.
+              <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
+              <span id="avisoProximosPassos">
+                Se a liberação automática ainda não aparecer no seu painel, fale com o suporte informando o comprovante ou utilize o suporte do painel.
+              </span>
             </div>
 
             <!-- Botões de Ação -->
             <div class="d-grid gap-2">
-              <a href="https://wa.me/5549999999999?text=Olá,%20acabei%20de%20efetuar%20o%20pagamento%20do%20meu%20plano." 
-                 class="btn btn-success btn-lg" target="_blank">
-                <i class="bi bi-whatsapp me-2"></i> Falar com Suporte no WhatsApp
+              <a id="btnVoltarPainel" href="index.html" class="btn btn-primary btn-lg">
+                <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>
+                <span id="txtVoltarPainel">Acessar Meu Painel</span>
               </a>
+
+              <a id="btnWhatsAppSuporte"
+                 href="https://wa.me/5549999208261?text=Ol%C3%A1%2C%20acabei%20de%20passar%20pela%20tela%20de%20confirma%C3%A7%C3%A3o%20na%20RH%20Sem%20Limites."
+                 class="btn btn-success btn-lg"
+                 target="_blank"
+                 rel="noopener noreferrer">
+                <i class="bi bi-whatsapp me-2" aria-hidden="true"></i> Falar com Suporte no WhatsApp (49) 99920-8261
+              </a>
+
               <a href="index.html" class="btn btn-outline-secondary">
                 Voltar para a Página Inicial
               </a>
@@ -46,6 +63,107 @@
       </div>
     </div>
   </div>
+
+  <script>
+    (function () {
+      const WHATSAPP_OFICIAL = '5549999208261';
+      const params = new URLSearchParams(window.location.search);
+
+      const tipoParam = (params.get('tipo') || '').trim().toLowerCase();
+      const planoParam = (params.get('plano') || '').trim();
+      const nomeParam = (params.get('nome') || '').trim();
+      const docParam = (params.get('doc') || params.get('documento') || '').trim();
+      const destinoParam = (params.get('destino') || '').trim();
+
+      let usuarioLogado = null;
+      let empresaAtiva = null;
+      let candidatoAtivo = null;
+      try {
+        usuarioLogado = JSON.parse(localStorage.getItem('rhSemLimites_usuarioLogado') || 'null');
+        empresaAtiva = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
+        candidatoAtivo = JSON.parse(localStorage.getItem('rhSemLimites_candidatoAtivo') || 'null');
+      } catch (e) {}
+
+      let perfil = tipoParam;
+      if (!perfil) {
+        if (destinoParam.includes('empresa') || empresaAtiva || (usuarioLogado && usuarioLogado.tipo === 'empresa')) {
+          perfil = 'empresa';
+        } else if (destinoParam.includes('candidato') || candidatoAtivo || (usuarioLogado && usuarioLogado.tipo === 'candidato')) {
+          perfil = 'candidato';
+        }
+      }
+
+      const arquivosPermitidos = {
+        'painel-empresa.html': 'painel-empresa.html',
+        'painel-candidato.html': 'painel-candidato.html',
+        'empresa.html': 'empresa.html',
+        'candidato.html': 'candidato.html',
+        'index.html': 'index.html'
+      };
+
+      let urlPainel = 'index.html';
+      let rotuloPainel = 'Voltar para a Página Inicial';
+
+      if (destinoParam && arquivosPermitidos[destinoParam]) {
+        urlPainel = arquivosPermitidos[destinoParam];
+        rotuloPainel = urlPainel === 'painel-empresa.html'
+          ? 'Voltar para o Painel da Empresa'
+          : (urlPainel === 'painel-candidato.html' ? 'Voltar para o Painel do Candidato' : 'Voltar para a Página Inicial');
+      } else if (perfil === 'empresa') {
+        urlPainel = 'painel-empresa.html';
+        rotuloPainel = 'Voltar para o Painel da Empresa';
+      } else if (perfil === 'candidato') {
+        urlPainel = 'painel-candidato.html';
+        rotuloPainel = 'Voltar para o Painel do Candidato';
+      }
+
+      const registroRetorno = {
+        perfil: perfil || 'geral',
+        plano: planoParam || '',
+        nome: nomeParam || (empresaAtiva && (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial)) || (candidatoAtivo && (candidatoAtivo.nome || candidatoAtivo.nomeCompleto)) || '',
+        documento: docParam || (empresaAtiva && (empresaAtiva.cnpj || empresaAtiva.cnpjNormalizado)) || (candidatoAtivo && (candidatoAtivo.cpf || candidatoAtivo.cpfNormalizado)) || '',
+        destino: urlPainel,
+        registradoEm: new Date().toISOString()
+      };
+
+      try {
+        localStorage.setItem('rhSemLimites_ultimoRetornoPagamento', JSON.stringify(registroRetorno));
+      } catch (e) {}
+
+      const btnVoltar = document.getElementById('btnVoltarPainel');
+      const txtVoltar = document.getElementById('txtVoltarPainel');
+      btnVoltar.href = urlPainel;
+      txtVoltar.textContent = rotuloPainel;
+
+      const resumoBox = document.getElementById('resumoRetornoBox');
+      const resumoTexto = document.getElementById('resumoRetornoTexto');
+      const linhas = [];
+
+      if (registroRetorno.nome) linhas.push(`<strong>Identificação:</strong> ${registroRetorno.nome}`);
+      if (planoParam) linhas.push(`<strong>Item / Plano:</strong> ${planoParam}`);
+      if (docParam) linhas.push(`<strong>Documento:</strong> ${docParam}`);
+
+      if (linhas.length > 0) {
+        resumoTexto.innerHTML = linhas.join(' • ');
+        resumoBox.classList.remove('d-none');
+      }
+
+      const msgWhats = [
+        'Olá, passei pela tela de confirmação na RH Sem Limites.',
+        registroRetorno.nome ? `Nome/Empresa: ${registroRetorno.nome}.` : '',
+        planoParam ? `Plano/Serviço: ${planoParam}.` : '',
+        docParam ? `Doc: ${docParam}.` : ''
+      ].filter(Boolean).join(' ');
+
+      const btnWhats = document.getElementById('btnWhatsAppSuporte');
+      btnWhats.href = `https://wa.me/${WHATSAPP_OFICIAL}?text=${encodeURIComponent(msgWhats)}`;
+
+      const aviso = document.getElementById('avisoRetorno');
+      if (aviso) {
+        aviso.textContent = `Pagamento recebido. ${rotuloPainel} disponível na tela.`;
+      }
+    })();
+  </script>
 
 </body>
 </html>

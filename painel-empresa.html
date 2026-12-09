@@ -6,19 +6,16 @@
   <title>Painel da Empresa - RH Sem Limites</title>
   <style>
     :root {
-      --primary: #0a66c2;          /* Azul estilo corporativo / LinkedIn */
+      --primary: #0a66c2;
       --primary-dark: #004182;
       --accent: #2e7d32;
-      --jardi-color: #6a1b9a;      /* Destaque para a Jardi IA */
-      --jardi-dark: #4a148c;
-      --bg-color: #f3f2ef;        /* Fundo suave neutro estilo LinkedIn */
+      --bg-color: #f3f2ef;
       --card-bg: #ffffff;
       --text-color: #191919;
       --border-color: #e0e0e0;
       --focus-outline: #0a66c2;
     }
 
-    /* ALTO CONTRASTE VISUAL */
     body.high-contrast {
       --bg-color: #000000;
       --card-bg: #121212;
@@ -27,12 +24,11 @@
       --primary-dark: #fbc02d;
       --border-color: #ffeb3b;
       --accent: #00e676;
-      --jardi-color: #ffeb3b;
     }
     body.high-contrast a, body.high-contrast h1, body.high-contrast h2, body.high-contrast h3, body.high-contrast label {
       color: #ffeb3b !important;
     }
-    body.high-contrast .sub-box, body.high-contrast .vaga-card, body.high-contrast .jardi-box, body.high-contrast .modal-content {
+    body.high-contrast .sub-box, body.high-contrast .vaga-card, body.high-contrast .modal-content, body.high-contrast .welcome-card, body.high-contrast .section-card {
       background-color: #1a1a1a !important;
       border-color: #ffeb3b !important;
     }
@@ -52,7 +48,6 @@
       margin: 0 auto;
     }
 
-    /* BARRA DE ACESSIBILIDADE */
     .accessibility-bar {
       background: var(--card-bg);
       border: 1px solid var(--border-color);
@@ -103,10 +98,16 @@
       background-color: #e8f5e9;
       color: var(--accent);
       font-weight: bold;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 20px;
-      font-size: 0.9rem;
-      border: 1px solid var(--accent);
+      font-size: 0.95rem;
+      border: 1.5px solid var(--accent);
+    }
+
+    .badge-status.alerta {
+      background-color: #fff8e1;
+      color: #8d6e00;
+      border-color: #f39c12;
     }
 
     .section-card {
@@ -126,21 +127,6 @@
       padding-bottom: 8px;
     }
 
-    /* CAIXA DESTAQUE JARDI PARA EMPRESAS */
-    .jardi-box {
-      background: linear-gradient(135deg, #f8f0fc 0%, #eef5fc 100%);
-      border: 2px solid var(--jardi-color);
-      border-radius: 10px;
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-
-    .jardi-box h3 {
-      margin: 0 0 8px 0;
-      color: var(--jardi-dark);
-      font-size: 1.15rem;
-    }
-
     .btn-action {
       background-color: var(--primary);
       color: white;
@@ -154,30 +140,27 @@
       align-items: center;
       gap: 10px;
       text-decoration: none;
-      transition: background 0.2s;
+      transition: background 0.2s, opacity 0.2s;
     }
 
-    .btn-action:hover, .btn-action:focus {
+    .btn-action:hover:not(:disabled), .btn-action:focus:not(:disabled) {
       background-color: var(--primary-dark);
       outline: 3px solid var(--focus-outline);
+    }
+
+    .btn-action:disabled {
+      background-color: #9e9e9e !important;
+      color: #f5f5f5 !important;
+      cursor: not-allowed;
+      opacity: 0.75;
     }
 
     .btn-accent {
       background-color: var(--accent);
     }
 
-    .btn-accent:hover, .btn-accent:focus {
+    .btn-accent:hover:not(:disabled), .btn-accent:focus:not(:disabled) {
       background-color: #215c25;
-    }
-
-    .btn-jardi {
-      background-color: var(--jardi-color);
-      color: #ffffff;
-      font-size: 1.05rem;
-      padding: 12px 18px;
-    }
-    .btn-jardi:hover, .btn-jardi:focus {
-      background-color: var(--jardi-dark);
     }
 
     .btn-small {
@@ -208,6 +191,49 @@
       background: #ffffff;
     }
 
+    .vaga-card.vaga-jardi-destaque {
+      border-left: 6px solid var(--accent);
+      background-color: #f6fbf7;
+    }
+
+    .candidato-item {
+      border: 1px solid #dcdcdc;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+
+    .candidato-item.jardi-prioridade {
+      border-left: 5px solid var(--accent);
+      background-color: #f4fbf5;
+    }
+
+    .tag-afirmativa {
+      display: inline-block;
+      background-color: #e3f2fd;
+      color: #0d47a1;
+      border: 1px solid #90caf9;
+      font-size: 0.82rem;
+      font-weight: bold;
+      padding: 2px 10px;
+      border-radius: 14px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .tag-afirmativa.aprendiz {
+      background-color: #fff3e0;
+      color: #e65100;
+      border-color: #ffcc80;
+    }
+
+    .tag-afirmativa.geral {
+      background-color: #eef6f9;
+      color: #004182;
+      border-color: #b3d4fc;
+    }
+
     .vaga-actions {
       display: flex;
       gap: 8px;
@@ -225,52 +251,84 @@
       margin-top: 12px;
     }
 
-    /* REDES SOCIAIS & FEEDBACK */
-    .social-card {
-      background: #ffffff;
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 20px;
-      text-align: center;
-      margin-bottom: 24px;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    .aviso-bloqueio-box {
+      background-color: #fff8e1;
+      border: 1.5px solid #f39c12;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      color: #4e342e;
     }
 
-    .social-buttons {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 12px;
+    .jardi-badge-ativo {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background-color: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #2e7d32;
+      font-size: 0.85rem;
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 16px;
+      margin-left: 8px;
+      vertical-align: middle;
     }
 
-    .footer-feedback {
-      background-color: #f8f9fa;
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 20px;
-      margin-bottom: 24px;
+    .jardi-cadeado-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background-color: #f1f3f4;
+      color: #444;
+      border: 1px solid #bbb;
+      font-size: 0.85rem;
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 16px;
+      margin-left: 8px;
+      cursor: pointer;
+      vertical-align: middle;
     }
 
-    /* MODAL DO VÍDEO INSTITUCIONAL DA JARDI */
+    .jardi-cadeado-btn:hover {
+      background-color: #e2e6ea;
+    }
+
     .modal-overlay {
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0, 0, 0, 0.7);
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
       display: flex;
       justify-content: center;
       align-items: center;
       padding: 16px;
       z-index: 1000;
+      overflow-y: auto;
     }
+
     .modal-content {
       background: var(--card-bg);
-      border: 2px solid var(--jardi-color);
-      border-radius: 12px;
-      max-width: 640px;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      max-width: 680px;
       width: 100%;
-      padding: 20px;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      padding: 22px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     .hidden {
@@ -281,133 +339,239 @@
 <body>
 
 <main class="container">
+  <div id="avisoAcessibilidadePainelEmpresa" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- ACESSIBILIDADE VISUAL -->
   <div class="accessibility-bar">
-    <button type="button" class="btn-acess" onclick="alternarBloco('painelAcessibilidade')">
+    <button type="button" id="btnAcessibilidadeVisual" class="btn-acess" aria-expanded="false" aria-controls="painelAcessibilidade" onclick="alternarBloco('painelAcessibilidade', this, 'Opções de acessibilidade')">
       👁️ Opções de Acessibilidade Visual (Contraste e Fontes)
     </button>
     <div id="painelAcessibilidade" class="accessibility-controls hidden" style="width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc;">
-      <button type="button" class="btn-acess" onclick="alternarAltoContraste()">👁️ Alto Contraste (Amarelo no Preto)</button>
-      <button type="button" class="btn-acess" onclick="alterarFonte('aumentar')">A+ Aumentar Fonte</button>
-      <button type="button" class="btn-acess" onclick="alterarFonte('diminuir')">A- Diminuir Fonte</button>
+      <button type="button" id="btnAltoContraste" class="btn-acess" onclick="alternarAltoContraste()">👁️ Alto Contraste (Amarelo no Preto)</button>
+      <button type="button" id="btnAumentarFonte" class="btn-acess" onclick="alterarFonte('aumentar')">A+ Aumentar Fonte</button>
+      <button type="button" id="btnDiminuirFonte" class="btn-acess" onclick="alterarFonte('diminuir')">A- Diminuir Fonte</button>
     </div>
   </div>
 
-  <!-- CABEÇALHO CORPORATIVO -->
   <header class="welcome-card">
-    <h1 id="nomeEmpresaHeader">Bem-vinda, Empresa Parceira!</h1>
-    <p id="subtituloEmpresaHeader">Painel Administrativo Corporativo na <strong>RH Sem Limites</strong>.</p>
-    <span id="badgePlanoAtivo" class="badge-status">✓ Plano Ativo: Plano Base Recorrente</span>
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <h1 id="nomeEmpresaHeader">Bem-vinda, Empresa Parceira!</h1>
+        <p id="subtituloEmpresaHeader" style="margin: 0 0 10px 0;">Painel Administrativo Corporativo na <strong>RH Sem Limites</strong>.</p>
+      </div>
+      <a href="index.html" class="btn-action btn-small" style="background-color: #555;">🚪 Sair do Painel</a>
+    </div>
+    <span id="badgePlanoHeader" class="badge-status alerta">🎉 50% de Desconto no 1º Ano nos Planos Recorrentes</span>
   </header>
 
-  <!-- 1. PUBLICAÇÃO DE VAGAS & ASSISTÊNCIA DA JARDI IA -->
+  <!-- 1. PUBLICAÇÃO DE VAGAS + PAINEL DA JARDI INDEXADO -->
   <section class="section-card">
-    <h2>1. Publicação de Vagas & Assistência da Jardi (IA)</h2>
-    <p>Publique novas oportunidades com suporte de IA para garantir clareza, acessibilidade e alinhamento ao Método Profissional Anjo.</p>
-    
+    <h2>1. Publicação de Vagas</h2>
+    <p>Para garantir total acessibilidade e igualdade na ampla concorrência, publique novas oportunidades em formato textual claro e acessível.</p>
+
     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
-      <button type="button" class="btn-action" onclick="alternarBloco('formPublicarVaga')">
+      <button type="button" id="btnAbrirFormVaga" class="btn-action" aria-expanded="false" aria-controls="formPublicarVaga" onclick="abrirPublicarVaga()">
         📢 Publicar Nova Vaga
       </button>
-      <button type="button" class="btn-action" style="background-color: #004182;" onclick="alternarBloco('painelVagasCadastradas')">
-        📁 Vagas Publicadas
-      </button>
-      <button type="button" class="btn-action" style="background-color: var(--jardi-color);" onclick="abrirModalVideoJardi()">
-        📺 Conhecer a Jardi (Vídeo Explicativo)
+      <button type="button" class="btn-action" style="background-color: var(--accent);" onclick="abrirModalVideoJardi()">
+        ▶️ Conhecendo a Jardi
       </button>
     </div>
 
-    <!-- RECURSO DA JARDI PARA CRIAR VAGAS -->
-    <div class="jardi-box">
-      <h3>✨ Criar Vaga Inteligente com a Jardi</h3>
-      <p style="margin: 0 0 10px 0; font-size: 0.95rem;">
-        Precisa de ajuda para estruturar uma vaga rapidamente? Descreva abaixo o que você precisa em poucas palavras e a Jardi monta o anúncio profissional e acessível para você:
-      </p>
-      <textarea id="promptRascunhoJardi" rows="2" placeholder="Digite aqui o que você precisa de forma simples..."></textarea>
-      <button type="button" class="btn-action btn-jardi" onclick="gerarVagaComJardi()">
-        ✨ Estruturar Anúncio com a Jardi
-      </button>
-    </div>
-
-    <!-- FORMULÁRIO DE PUBLICAÇÃO -->
     <div id="formPublicarVaga" class="sub-box hidden">
-      <h3>Cadastrar Oportunidade Estruturada</h3>
-      <form onsubmit="salvarVagaEmpresa(event)">
-        
-        <label><strong>Unidade / Filial de Destino da Vaga:</strong></label>
-        <select id="selectUnidadeVaga" required>
-          <option value="Matriz (Chapecó - SC)">Matriz (Chapecó - SC)</option>
-        </select>
+      <div id="blocoJardiPublicacao" class="hidden" style="background-color: #eef7f0; border: 1.5px solid #2e7d32; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+        <p style="margin: 0 0 10px 0;"><strong>Você deseja publicar essa vaga com auxílio da Jardi?</strong></p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" id="btnSimJardiVaga" class="btn-action btn-accent btn-small" onclick="ativarAssistenciaJardiVaga()">
+            ● Sim, auxiliar com a Jardi
+          </button>
+          <button type="button" class="btn-action btn-small" style="background-color: #555;" onclick="ocultarAssistenciaJardiVaga()">
+            Preencher manualmente
+          </button>
+        </div>
 
-        <label><strong>Título da Vaga / Cargo:</strong></label>
+        <div id="boxAssistenciaJardi" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #2e7d32;">
+          <label for="textoLivreJardi"><strong>Descreva a vaga que você deseja publicar e a Jardi preencherá os campos automaticamente:</strong></label>
+          <textarea id="textoLivreJardi" rows="3" placeholder="Ex: Vaga para auxiliar administrativo em Chapecó, turno comercial, salário a combinar..."></textarea>
+          <button type="button" class="btn-action btn-accent btn-small" onclick="gerarCamposComJardi()">
+            ✨ Construir estrutura e preencher campos com a Jardi
+          </button>
+        </div>
+      </div>
+
+      <p id="avisoSemJardiAvulsa" class="hidden" style="font-size: 0.9rem; color: #555; background: #fff; border: 1px dashed #ccc; padding: 10px; border-radius: 6px; margin-top: 0;">
+        Modalidade avulsa: publicação única com validade de 60 dias sem auxílio da Jardi (salvo liberação do ADM Master).
+      </p>
+
+      <div id="boxStatusPublicacaoForm" class="aviso-bloqueio-box hidden">
+        <p id="textoStatusPublicacaoForm" style="margin: 0 0 10px 0; font-weight: bold;"></p>
+        <div id="acoesLiberarPublicacao" style="display: flex; gap: 10px; flex-wrap: wrap;"></div>
+      </div>
+
+      <h3 id="tituloFormVaga" style="margin-top: 0;">Cadastrar Oportunidade Estruturada</h3>
+
+      <form id="formCadastroVagaElemento" onsubmit="salvarVagaEmpresa(event)">
+        <input type="hidden" id="vagaEditandoId" value="">
+        <input type="hidden" id="vagaCriadaComJardi" value="nao">
+
+        <label for="vagaTitulo"><strong>Título da Vaga / Cargo: *</strong></label>
         <input type="text" id="vagaTitulo" required>
 
-        <label><strong>Nível do Cargo:</strong></label>
+        <label for="vagaPublicoAfirmativo"><strong>Direcionamento da Vaga: *</strong></label>
+        <select id="vagaPublicoAfirmativo" required onchange="atualizarDicaPublicoAfirmativo()">
+          <option value="geral">Ampla Concorrência</option>
+          <option value="pcd">♿ Vaga Afirmativa — Exclusiva ou Prioritária PcD</option>
+          <option value="aprendiz">🎓 Menor Aprendiz (14 a 24 anos)</option>
+          <option value="aprendiz_pcd">♿🎓 Menor Aprendiz PcD (14 a 24 anos / PcD sem limite máximo de idade)</option>
+        </select>
+        <p id="dicaPublicoAfirmativo" class="hidden" style="margin: -6px 0 12px 0; font-size: 0.88rem; color: #1b5e20; font-weight: bold;"></p>
+
+        <label for="vagaNivel"><strong>Nível do Cargo: *</strong></label>
         <select id="vagaNivel" required>
           <option value="">Selecione o nível do cargo...</option>
-          <option value="Operacional / Auxiliar">Operacional / Auxiliar</option>
-          <option value="Técnico / Especialista">Técnico / Especialista</option>
-          <option value="Liderança / Gestão / Coordenação">Liderança / Gestão / Coordenação</option>
-          <option value="Executivo / Diretoria / C-Level">Executivo / Diretoria / C-Level</option>
+          <option value="aprendiz">Jovem Aprendiz / Iniciação Profissional</option>
+          <option value="operacional">Operacional / Auxiliar</option>
+          <option value="tecnico">Técnico / Especialista</option>
+          <option value="gestao">Liderança / Gestão / Coordenação</option>
+          <option value="executivo">Executivo / Diretoria / C-Level</option>
         </select>
 
-        <label><strong>Modelo de Trabalho:</strong></label>
+        <label for="vagaModelo"><strong>Modelo de Trabalho: *</strong></label>
         <select id="vagaModelo" required>
           <option value="">Selecione o formato de trabalho...</option>
-          <option value="Presencial">Presencial</option>
-          <option value="Remoto (Home Office)">Remoto (Home Office)</option>
-          <option value="Híbrido">Híbrido</option>
-          <option value="Freelancer / Projeto">Freelancer / Projeto</option>
+          <option value="presencial">Presencial</option>
+          <option value="homeoffice">Home Office / Remoto</option>
+          <option value="hibrido">Híbrido</option>
+          <option value="freelance">Freelancer / Projeto</option>
         </select>
 
-        <!-- LOCALIZAÇÃO -->
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
           <div style="flex: 1; min-width: 140px;">
-            <label><strong>Estado (UF):</strong></label>
+            <label for="vagaEstado"><strong>Estado (UF): *</strong></label>
             <select id="vagaEstado" required>
-              <option value="SC">Santa Catarina (SC)</option>
+              <option value="">Selecione o Estado...</option>
+              <option value="AC">Acre (AC)</option>
+              <option value="AL">Alagoas (AL)</option>
+              <option value="AP">Amapá (AP)</option>
+              <option value="AM">Amazonas (AM)</option>
+              <option value="BA">Bahia (BA)</option>
+              <option value="CE">Ceará (CE)</option>
+              <option value="DF">Distrito Federal (DF)</option>
+              <option value="ES">Espírito Santo (ES)</option>
+              <option value="GO">Goiás (GO)</option>
+              <option value="MA">Maranhão (MA)</option>
+              <option value="MT">Mato Grosso (MT)</option>
+              <option value="MS">Mato Grosso do Sul (MS)</option>
+              <option value="MG">Minas Gerais (MG)</option>
+              <option value="PA">Pará (PA)</option>
+              <option value="PB">Paraíba (PB)</option>
               <option value="PR">Paraná (PR)</option>
+              <option value="PE">Pernambuco (PE)</option>
+              <option value="PI">Piauí (PI)</option>
+              <option value="RJ">Rio de Janeiro (RJ)</option>
+              <option value="RN">Rio Grande do Norte (RN)</option>
               <option value="RS">Rio Grande do Sul (RS)</option>
+              <option value="RO">Rondônia (RO)</option>
+              <option value="RR">Roraima (RR)</option>
+              <option value="SC">Santa Catarina (SC)</option>
               <option value="SP">São Paulo (SP)</option>
+              <option value="SE">Sergipe (SE)</option>
+              <option value="TO">Tocantins (TO)</option>
             </select>
           </div>
           <div style="flex: 2; min-width: 180px;">
-            <label><strong>Cidade:</strong></label>
-            <input type="text" id="vagaCidade" value="Chapecó" required>
+            <label for="vagaCidade"><strong>Cidade: *</strong></label>
+            <input type="text" id="vagaCidade" required>
           </div>
           <div style="flex: 2; min-width: 180px;">
-            <label><strong>Bairro:</strong></label>
+            <label for="vagaBairro"><strong>Bairro / Unidade: *</strong></label>
             <input type="text" id="vagaBairro" required>
           </div>
         </div>
 
-        <label><strong>Faixa Salarial & Benefícios (Opcional):</strong></label>
-        <input type="text" id="vagaSalario" placeholder="Ex: R$ 2.500,00 + Vale Alimentação">
+        <label for="vagaContratacao"><strong>Modo de Contratação: *</strong></label>
+        <select id="vagaContratacao" required>
+          <option value="CLT">CLT</option>
+          <option value="Jovem Aprendiz">Jovem Aprendiz (Lei da Aprendizagem)</option>
+          <option value="PJ">PJ</option>
+          <option value="Temporário">Temporário</option>
+          <option value="Estágio">Estágio</option>
+          <option value="Freelance">Freelance</option>
+        </select>
 
-        <label><strong>Jornada de Trabalho & Horário:</strong></label>
-        <input type="text" id="vagaJornada" placeholder="Ex: Segunda a Sexta, das 08h às 18h" required>
+        <label for="vagaSalario"><strong>Faixa Salarial & Benefícios (Opcional):</strong></label>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <input type="text" id="vagaSalario" placeholder="Ex: R$ 2.100,00 + Vale-alimentação ou A combinar" style="flex: 1; min-width: 220px; margin-bottom: 8px;">
+          <button type="button" class="btn-acess" style="margin-bottom: 8px;" onclick="definirSalarioACombinar()">🤝 A combinar</button>
+        </div>
 
-        <label><strong>Descrição Detalhada e Requisitos (Texto Acessível):</strong></label>
+        <label for="vagaJornada"><strong>Jornada de Trabalho & Horário: *</strong></label>
+        <input type="text" id="vagaJornada" required>
+
+        <label for="vagaDescricao"><strong>Descrição Detalhada e Requisitos: *</strong></label>
         <textarea rows="5" id="vagaDescricao" required></textarea>
 
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
-          <button type="submit" class="btn-action btn-accent">Publicar Vaga no Portal</button>
-          <button type="button" class="btn-action" style="background-color: #757575;" onclick="limparFormVaga()">Cancelar / Limpar</button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="submit" id="btnSubmitPublicarVaga" class="btn-action btn-accent">Cadastrar e Publicar Vaga</button>
+          <button type="button" class="btn-action" style="background-color: #333;" onclick="document.getElementById('vagaTitulo').focus()">✏️ Editar Informações</button>
+          <button type="button" class="btn-action" style="background-color: #c62828;" onclick="descartarRascunhoVaga()">🗑️ Excluir / Limpar</button>
         </div>
       </form>
     </div>
+  </section>
 
-    <!-- SANFONA VAGAS CADASTRADAS -->
-    <div id="painelVagasCadastradas" class="sub-box hidden">
-      <h3>Vagas Cadastradas</h3>
-      <div id="listaVagasEmpresa">
-        <p id="msgSemVagas" style="font-style: italic; color: #777;">Nenhuma vaga cadastrada no momento. Clique em "Publicar Nova Vaga" para iniciar.</p>
-      </div>
+  <!-- PAINEL FORA DA PUBLICAÇÃO: VAGAS EFETUADAS (60 DIAS AVULSO / 90 DIAS RECORRENTE) -->
+  <section class="section-card" id="secaoVagasPublicadas">
+    <h2>Vagas Publicadas pela Empresa (<span id="contadorVagasEmpresa">0</span>)</h2>
+    <p style="font-size: 0.92rem; color: #555;">Validade automática: <strong>60 dias</strong> na vaga avulsa (1 publicação única) e <strong>90 dias</strong> no plano recorrente (após o prazo, a vaga expira e é removida automaticamente).</p>
+    <div id="listaVagasEmpresa">
+      <p id="msgSemVagas" style="font-style: italic; color: #777;">Nenhuma vaga publicada no momento.</p>
     </div>
   </section>
 
-  <!-- 2. GESTÃO DE VAGAS PCD & AUXÍLIO DE PROCESSO -->
+  <!-- PAINEL LOGO ABAIXO: INSCRITOS, TRIAGEM MANUAL / JARDI, CURRÍCULOS E MENSAGEM AOS SELECIONADOS -->
+  <section class="section-card" id="secaoTriagemCandidatos">
+    <h2>Triagem de Currículos & Candidatos Inscritos</h2>
+
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px;">
+      <div style="flex: 2; min-width: 240px; margin-bottom: 0;">
+        <label for="seletorVagaTriagem"><strong>Selecione a vaga para triagem:</strong></label>
+        <select id="seletorVagaTriagem" style="margin-bottom: 0;" onchange="renderizarTriagemCandidatos()">
+          <option value="">Nenhuma vaga disponível</option>
+        </select>
+      </div>
+      <div id="blocoLimiteTriagemJardi" class="hidden" style="flex: 1; min-width: 160px; margin-bottom: 0;">
+        <label for="limiteTriagemJardi"><strong>Quantidade / limite da Jardi:</strong></label>
+        <select id="limiteTriagemJardi" style="margin-bottom: 0;" onchange="renderizarTriagemCandidatos()">
+          <option value="15">Primeiros 15 candidatos</option>
+          <option value="30">Primeiros 30 candidatos</option>
+          <option value="50">Primeiros 50 candidatos</option>
+          <option value="todos">Todos os compatíveis</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
+      <button type="button" id="btnTriagemJardi" class="btn-action btn-accent hidden" onclick="executarTriagemJardi()">
+        ● Você deseja que a Jardi faça a triagem?
+      </button>
+      <button type="button" class="btn-action" style="background-color: #004182;" onclick="limparTriagemJardi()">
+        👁️ Exibir todos os inscritos (Triagem manual)
+      </button>
+    </div>
+
+    <p id="resumoInscritosVaga" style="font-weight: bold; color: var(--primary-dark); margin: 0 0 12px 0;"></p>
+
+    <div id="boxAcaoMensagemSelecionados" class="aviso-bloqueio-box hidden" style="background-color: #eef7f0; border-color: var(--accent); color: #1b5e20;">
+      <p id="textoQtdSelecionados" style="margin: 0 0 10px 0; font-weight: bold;"></p>
+      <button type="button" class="btn-action btn-accent btn-small" onclick="abrirModalMensagemSelecionados()">
+        ✉️ Deseja enviar uma mensagem automática para esses selecionados?
+      </button>
+    </div>
+
+    <div id="listaCandidatosTriagem"></div>
+  </section>
+
+  <!-- 2. GESTÃO DE VAGAS PcD & AUXÍLIO DE PROCESSO -->
   <section class="section-card">
     <h2>2. Gestão de Vagas PcD & Auxílio de Processo</h2>
     <p>Diretrizes afirmativas para inclusão sem filtros excludentes, focando na autonomia e competência do profissional.</p>
@@ -421,7 +585,7 @@
     <div id="msgAuxilioSim" class="sub-box hidden" style="border-color: #2e7d32; background-color: #e8f5e9;">
       <h3 style="color: #2e7d32; margin-top:0;">Suporte Direto com a RH Sem Limites</h3>
       <p>Nossa equipe está pronta para auxiliar no seu processo seletivo humanizado.</p>
-      <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20suporte%20para%20estruturar%20uma%20vaga" target="_blank" class="btn-action" style="background-color: #25d366;">
+      <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20suporte%20para%20estruturar%20uma%20vaga" target="_blank" rel="noopener noreferrer" class="btn-action" style="background-color: #25d366;">
         💬 Chamar no WhatsApp da Consultoria (49) 99920-8261
       </a>
     </div>
@@ -429,145 +593,943 @@
     <div id="msgAuxilioNao" class="sub-box hidden" style="border-color: #c62828; background-color: #ffebee;">
       <h3 style="color: #c62828; margin-top:0;">Termo de Responsabilidade Operacional</h3>
       <p><em>"A RH Sem Limites não se responsabiliza por este processo seletivo e toda a estrutura, triagem e conformidade legal são de total responsabilidade do contratante."</em></p>
+      <p style="font-size: 0.85rem; color: #555; background: #fff; padding: 8px; border-radius: 4px; margin-top: 8px;">
+        <strong>Nota de Escopo:</strong> A equipe da RH Sem Limites ministra os treinamentos e aplica o checklist de acompanhamento até a conclusão do ciclo de 90 dias. Toda a execução operacional e contratação formal permanecem sob responsabilidade da empresa.
+      </p>
       <button type="button" class="btn-action" style="background-color: #333; font-size: 0.85rem; margin-top: 8px;" onclick="registrarTermoAutomatico()">Registrar e Enviar Termo ao Sistema</button>
     </div>
   </section>
 
-  <!-- 3. O MÉTODO PROFISSIONAL ANJO & SUPORTE ESPECIALIZADO -->
+  <!-- 3. MÉTODO PROFISSIONAL ANJO -->
   <section class="section-card">
-    <h2>3. O Método Profissional Anjo, Mentorias & Palestras</h2>
-    <p>Conheça a estrutura de capacitação de líderes, suporte especializado em NR-1, consultoria em RH e palestras corporativas:</p>
+    <h2>3. O Método Profissional Anjo (Mentoria & Acompanhamento)</h2>
+    <p>Conheça a estrutura de capacitação de líderes e integração humanizada com ciclo de 90 dias:</p>
 
-    <button type="button" class="btn-action" style="background-color: var(--primary);" onclick="alternarBloco('boxMetodoAnjo')">
-      📘 Conhecer Diretrizes e Solicitar Suporte Especializado
+    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxMetodoAnjo" style="background-color: var(--primary);" onclick="alternarBloco('boxMetodoAnjo', this, 'Diretrizes do Método Profissional Anjo')">
+      📘 Conhecer Diretrizes e Acompanhamento do Método Anjo
     </button>
     
     <div id="boxMetodoAnjo" class="sub-box hidden">
-      <h3 style="color: var(--primary); margin-top:0;">Opções de Suporte Disponíveis para sua Empresa:</h3>
-      <ul style="margin: 0 0 15px 0; padding-left: 20px;">
-        <li><strong>Mentores & Consultores Parceiros:</strong> Apoio em Recrutamento e Seleção.</li>
-        <li><strong>Especialistas em NR-1:</strong> Adequação de saúde mental e segurança no trabalho.</li>
-        <li><strong>Palestras Corporativas:</strong> Diversidade, Inclusão e Empatia.</li>
-        <li><strong>Método Profissional Anjo:</strong> Ciclo de onboarding de 90 dias assistido.</li>
+      <h3 style="color: var(--primary); margin-top:0;">Diretrizes do Método:</h3>
+      <ul style="margin: 0; padding-left: 20px;">
+        <li>Diagnóstico de Acessibilidade, Acesso e Tecnologias Assistivas.</li>
+        <li>Diagnóstico estruturado de vagas e cargos.</li>
+        <li>Divulgação acessível e inclusiva em múltiplos canais.</li>
+        <li><strong>Entrevista humanizada com perguntas estratégicas e estruturadas para PcDs e candidatos.</strong></li>
+        <li>Triagem humanizada de currículos e avaliações alinhadas ao perfil corporativo.</li>
+        <li>Treinamento prático de lideranças, gestores e equipes de trabalho.</li>
+        <li>Onboarding assistido e indicação formal do Profissional Anjo na empresa.</li>
+        <li><strong>Feedback e Comunicação Assertiva para PcDs.</strong></li>
       </ul>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20solicitar%20suporte%20de%20mentores,%20consultores,%20NR-1%20ou%20palestras" target="_blank" class="btn-action btn-accent">
+      <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20solicitar%20o%20Método%20Profissional%20Anjo" target="_blank" rel="noopener noreferrer" class="btn-action btn-accent">
           💬 Solicitar via WhatsApp (49) 99920-8261
+        </a>
+        <a href="mailto:rhsemlimites2024@gmail.com?subject=Solicitacao%20do%20Metodo%20Profissional%20Anjo" class="btn-action" style="background-color: #004182;">
+          ✉️ Enviar E-mail para a Consultoria
         </a>
       </div>
     </div>
   </section>
 
-  <!-- 4. PLANOS E ASSINATURAS -->
+  <!-- 4. PALESTRAS CORPORATIVAS -->
   <section class="section-card">
-    <h2>4. Planos e Assinaturas (50% de Desconto no 1º Ano)</h2>
-    <p>Escolha a modalidade ideal para sua empresa. <strong>Planos recorrentes já incluem acesso ilimitado à Jardi (IA) para criar vagas!</strong></p>
+    <h2>4. Palestras Corporativas & Treinamentos</h2>
+    <p>Capacite suas equipes com palestras focadas em inclusão, saúde e desenvolvimento humano.</p>
     
-    <!-- PLANO AVULSO -->
+    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxPalestras" style="background-color: #004182;" onclick="alternarBloco('boxPalestras', this, 'Palestras Corporativas')">
+      🎤 Deseja Contratar Palestras? (Sanfona)
+    </button>
+
+    <div id="boxPalestras" class="sub-box hidden">
+      <h3>Temas Disponíveis para Palestras Corporativas:</h3>
+      <ul style="margin: 0; padding-left: 20px;">
+        <li>Diversidade e Inclusão na Prática Corporativa</li>
+        <li>Treinamento de Equipes sobre Inclusão de PcDs</li>
+        <li>Tecnologia, Inovação e Acessibilidade no Ambiente de Trabalho</li>
+        <li>Saúde Mental no Ambiente de Trabalho & Adaptação às Diretrizes da NR-1</li>
+        <li>Desenvolvimento Humano, Liderança e Empatia</li>
+      </ul>
+      <div style="margin-top: 15px;">
+        <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20solicitar%20um%20orçamento%20de%20Palestra" target="_blank" rel="noopener noreferrer" class="btn-action btn-accent">
+          💬 Solicitar Orçamento de Palestra via WhatsApp
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MENTORIAS & CONSULTORES PARCEIROS -->
+  <section class="section-card">
+    <h2>5. Mentorias & Consultores Parceiros</h2>
+    <p>Conecte sua empresa a soluções de consultoria em RH e recrutamento especializado.</p>
+
+    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxMentores" style="background-color: #7b1fa2;" onclick="alternarBloco('boxMentores', this, 'Mentorias e Consultores Parceiros')">
+      🤝 Deseja Contratar Mentores e Consultores Parceiros? (Sanfona)
+    </button>
+
+    <div id="boxMentores" class="sub-box hidden" style="border-color: #7b1fa2; background-color: #fcf4ff;">
+      <h3 style="color: #4a148c; margin-top:0;">Selecione o Serviço de Consultoria Desejado:</h3>
+      <form onsubmit="solicitarConsultoriaParceira(event)">
+        <label><input type="checkbox" name="servico" value="Consultoria em RH"> Contratar Consultoria em RH</label><br>
+        <label><input type="checkbox" name="servico" value="Vagas Executivas"> Contratar Consultor para Vagas Executivas</label><br>
+        <label><input type="checkbox" name="servico" value="Mentor Parceiro"> Contratar Mentor Parceiro</label><br>
+        <label><input type="checkbox" name="servico" value="Vagas Operacionais"> Contratar Serviços de RH para Vagas Operacionais</label><br><br>
+
+        <label for="outroServicoConsultoria"><strong>Outro (Descreva exatamente o que sua empresa precisa):</strong></label>
+        <textarea id="outroServicoConsultoria" rows="3"></textarea>
+
+        <button type="submit" class="btn-action" style="background-color: #7b1fa2; margin-top: 10px;">
+          📩 Enviar Solicitação de Consultoria
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 6. PLANOS E ASSINATURAS -->
+  <section class="section-card">
+    <h2>6. Planos e Assinaturas (50% de Desconto no 1º Ano)</h2>
+    <p>Escolha a modalidade de publicação ideal para o momento da sua empresa. A liberação ocorre após a aprovação do pagamento via Mercado Pago:</p>
+    
     <div class="vaga-card" style="border-left-color: #f39c12;">
-      <h3>Anúncio de Vaga Avulsa (Sem Planos)</h3>
-      <p><strong>Valor:</strong> R$ 50,00 por vaga publicada (Não inclui automação com a Jardi).</p>
-      <button type="button" class="btn-action" style="background-color: #f39c12; color: #000;" onclick="assinarPlano('Vaga Avulsa - R$ 50,00')">Contratar Vaga Avulsa</button>
+      <h3>
+        Anúncio de Vaga Avulsa (1 Publicação Única — Duração de 60 dias)
+        <button type="button" id="badgeJardiAvulso" class="jardi-cadeado-btn" onclick="clicarCadeadoJardi()" title="Jardi disponível apenas se liberada pelo ADM Master">🔒 Jardi</button>
+      </h3>
+      <p><strong>Valor:</strong> R$ <span id="txtValorAvulso">50,00</span> por 1 publicação única válida por 60 dias (Sem mensalidade ou fidelidade; sem Jardi salvo liberação do ADM Master)</p>
+      <button type="button" class="btn-action" style="background-color: #f39c12; color: #000;" onclick="abrirModalPagamentoMercadoPago('avulso', 'Anúncio de Vaga Avulsa (1 publicação / 60 dias)', 'R$ ' + document.getElementById('txtValorAvulso').textContent)">Contratar Vaga Avulsa</button>
     </div>
 
-    <!-- PLANO BASE -->
     <div class="vaga-card">
-      <h3>Plano Base (Até 3 Vagas / Trimestre) — 🌟 Com Jardi IA Inclusa</h3>
-      <p><strong>Valor Promocional:</strong> R$ 49,90 / mês (com 50% de desconto no 1º ano: 12x R$ 24,95)</p>
-      <button type="button" class="btn-action btn-accent" onclick="assinarPlano('Plano Base - R$ 49,90')">Contratar Plano Base</button>
+      <h3>
+        Plano Base (Até 3 Vagas / Trimestre — Validade de 90 dias por vaga)
+        <span class="jardi-badge-ativo">● Jardi</span>
+      </h3>
+      <p><strong>Valor Promocional:</strong> R$ <span id="txtValorBase">49,90</span> / mês (com 50% de desconto no 1º ano: 12x R$ 24,95)</p>
+      <p style="font-size: 0.85rem; color: #666;"><em>Vagas excedentes ao plano por apenas R$ 17,00 cada.</em></p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn-action btn-accent" onclick="abrirModalPagamentoMercadoPago('base', 'Plano Base', 'R$ ' + document.getElementById('txtValorBase').textContent + '/mês')">Contratar Plano Base</button>
+        <button type="button" class="btn-action" style="background-color: #f39c12; color: #000; font-size: 0.85rem;" onclick="abrirModalPagamentoMercadoPago('excedente_base', 'Vaga Avulsa Excedente (Plano Base)', 'R$ 17,00')">Contratar Vaga Avulsa Excedente</button>
+      </div>
     </div>
 
-    <!-- PLANO INTERMEDIÁRIO -->
     <div class="vaga-card">
-      <h3>Plano Intermediário (Até 10 Vagas / Trimestre) — 🌟 Com Jardi IA Inclusa</h3>
-      <p><strong>Valor Promocional:</strong> R$ 69,90 / mês (com 50% de desconto no 1º ano: 12x R$ 34,95)</p>
-      <button type="button" class="btn-action btn-accent" onclick="assinarPlano('Plano Intermediário - R$ 69,90')">Contratar Plano Intermediário</button>
+      <h3>
+        Plano Intermediário (Até 10 Vagas / Trimestre — Validade de 90 dias por vaga)
+        <span class="jardi-badge-ativo">● Jardi</span>
+      </h3>
+      <p><strong>Valor Promocional:</strong> R$ <span id="txtValorIntermediario">69,90</span> / mês (com 50% de desconto no 1º ano: 12x R$ 34,95)</p>
+      <p style="font-size: 0.85rem; color: #666;"><em>Vagas excedentes ao plano por apenas R$ 16,00 cada.</em></p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn-action btn-accent" onclick="abrirModalPagamentoMercadoPago('intermediario', 'Plano Intermediário', 'R$ ' + document.getElementById('txtValorIntermediario').textContent + '/mês')">Contratar Plano Intermediário</button>
+        <button type="button" class="btn-action" style="background-color: #f39c12; color: #000; font-size: 0.85rem;" onclick="abrirModalPagamentoMercadoPago('excedente_intermediario', 'Vaga Avulsa Excedente (Plano Intermediário)', 'R$ 16,00')">Contratar Vaga Avulsa Excedente</button>
+      </div>
     </div>
 
-    <!-- PLANO VIP ILIMITADO -->
+    <div class="vaga-card">
+      <h3>
+        Plano Avançado (Até 20 Vagas / Trimestre — Validade de 90 dias por vaga)
+        <span class="jardi-badge-ativo">● Jardi</span>
+      </h3>
+      <p><strong>Valor Promocional:</strong> R$ <span id="txtValorAvancado">99,90</span> / mês (com 50% de desconto no 1º ano: 12x R$ 49,95)</p>
+      <p style="font-size: 0.85rem; color: #666;"><em>Vagas excedentes ao plano por apenas R$ 15,00 cada.</em></p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn-action btn-accent" onclick="abrirModalPagamentoMercadoPago('avancado', 'Plano Avançado', 'R$ ' + document.getElementById('txtValorAvancado').textContent + '/mês')">Contratar Plano Avançado</button>
+        <button type="button" class="btn-action" style="background-color: #f39c12; color: #000; font-size: 0.85rem;" onclick="abrirModalPagamentoMercadoPago('excedente_avancado', 'Vaga Avulsa Excedente (Plano Avançado)', 'R$ 15,00')">Contratar Vaga Avulsa Excedente</button>
+      </div>
+    </div>
+
     <div class="vaga-card" style="border-left-color: #7b1fa2;">
-      <h3>Plano VIP Corporativo (Publicação Ilimitada) — 🌟 Com Jardi IA Inclusa</h3>
-      <p><strong>Valor Promocional:</strong> R$ 199,90 / mês (com 50% de desconto no 1º ano: 12x R$ 99,95)</p>
-      <button type="button" class="btn-action" style="background-color: #7b1fa2;" onclick="assinarPlano('Plano VIP Corporativo - R$ 199,90')">Contratar Plano VIP Anjo</button>
+      <h3>
+        Plano VIP Corporativo (Publicação Ilimitada — Validade de 90 dias por vaga)
+        <span class="jardi-badge-ativo">● Jardi</span>
+      </h3>
+      <p><strong>Valor Promocional:</strong> R$ <span id="txtValorVip">199,90</span> / mês (com 50% de desconto no 1º ano: 12x R$ 99,95)</p>
+      <p style="font-size: 0.85rem; color: #666;"><em>Ideal para grandes empresas, indústrias e alto volume de contratação.</em></p>
+      <button type="button" class="btn-action" style="background-color: #7b1fa2;" onclick="abrirModalPagamentoMercadoPago('vip', 'Plano VIP Corporativo', 'R$ ' + document.getElementById('txtValorVip').textContent + '/mês')">Contratar Plano VIP Anjo</button>
     </div>
   </section>
 
-  <!-- REDES SOCIAIS -->
-  <section class="social-card">
-    <h3>🌐 Conecte-se com a RH Sem Limites</h3>
-    <p>Acompanhe orientações de carreira, novidades e depoimentos em nossos canais oficiais:</p>
-    <div class="social-buttons">
-      <button type="button" class="btn-action" style="background-color: #e1306c;" onclick="acessarRede('instagram')">📸 Instagram</button>
-      <button type="button" class="btn-action" style="background-color: #0077b5;" onclick="acessarRede('linkedin')">💼 LinkedIn</button>
-      <button type="button" class="btn-action" style="background-color: #cc0000;" onclick="acessarRede('youtube')">▶️ YouTube</button>
+  <!-- 7. INVESTIDOR ANJO -->
+  <section class="section-card" style="border-color: #0a66c2; background-color: #f4f8fc;">
+    <h2 style="color: #0a66c2;">7. Seja um Investidor Anjo</h2>
+    <p>Acredita na inclusão humanizada e no impacto social? Entre em contato para apoiar e fortalecer a expansão da nossa tecnologia.</p>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+      <a href="https://wa.me/5549999208261?text=Olá!%20Tenho%20interesse%20em%20ser%20um%20Investidor%20Anjo%20da%20RH%20Sem%20Limites" target="_blank" rel="noopener noreferrer" class="btn-action" style="background-color: #25d366;">
+        💬 Falar com o Diretor pelo WhatsApp (49) 99920-8261
+      </a>
+      <a href="mailto:rhsemlimites2024@gmail.com?subject=Proposta%20de%20Investimento%20Anjo" class="btn-action" style="background-color: #004182;">
+        ✉️ Enviar E-mail Institucional
+      </a>
     </div>
   </section>
 
-  <!-- FEEDBACK -->
-  <footer class="footer-feedback">
-    <h3>💬 Sua voz importa para nós!</h3>
-    <p>Como está sendo sua experiência na RH Sem Limites? Deixe sua sugestão ou mensagem para nossa equipe:</p>
+  <!-- 8. LIVES EXCLUSIVAS & DICAS DE RH PARA EMPRESAS CADASTRADAS -->
+  <section class="section-card" style="border-color: #2e7d32; background-color: #f4fbf5;">
+    <h2 style="color: #1b5e20;">8. Lives Exclusivas & Dicas de RH para Empresas Cadastradas</h2>
+    <p id="tituloLiveEmpresa" style="font-weight: bold; margin-bottom: 6px;">🎙️ Dicas práticas sobre RH</p>
+    <p id="descricaoLiveEmpresa" class="hidden" style="margin-top: 0;"></p>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a id="linkLiveEmpresa" href="https://www.youtube.com/@rhsemlimites" target="_blank" rel="noopener noreferrer" class="btn-action btn-accent">
+        📺 Acessar Transmissão / Live Exclusiva
+      </a>
+    </div>
+  </section>
+
+  <!-- 9. AVALIAÇÃO DE SERVIÇO & FEEDBACK -->
+  <section class="section-card">
+    <h2>9. Avaliação de Serviço & Feedback do Cliente</h2>
+    <p>Sua opinião é fundamental para a constante evolução dos nossos serviços de consultoria.</p>
     <form onsubmit="enviarFeedbackEmpresa(event)">
-      <textarea rows="2" placeholder="Escreva aqui..." required></textarea>
-      <button type="submit" class="btn-action btn-accent" style="margin-top: 8px;">Enviar Feedback</button>
+      <label for="textoFeedbackEmpresa"><strong>Deixe sua mensagem ou sugestão para a RH Sem Limites:</strong></label>
+      <textarea id="textoFeedbackEmpresa" rows="3" required></textarea>
+      <button type="submit" class="btn-action btn-accent">📩 Enviar Avaliação</button>
     </form>
-  </footer>
+  </section>
 
-  <!-- BOTÕES DE GERENCIAMENTO DA CONTA DA EMPRESA -->
-  <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 20px 0 10px 0;">
-    <button type="button" class="btn-action" style="background-color: var(--primary);" onclick="editarCadastroEmpresa()">
-      ✏️ Editar Cadastro da Empresa
+  <!-- REDES SOCIAIS ANTES DE EDITAR PERFIL, EXCLUIR CONTA E CONHECENDO A RH SEM LIMITES -->
+  <section class="section-card" style="border-color: var(--primary); background-color: #f4f8fc; margin-top: 24px;">
+    <h2 style="color: var(--primary-dark);">🌐 Siga a RH Sem Limites nas redes sociais</h2>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a id="linkInstagramEmpresa" href="https://www.instagram.com/rhsemlimites_" target="_blank" rel="noopener noreferrer" class="btn-action btn-small" style="background-color: #e1306c;">📸 Seguir no Instagram</a>
+      <a id="linkLinkedinEmpresa" href="https://www.linkedin.com/in/odacirdasilveira" target="_blank" rel="noopener noreferrer" class="btn-action btn-small" style="background-color: #0077b5;">💼 Seguir no LinkedIn</a>
+      <a id="linkYoutubeEmpresa" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-action btn-small" style="background-color: #cc0000;">▶️ Seguir no YouTube</a>
+    </div>
+  </section>
+
+  <!-- EDITAR PERFIL, EXCLUIR CONTA, CONHECENDO A RH SEM LIMITES E SUPORTE DE LIBERAÇÃO -->
+  <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 24px 0 18px 0;">
+    <button type="button" class="btn-action" style="background-color: var(--primary);" onclick="editarPerfilEmpresa()">
+      ✏️ Editar Perfil
     </button>
     <button type="button" class="btn-action" style="background-color: #c62828;" onclick="excluirContaEmpresa()">
-      🗑️ Excluir Conta da Empresa
+      🗑️ Excluir Conta
+    </button>
+    <button type="button" id="btnConhecendoRhRodape" class="btn-action" style="background-color: #004182;" aria-expanded="false" aria-controls="boxConhecendoRhRodape" onclick="alternarBloco('boxConhecendoRhRodape', this, 'Conhecendo a RH Sem Limites')">
+      🏢 Conhecendo a RH Sem Limites
+    </button>
+    <button type="button" id="btnSuporteLiberacaoRodape" class="btn-action" style="background-color: #2e7d32;" aria-expanded="false" aria-controls="boxSuporteLiberacaoPagamento" onclick="abrirSuporteLiberacaoPagamento()">
+      🛠️ Suporte de Pagamento / Liberação
     </button>
   </div>
 
+  <div id="boxSuporteLiberacaoPagamento" class="sub-box hidden" style="border-color: #2e7d32; background-color: #f4fbf5; margin-bottom: 18px;">
+    <h3 style="margin-top: 0; color: #1b5e20;">Suporte para Problema no Pagamento / Liberação Manual</h3>
+    <p style="margin-top: 0; font-size: 0.92rem;">Caso ocorra algum problema no pagamento e seja necessária liberação manual, edite a mensagem abaixo e envie ao suporte:</p>
+    <label for="textoMensagemSuportePagamento"><strong>Mensagem para liberação manual:</strong></label>
+    <textarea id="textoMensagemSuportePagamento" rows="4"></textarea>
+    <button type="button" class="btn-action btn-accent" onclick="enviarMensagemSuportePagamento()">
+      💬 Enviar Mensagem de Suporte no WhatsApp
+    </button>
+  </div>
+
+  <section id="boxConhecendoRhRodape" class="section-card hidden" style="border-color: var(--primary); background-color: #f4f8fc;">
+    <h2 style="color: var(--primary-dark);">🏢 Conhecendo a RH Sem Limites</h2>
+  </section>
+
 </main>
 
-<!-- MODAL DO VÍDEO INSTITUCIONAL DA JARDI -->
-<div id="modalVideoJardi" class="modal-overlay hidden" role="dialog" aria-modal="true">
+<!-- MODAL MERCADO PAGO -->
+<div id="modalPagamentoMercadoPago" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalMP">
   <div class="modal-content">
-    <h3 style="color: var(--jardi-dark); margin-top: 0;">📺 Conheça a Jardi - IA da RH Sem Limites</h3>
-    <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; margin-bottom: 16px;">
-      <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Vídeo Institucional Jardi" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border:0;" allowfullscreen></iframe>
+    <h3 id="tituloModalMP" style="margin-top: 0; color: var(--primary-dark);">💳 Pagamento via Mercado Pago</h3>
+    <p id="descricaoModalMP" style="margin-bottom: 12px;"></p>
+    <div class="aviso-bloqueio-box" style="margin-bottom: 16px;">
+      <strong>Liberação Automática:</strong> A publicação permanece bloqueada até a confirmação do pagamento. A liberação ocorre somente após a aprovação do pagamento no Mercado Pago. Deseja continuar para o Mercado Pago?
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button type="button" id="btnSeguirMercadoPago" class="btn-action btn-accent" onclick="seguirParaMercadoPago()">
+        🔗 Continuar para o Mercado Pago
+      </button>
+      <button type="button" id="btnFecharModalMP" class="btn-action" style="background-color: #555;" onclick="fecharModalPagamentoMercadoPago()">
+        Fechar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CURRÍCULO DO CANDIDATO -->
+<div id="modalCurriculoCandidato" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalCurriculo">
+  <div class="modal-content">
+    <h3 id="tituloModalCurriculo" style="margin-top: 0; color: var(--primary-dark);">📄 Currículo do Candidato</h3>
+    <div id="conteudoCurriculoCandidato" style="background: #f8f9fa; border: 1px solid #ddd; border-radius: 8px; padding: 14px; margin-bottom: 14px;"></div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button type="button" id="btnBaixarCurriculoModal" class="btn-action btn-accent btn-small">⬇️ Baixar Currículo</button>
+      <button type="button" id="btnSalvarCurriculoModal" class="btn-action btn-small" style="background-color: var(--primary);">💾 Salvar Candidato</button>
+      <button type="button" class="btn-action btn-small" style="background-color: #555;" onclick="fecharModalCurriculo()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MENSAGEM PARA CANDIDATOS SELECIONADOS -->
+<div id="modalMensagemSelecionados" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalMensagem">
+  <div class="modal-content">
+    <h3 id="tituloModalMensagem" style="margin-top: 0; color: var(--accent);">✉️ Mensagem para Candidatos Selecionados</h3>
+    <p id="subtituloModalMensagem" style="margin-top: 0;"></p>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+      <button type="button" class="btn-acess" onclick="aplicarModeloMensagemJardi('entrevista_jardi')">
+        ✨ Modelo Jardi: Selecionado para entrevista
+      </button>
+      <button type="button" class="btn-acess" onclick="aplicarModeloMensagemJardi('contato_breve')">
+        ✨ Modelo Jardi: Em breve entraremos em contato
+      </button>
+    </div>
+
+    <label for="textoMensagemSelecionados"><strong>Mensagem (você pode personalizar com {nome} e {vaga}):</strong></label>
+    <textarea id="textoMensagemSelecionados" rows="4"></textarea>
+
+    <div id="listaLinksWhatsAppSelecionados" style="margin-bottom: 14px;"></div>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button type="button" class="btn-action btn-accent" onclick="prepararEnvioWhatsAppSelecionados()">
+        💬 Preparar / Abrir WhatsApp dos Selecionados
+      </button>
+      <button type="button" class="btn-action" style="background-color: #555;" onclick="fecharModalMensagemSelecionados()">
+        Fechar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VÍDEO JARDI -->
+<div id="modalVideoJardi" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Vídeo Conhecendo a Jardi">
+  <div class="modal-content">
+    <h3 style="margin-top: 0; color: var(--primary-dark);">▶️ Conhecendo a Jardi</h3>
+    <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; margin-bottom: 14px;">
+      <iframe id="iframeVideoJardi" src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Conhecendo a Jardi" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen></iframe>
     </div>
     <div style="text-align: right;">
-      <button type="button" class="btn-action" style="background-color: #757575;" onclick="fecharModalVideoJardi()">Fechar</button>
+      <button type="button" class="btn-action btn-small" style="background-color: #555;" onclick="fecharModalVideoJardi()">Fechar</button>
     </div>
   </div>
 </div>
 
 <script>
-  let dadosEmpresaAtual = null;
+  const CATALOGO_PLANOS = {
+    base: { codigo: 'base', nome: 'Plano Base', limiteTrimestre: 3, valorMensal: 'R$ 49,90', valorExcedente: 'R$ 17,00', proximoPlano: 'intermediario', proximoPlanoNome: 'Plano Intermediário' },
+    intermediario: { codigo: 'intermediario', nome: 'Plano Intermediário', limiteTrimestre: 10, valorMensal: 'R$ 69,90', valorExcedente: 'R$ 16,00', proximoPlano: 'avancado', proximoPlanoNome: 'Plano Avançado' },
+    avancado: { codigo: 'avancado', nome: 'Plano Avançado', limiteTrimestre: 20, valorMensal: 'R$ 99,90', valorExcedente: 'R$ 15,00', proximoPlano: 'vip', proximoPlanoNome: 'Plano VIP Corporativo' },
+    vip: { codigo: 'vip', nome: 'Plano VIP Corporativo', limiteTrimestre: null, valorMensal: 'R$ 199,90', valorExcedente: null, proximoPlano: null, proximoPlanoNome: null }
+  };
 
-  // CARREGA DADOS DA EMPRESA SALVOS NO LOCALSTORAGE
-  document.addEventListener('DOMContentLoaded', () => {
+  const NOVENTA_DIAS_MS = 90 * 24 * 60 * 60 * 1000;
+  const SESSENTA_DIAS_MS = 60 * 24 * 60 * 60 * 1000;
+  const DOZE_MESES_MS = 365 * 24 * 60 * 60 * 1000;
+
+  let empresaAtiva = null;
+  let configMasterCache = {};
+  let selecaoPagamentoPendente = null;
+  let triagemJardiAtiva = false;
+  let selecionadosPorVaga = {};
+  let candidatosSalvosEmpresa = [];
+
+  let estadoEmpresa = {
+    pagamentoConfirmado: false,
+    planoRecorrente: false,
+    planoCodigo: 'base',
+    vagasUsadasNoCiclo: 0,
+    inicioCiclo90Dias: Date.now(),
+    inicioPlanoPromocionalAnual: Date.now(),
+    mesesCicloAnual: 0,
+    cicloAnualConcluido12Meses: false,
+    vagaAvulsaUnicaAtiva: false,
+    vagaAvulsaUsada: false,
+    vagaAvulsaExpiraEm: null,
+    dataUltimaConfirmacaoPagamento: null,
+    proximoVencimentoPagamento: null,
+    ultimoCheckoutIniciado: null
+  };
+
+  function falarPainelEmpresa(texto) {
+    const el = document.getElementById('avisoAcessibilidadePainelEmpresa');
+    if (!el) return;
+    el.textContent = '';
+    setTimeout(function () {
+      el.textContent = texto;
+    }, 35);
+  }
+
+  /* ---------------- CONTADOR INVISÍVEL POR VAGA, CARGO, TIPO, ESTADO E CIDADE ---------------- */
+  function normalizarCargoInvisivel(cargoBruto) {
+    const limpo = String(cargoBruto || '').trim().replace(/\s+/g, ' ');
+    if (!limpo) return '';
+    return limpo
+      .toLowerCase()
+      .split(' ')
+      .map((palavra, idx) => {
+        const minusculas = ['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'no', 'na', 'para', 'por'];
+        if (idx > 0 && minusculas.includes(palavra)) return palavra;
+        return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+      })
+      .join(' ');
+  }
+
+  function normalizarTipoVagaInvisivel(vagaObj) {
+    const cod = String((vagaObj && (vagaObj.publicoAfirmativo || vagaObj.tipoVaga || vagaObj.foco)) || '').toLowerCase();
+    if (cod.includes('aprendiz_pcd') || (cod.includes('aprendiz') && cod.includes('pcd'))) {
+      return 'Menor Aprendiz PcD';
+    }
+    if (cod === 'pcd' || cod.includes('pcd') || cod.includes('defici')) {
+      return 'PcD';
+    }
+    if (cod === 'aprendiz' || cod.includes('aprendiz')) {
+      return 'Menor Aprendiz';
+    }
+    return 'Ampla Concorrência';
+  }
+
+  function sincronizarMetricasGeograficasInvisiveis(ufExtra, cidadeExtra, idExtra, cargoExtra, tipoVagaExtra) {
     try {
-      const salvo = localStorage.getItem('rhSemLimites_empresaAtiva');
-      if (salvo) {
-        dadosEmpresaAtual = JSON.parse(salvo);
-        if (dadosEmpresaAtual.nomeFantasia) {
-          document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${dadosEmpresaAtual.nomeFantasia}!`;
+      const estados = {};
+      const cidades = {};
+      const cargos = {};
+      const tiposVaga = {};
+      const vagasDisponiveisPorLocal = {};
+      const cargosPorLocal = {};
+      const cargosPorEstado = {};
+      const registros = [];
+
+      function registrarOcorrencia(uf, cidade, cargo, tipoVaga, origem, idRef, contaComoVaga) {
+        const ufLimpa = String(uf || '').trim().toUpperCase();
+        const cidLimpa = String(cidade || '').trim();
+        const cargoLimpo = normalizarCargoInvisivel(cargo);
+        const tipoLimpo = tipoVaga ? String(tipoVaga).trim() : '';
+        if (!ufLimpa && !cidLimpa && !cargoLimpo && !tipoLimpo) return;
+
+        const chaveId = String(idRef || '').trim() || `${origem}|${ufLimpa}|${cidLimpa.toLowerCase()}|${cargoLimpo.toLowerCase()}|${tipoLimpo.toLowerCase()}`;
+        if (registros.some(r => r.id === chaveId)) return;
+
+        registros.push({
+          id: chaveId,
+          uf: ufLimpa,
+          cidade: cidLimpa,
+          cargo: cargoLimpo,
+          tipoVaga: tipoLimpo,
+          contaComoVaga: Boolean(contaComoVaga),
+          origem: origem || 'painel-empresa',
+          registradoEm: new Date().toISOString()
+        });
+
+        if (ufLimpa) {
+          estados[ufLimpa] = Number(estados[ufLimpa] || 0) + 1;
         }
-        if (dadosEmpresaAtual.cidade) {
-          document.getElementById('subtituloEmpresaHeader').innerHTML =
-            `Painel Corporativo na <strong>RH Sem Limites</strong> — Localidade: <strong>${dadosEmpresaAtual.cidade} - ${dadosEmpresaAtual.estado || 'SC'}</strong>.`;
+        if (cidLimpa) {
+          const chaveCid = ufLimpa ? `${cidLimpa} - ${ufLimpa}` : cidLimpa;
+          cidades[chaveCid] = Number(cidades[chaveCid] || 0) + 1;
         }
-        // Carrega unidas/filiais no select se houver
-        const selectUnidade = document.getElementById('selectUnidadeVaga');
-        selectUnidade.innerHTML = `<option value="Matriz (${dadosEmpresaAtual.cidade || 'Chapecó'} - ${dadosEmpresaAtual.estado || 'SC'})">Matriz (${dadosEmpresaAtual.cidade || 'Chapecó'} - ${dadosEmpresaAtual.estado || 'SC'})</option>`;
-        if (dadosEmpresaAtual.temOutrasLojas === 'Sim') {
-          selectUnidade.innerHTML += `<option value="Filial / Outra Unidade">Filial / Outra Unidade do Grupo</option>`;
+        if (cargoLimpo) {
+          cargos[cargoLimpo] = Number(cargos[cargoLimpo] || 0) + 1;
+          if (ufLimpa) {
+            const chaveCargoUf = `${cargoLimpo} | ${ufLimpa}`;
+            cargosPorEstado[chaveCargoUf] = Number(cargosPorEstado[chaveCargoUf] || 0) + 1;
+          }
+          if (cidLimpa) {
+            const chaveCargoLocal = `${cargoLimpo} | ${ufLimpa ? `${cidLimpa} - ${ufLimpa}` : cidLimpa}`;
+            cargosPorLocal[chaveCargoLocal] = Number(cargosPorLocal[chaveCargoLocal] || 0) + 1;
+          }
+        }
+        if (tipoLimpo) {
+          tiposVaga[tipoLimpo] = Number(tiposVaga[tipoLimpo] || 0) + 1;
+        }
+        if (contaComoVaga) {
+          const chaveLocalVaga = `${ufLimpa || 'UF'} | ${cidLimpa || 'Cidade'} | ${tipoLimpo || 'Ampla Concorrência'}`;
+          vagasDisponiveisPorLocal[chaveLocalVaga] = Number(vagasDisponiveisPorLocal[chaveLocalVaga] || 0) + 1;
         }
       }
+
+      const candidatos = obterBaseCandidatos();
+      candidatos.forEach((c, i) => {
+        const ufC = String((c && c.endereco && c.endereco.estado) || (c && (c.uf || c.estado)) || '').trim().toUpperCase();
+        const cidC = String((c && c.endereco && c.endereco.cidade) || (c && c.cidade) || '').trim();
+        const cargoC = String((c && (c.cargoDesejado || c.cargo || c.areaAtuacao || c.area)) || '').trim();
+        const idC = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_geo_${i}`).trim();
+        registrarOcorrencia(ufC, cidC, cargoC, '', 'candidato', idC, false);
+      });
+
+      const vagas = obterTodasVagasGlobais();
+      vagas.forEach((v, i) => {
+        const ufV = String((v && (v.uf || v.estado)) || '').trim().toUpperCase();
+        const cidV = String((v && v.cidade) || '').trim();
+        const cargoV = String((v && (v.titulo || v.cargo)) || '').trim();
+        const tipoV = normalizarTipoVagaInvisivel(v);
+        const disponivel = String((v && v.status) || 'ativa') !== 'preenchida';
+        const idV = String((v && v.id) || `vaga_geo_${i}`).trim();
+        registrarOcorrencia(ufV, cidV, cargoV, tipoV, 'vaga', idV, disponivel);
+      });
+
+      if (ufExtra || cidadeExtra || cargoExtra || tipoVagaExtra) {
+        registrarOcorrencia(
+          ufExtra,
+          cidadeExtra,
+          cargoExtra,
+          tipoVagaExtra || '',
+          'painel-empresa',
+          idExtra || `empresa_geo_${Date.now()}`,
+          Boolean(cargoExtra || tipoVagaExtra)
+        );
+      }
+
+      const payload = {
+        totalVagasDisponiveis: vagas.filter(v => String((v && v.status) || 'ativa') !== 'preenchida').length,
+        estados: estados,
+        cidades: cidades,
+        cargos: cargos,
+        tiposVaga: tiposVaga,
+        vagasDisponiveisPorLocal: vagasDisponiveisPorLocal,
+        cargosPorLocal: cargosPorLocal,
+        cargosPorEstado: cargosPorEstado,
+        registros: registros,
+        atualizadoEm: new Date().toISOString()
+      };
+      localStorage.setItem('rhSemLimites_metricasGeograficas', JSON.stringify(payload));
+      window.__rhMetricasGeograficasInvisiveis = payload;
+    } catch (e) {}
+  }
+
+  function obterResumoGeograficoInvisivel() {
+    sincronizarMetricasGeograficasInvisiveis();
+    try {
+      return JSON.parse(localStorage.getItem('rhSemLimites_metricasGeograficas') || '{"totalVagasDisponiveis":0,"estados":{},"cidades":{},"cargos":{},"tiposVaga":{},"vagasDisponiveisPorLocal":{},"cargosPorLocal":{},"cargosPorEstado":{}}');
     } catch (e) {
-      console.log('Nenhum dado corporativo local encontrado.');
+      return { totalVagasDisponiveis: 0, estados: {}, cidades: {}, cargos: {}, tiposVaga: {}, vagasDisponiveisPorLocal: {}, cargosPorLocal: {}, cargosPorEstado: {} };
     }
+  }
+  window.obterResumoGeograficoInvisivel = obterResumoGeograficoInvisivel;
+
+  /* ---------------- BASE FINANCEIRA INVISÍVEL PARA O PAINEL DO ADMINISTRADOR ---------------- */
+  function sincronizarStatusFinanceiroInvisivel() {
+    try {
+      const cnpjChave = empresaAtiva
+        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
+        : '';
+      const nomeEmpresa = empresaAtiva
+        ? (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira')
+        : 'Empresa Parceira';
+      const emailEmpresa = empresaAtiva ? (empresaAtiva.email || '') : '';
+      const chaveRegistro = cnpjChave || emailEmpresa.toLowerCase() || 'empresa_padrao';
+
+      const planoAtual = CATALOGO_PLANOS[estadoEmpresa.planoCodigo] || CATALOGO_PLANOS.base;
+      const agora = Date.now();
+      const vencimentoMs = estadoEmpresa.proximoVencimentoPagamento
+        ? new Date(estadoEmpresa.proximoVencimentoPagamento).getTime()
+        : null;
+      const expiradaAvulsa = estadoEmpresa.vagaAvulsaExpiraEm
+        ? agora >= new Date(estadoEmpresa.vagaAvulsaExpiraEm).getTime()
+        : false;
+
+      let situacaoFinanceira = 'aguardando_pagamento';
+      let rotuloFinanceiro = 'Aguardando pagamento / Sem plano ativo';
+      let emDebito = false;
+
+      if (estadoEmpresa.pagamentoConfirmado) {
+        if (vencimentoMs && agora > vencimentoMs) {
+          situacaoFinanceira = 'em_debito_renovacao';
+          rotuloFinanceiro = 'Em débito / Renovação pendente';
+          emDebito = true;
+        } else if (estadoEmpresa.planoRecorrente) {
+          situacaoFinanceira = 'ativo_em_dia';
+          rotuloFinanceiro = `Ativo em dia (${planoAtual.nome})`;
+        } else if (estadoEmpresa.vagaAvulsaUnicaAtiva && !estadoEmpresa.vagaAvulsaUsada && !expiradaAvulsa) {
+          situacaoFinanceira = 'ativo_avulso_em_dia';
+          rotuloFinanceiro = 'Vaga Avulsa paga e disponível';
+        } else {
+          situacaoFinanceira = 'avulsa_concluida';
+          rotuloFinanceiro = 'Vaga Avulsa já utilizada / Sem recorrência ativa';
+        }
+      } else if (estadoEmpresa.ultimoCheckoutIniciado) {
+        situacaoFinanceira = 'checkout_pendente';
+        rotuloFinanceiro = 'Checkout iniciado — Pagamento não confirmado';
+        emDebito = true;
+      }
+
+      const mapaAtual = JSON.parse(localStorage.getItem('rhSemLimites_statusFinanceiroEmpresas') || '{}');
+      mapaAtual[chaveRegistro] = {
+        chave: chaveRegistro,
+        cnpj: cnpjChave,
+        nomeEmpresa: nomeEmpresa,
+        email: emailEmpresa,
+        cidade: empresaAtiva ? (empresaAtiva.cidade || '') : '',
+        uf: empresaAtiva ? (empresaAtiva.uf || empresaAtiva.estado || '') : '',
+        pagamentoConfirmado: Boolean(estadoEmpresa.pagamentoConfirmado),
+        planoRecorrente: Boolean(estadoEmpresa.planoRecorrente),
+        planoCodigo: estadoEmpresa.planoCodigo,
+        planoNome: estadoEmpresa.planoRecorrente ? planoAtual.nome : 'Avulso / Sem Plano',
+        limiteTrimestre: planoAtual.limiteTrimestre,
+        vagasUsadasNoCiclo: Number(estadoEmpresa.vagasUsadasNoCiclo || 0),
+        mesesCicloAnual: Number(estadoEmpresa.mesesCicloAnual || 0),
+        cicloAnualConcluido12Meses: Boolean(estadoEmpresa.cicloAnualConcluido12Meses),
+        situacaoFinanceira: situacaoFinanceira,
+        rotuloFinanceiro: rotuloFinanceiro,
+        emDebito: emDebito,
+        dataUltimaConfirmacaoPagamento: estadoEmpresa.dataUltimaConfirmacaoPagamento || null,
+        proximoVencimentoPagamento: estadoEmpresa.proximoVencimentoPagamento || null,
+        ultimoCheckoutIniciado: estadoEmpresa.ultimoCheckoutIniciado || null,
+        atualizadoEm: new Date().toISOString()
+      };
+
+      localStorage.setItem('rhSemLimites_statusFinanceiroEmpresas', JSON.stringify(mapaAtual));
+      window.__rhStatusFinanceiroEmpresas = mapaAtual;
+    } catch (e) {}
+  }
+
+  function obterStatusFinanceiroEmpresasInvisivel() {
+    sincronizarStatusFinanceiroInvisivel();
+    try {
+      return JSON.parse(localStorage.getItem('rhSemLimites_statusFinanceiroEmpresas') || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+  window.obterStatusFinanceiroEmpresasInvisivel = obterStatusFinanceiroEmpresasInvisivel;
+
+  /* ---------------- CONTADOR ANUAL DE 12 MESES E TRANSIÇÃO PARA RECORRENTE ---------------- */
+  function atualizarContadorAnualPlano() {
+    const inicioAnual = estadoEmpresa.inicioPlanoPromocionalAnual
+      ? new Date(estadoEmpresa.inicioPlanoPromocionalAnual).getTime()
+      : Date.now();
+    const decorridoMs = Math.max(0, Date.now() - inicioAnual);
+    const mesesDecorridos = Math.min(12, Math.floor(decorridoMs / (30.4375 * 24 * 60 * 60 * 1000)));
+    const completou12Meses = decorridoMs >= DOZE_MESES_MS || mesesDecorridos >= 12;
+
+    estadoEmpresa.mesesCicloAnual = mesesDecorridos;
+    estadoEmpresa.cicloAnualConcluido12Meses = completou12Meses;
+    if (completou12Meses && estadoEmpresa.pagamentoConfirmado) {
+      estadoEmpresa.planoRecorrente = true;
+    }
+    return completou12Meses;
+  }
+
+  function obterLinkRecorrenteConfigurado(codigoSelecao) {
+    const chaveRecorrente = {
+      base: 'linkBaseRecorrente',
+      intermediario: 'linkIntermediarioRecorrente',
+      avancado: 'linkAvancadoRecorrente',
+      vip: 'linkVipRecorrente'
+    }[codigoSelecao];
+
+    const linkEspecifico = chaveRecorrente ? configMasterCache[chaveRecorrente] : '';
+    const linkGeralRecorrente = configMasterCache.linkPlanoRecorrente || configMasterCache.linkRecorrente || '';
+    const linkNormal = obterLinkMercadoPagoNormal(codigoSelecao);
+
+    return linkEspecifico || linkGeralRecorrente || linkNormal;
+  }
+
+  function obterLinkMercadoPagoNormal(codigoSelecao) {
+    const mapa = {
+      avulso: configMasterCache.linkAvulso,
+      excedente_base: configMasterCache.linkExcedenteBase || configMasterCache.linkAvulso,
+      excedente_intermediario: configMasterCache.linkExcedenteIntermediario || configMasterCache.linkAvulso,
+      excedente_avancado: configMasterCache.linkExcedenteAvancado || configMasterCache.linkAvulso,
+      base: configMasterCache.linkBase,
+      intermediario: configMasterCache.linkIntermediario,
+      avancado: configMasterCache.linkAvancado,
+      vip: configMasterCache.linkVip
+    };
+    return mapa[codigoSelecao] || 'https://www.mercadopago.com.br';
+  }
+
+  function obterLinkMercadoPago(codigoSelecao) {
+    const planosComCicloAnual = ['base', 'intermediario', 'avancado', 'vip'];
+    const virou12Meses = atualizarContadorAnualPlano();
+    if (virou12Meses && planosComCicloAnual.includes(codigoSelecao)) {
+      return obterLinkRecorrenteConfigurado(codigoSelecao);
+    }
+    return obterLinkMercadoPagoNormal(codigoSelecao);
+  }
+
+  function resolverEmpresaAtiva() {
+    try {
+      const direta = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
+      if (direta && (direta.nomeFantasia || direta.razaoSocial || direta.cnpj)) {
+        return direta;
+      }
+
+      const logado = JSON.parse(localStorage.getItem('rhSemLimites_usuarioLogado') || 'null');
+      const empresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+      if (logado && Array.isArray(empresas) && empresas.length > 0) {
+        const docLogado = String(logado.documentoDigitos || logado.documento || '').replace(/\D/g, '');
+        const emailLogado = String(logado.email || '').toLowerCase();
+        const encontrada = empresas.find(emp =>
+          (docLogado && String(emp.cnpjNormalizado || emp.cnpj || '').replace(/\D/g, '') === docLogado) ||
+          (emailLogado && String(emp.email || '').toLowerCase() === emailLogado)
+        );
+        if (encontrada) {
+          localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(encontrada));
+          return encontrada;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function obterTodasVagasGlobais() {
+    try {
+      const lista = JSON.parse(localStorage.getItem('rhSemLimites_vagas') || '[]');
+      return Array.isArray(lista) ? lista : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function salvarTodasVagasGlobais(lista) {
+    try {
+      localStorage.setItem('rhSemLimites_vagas', JSON.stringify(lista));
+    } catch (e) {}
+  }
+
+  function limparVagasExpiradasAutomaticamente() {
+    const todas = obterTodasVagasGlobais();
+    const agora = Date.now();
+    const validas = todas.filter(v => {
+      const criada = v.criadaEm ? new Date(v.criadaEm).getTime() : agora;
+      const duracaoMs = v.duracaoDias ? (Number(v.duracaoDias) * 24 * 60 * 60 * 1000) : (v.expiraEm ? (new Date(v.expiraEm).getTime() - criada) : NOVENTA_DIAS_MS);
+      const expira = v.expiraEm ? new Date(v.expiraEm).getTime() : (criada + duracaoMs);
+      return expira > agora;
+    });
+    if (validas.length !== todas.length) {
+      salvarTodasVagasGlobais(validas);
+    }
+  }
+
+  function obterVagasDaEmpresaAtual() {
+    const todas = obterTodasVagasGlobais();
+    if (!empresaAtiva) return todas;
+
+    const cnpjAtivo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+    const nomeAtivo = String(empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || '').trim().toLowerCase();
+
+    return todas.filter(v => {
+      const cnpjVaga = String(v.empresaCnpj || '').replace(/\D/g, '');
+      const nomeVaga = String(v.empresa || v.nomeEmpresa || '').trim().toLowerCase();
+      if (cnpjAtivo && cnpjVaga) return cnpjAtivo === cnpjVaga;
+      if (nomeAtivo && nomeVaga) return nomeAtivo === nomeVaga;
+      return true;
+    });
+  }
+
+  function verificarRenovacaoCiclo90Dias() {
+    if (!estadoEmpresa.planoRecorrente || !estadoEmpresa.inicioCiclo90Dias) return;
+    if (Date.now() - estadoEmpresa.inicioCiclo90Dias >= NOVENTA_DIAS_MS) {
+      estadoEmpresa.inicioCiclo90Dias = Date.now();
+      estadoEmpresa.vagasUsadasNoCiclo = 0;
+      salvarEstadoPlano();
+    }
+  }
+
+  function aplicarConfiguracoesMaster() {
+    try {
+      configMasterCache = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    } catch (e) {
+      configMasterCache = {};
+    }
+
+    if (configMasterCache.valorAvulso) document.getElementById('txtValorAvulso').textContent = configMasterCache.valorAvulso;
+    if (configMasterCache.valorBase) document.getElementById('txtValorBase').textContent = configMasterCache.valorBase;
+    if (configMasterCache.valorIntermediario) document.getElementById('txtValorIntermediario').textContent = configMasterCache.valorIntermediario;
+    if (configMasterCache.valorAvancado) document.getElementById('txtValorAvancado').textContent = configMasterCache.valorAvancado;
+    if (configMasterCache.valorVip) document.getElementById('txtValorVip').textContent = configMasterCache.valorVip;
+
+    if (configMasterCache.linkInstagram) document.getElementById('linkInstagramEmpresa').href = configMasterCache.linkInstagram;
+    if (configMasterCache.linkLinkedin) document.getElementById('linkLinkedinEmpresa').href = configMasterCache.linkLinkedin;
+    if (configMasterCache.linkYoutube) document.getElementById('linkYoutubeEmpresa').href = configMasterCache.linkYoutube;
+
+    if (configMasterCache.tituloLiveEmpresa) {
+      document.getElementById('tituloLiveEmpresa').textContent = configMasterCache.tituloLiveEmpresa;
+    }
+    if (configMasterCache.descricaoLiveEmpresa) {
+      const descLive = document.getElementById('descricaoLiveEmpresa');
+      descLive.textContent = configMasterCache.descricaoLiveEmpresa;
+      descLive.classList.remove('hidden');
+    }
+    if (configMasterCache.linkLiveEmpresa) {
+      document.getElementById('linkLiveEmpresa').href = configMasterCache.linkLiveEmpresa;
+    }
+
+    if (configMasterCache.linkJardiVideo) {
+      const urlVideo = configMasterCache.linkJardiVideo;
+      const matchYt = urlVideo.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+      document.getElementById('iframeVideoJardi').src = matchYt
+        ? `https://www.youtube.com/embed/${matchYt[1]}`
+        : urlVideo;
+    }
+
+    const badgeAvulso = document.getElementById('badgeJardiAvulso');
+    if (badgeAvulso && configMasterCache.jardiLiberadaAvulso) {
+      badgeAvulso.className = 'jardi-badge-ativo';
+      badgeAvulso.textContent = '● Jardi Liberada pelo ADM';
+      badgeAvulso.title = 'Jardi liberada pelo ADM Master para vaga avulsa';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    empresaAtiva = resolverEmpresaAtiva();
+    if (empresaAtiva) {
+      const nomeExibicao = empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira';
+      document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${nomeExibicao}!`;
+      if (empresaAtiva.cidade && (empresaAtiva.uf || empresaAtiva.estado)) {
+        document.getElementById('subtituloEmpresaHeader').innerHTML =
+          `Painel Administrativo Corporativo na <strong>RH Sem Limites</strong> • ${empresaAtiva.cidade}/${empresaAtiva.uf || empresaAtiva.estado}`;
+      }
+      if (empresaAtiva.uf || empresaAtiva.estado) {
+        document.getElementById('vagaEstado').value = (empresaAtiva.uf || empresaAtiva.estado).toUpperCase();
+      }
+      if (empresaAtiva.cidade) {
+        document.getElementById('vagaCidade').value = empresaAtiva.cidade;
+      }
+      if (empresaAtiva.bairro) {
+        document.getElementById('vagaBairro').value = empresaAtiva.bairro;
+      }
+    }
+
+    try {
+      const chavePlano = empresaAtiva && empresaAtiva.cnpjNormalizado
+        ? `rhSemLimites_estadoPlano_${empresaAtiva.cnpjNormalizado}`
+        : 'rhSemLimites_estadoPlanoEmpresa';
+      const estadoSalvo = JSON.parse(localStorage.getItem(chavePlano) || localStorage.getItem('rhSemLimites_estadoPlanoEmpresa') || 'null');
+      if (estadoSalvo) {
+        estadoEmpresa = { ...estadoEmpresa, ...estadoSalvo };
+      }
+      selecionadosPorVaga = JSON.parse(localStorage.getItem('rhSemLimites_selecionadosEmpresa') || '{}');
+      candidatosSalvosEmpresa = JSON.parse(localStorage.getItem('rhSemLimites_candidatosSalvosEmpresa') || '[]');
+    } catch (e) {}
+
+    limparVagasExpiradasAutomaticamente();
+    sincronizarMetricasGeograficasInvisiveis();
+    aplicarConfiguracoesMaster();
+    atualizarContadorAnualPlano();
+    verificarRenovacaoCiclo90Dias();
+    salvarEstadoPlano();
+    atualizarBadgeEControlesPublicacao();
+    renderizarListaVagasEmpresa();
   });
+
+  function salvarEstadoPlano() {
+    try {
+      localStorage.setItem('rhSemLimites_estadoPlanoEmpresa', JSON.stringify(estadoEmpresa));
+      if (empresaAtiva && empresaAtiva.cnpjNormalizado) {
+        localStorage.setItem(`rhSemLimites_estadoPlano_${empresaAtiva.cnpjNormalizado}`, JSON.stringify(estadoEmpresa));
+      }
+    } catch (e) {}
+    sincronizarStatusFinanceiroInvisivel();
+    atualizarBadgeEControlesPublicacao();
+  }
+
+  function temVagaAvulsaDisponivel() {
+    if (!estadoEmpresa.pagamentoConfirmado || !estadoEmpresa.vagaAvulsaUnicaAtiva || estadoEmpresa.vagaAvulsaUsada) return false;
+    if (estadoEmpresa.vagaAvulsaExpiraEm && Date.now() >= new Date(estadoEmpresa.vagaAvulsaExpiraEm).getTime()) return false;
+    return true;
+  }
+
+  function jardiLiberadaNoContextoAtual() {
+    if (configMasterCache.statusJardi === 'manutencao') return false;
+    if (estadoEmpresa.planoRecorrente && estadoEmpresa.pagamentoConfirmado) return true;
+    if (configMasterCache.jardiLiberadaAvulso) return true;
+    return false;
+  }
+
+  function atualizarVisibilidadeJardiPainel() {
+    const liberada = jardiLiberadaNoContextoAtual();
+    const blocoPub = document.getElementById('blocoJardiPublicacao');
+    const avisoSemJardi = document.getElementById('avisoSemJardiAvulsa');
+    const btnTriagem = document.getElementById('btnTriagemJardi');
+    const blocoLimite = document.getElementById('blocoLimiteTriagemJardi');
+
+    if (liberada) {
+      blocoPub.classList.remove('hidden');
+      avisoSemJardi.classList.add('hidden');
+      btnTriagem.classList.remove('hidden');
+      blocoLimite.classList.remove('hidden');
+    } else {
+      blocoPub.classList.add('hidden');
+      document.getElementById('boxAssistenciaJardi').classList.add('hidden');
+      avisoSemJardi.classList.remove('hidden');
+      btnTriagem.classList.add('hidden');
+      blocoLimite.classList.add('hidden');
+      triagemJardiAtiva = false;
+    }
+  }
+
+  function obterStatusPublicacao() {
+    verificarRenovacaoCiclo90Dias();
+
+    if (estadoEmpresa.planoRecorrente && estadoEmpresa.pagamentoConfirmado) {
+      const plano = CATALOGO_PLANOS[estadoEmpresa.planoCodigo] || CATALOGO_PLANOS.base;
+      if (plano.limiteTrimestre === null || estadoEmpresa.vagasUsadasNoCiclo < plano.limiteTrimestre) {
+        return { podePublicar: true, motivo: 'dentro_plano', mensagem: '' };
+      }
+      if (temVagaAvulsaDisponivel()) {
+        return { podePublicar: true, motivo: 'avulsa_excedente_plano', mensagem: '' };
+      }
+      return {
+        podePublicar: false,
+        motivo: 'limite_trimestre_esgotado',
+        plano,
+        mensagem: `Limite de publicações do ${plano.nome} atingido neste trimestre. Contrate a vaga avulsa excedente (${plano.valorExcedente}) ou migre para um plano maior.`
+      };
+    }
+
+    if (temVagaAvulsaDisponivel()) {
+      return { podePublicar: true, motivo: 'avulsa_unica', mensagem: '' };
+    }
+
+    return {
+      podePublicar: false,
+      motivo: 'sem_pagamento',
+      mensagem: 'Pagamento não identificado. Conclua a contratação do plano ou da vaga avulsa (1 publicação única por 60 dias) via Mercado Pago para liberar a publicação.'
+    };
+  }
+
+  function atualizarBadgeEControlesPublicacao() {
+    const badge = document.getElementById('badgePlanoHeader');
+    const boxStatus = document.getElementById('boxStatusPublicacaoForm');
+    const textoStatus = document.getElementById('textoStatusPublicacaoForm');
+    const acoesBox = document.getElementById('acoesLiberarPublicacao');
+    const btnPublicar = document.getElementById('btnSubmitPublicarVaga');
+
+    const status = obterStatusPublicacao();
+    const planoAtual = CATALOGO_PLANOS[estadoEmpresa.planoCodigo] || CATALOGO_PLANOS.base;
+    const virou12Meses = atualizarContadorAnualPlano();
+
+    if (estadoEmpresa.planoRecorrente && estadoEmpresa.pagamentoConfirmado) {
+      badge.className = status.podePublicar ? 'badge-status' : 'badge-status alerta';
+      badge.innerText = virou12Meses
+        ? `✓ Plano Ativo: ${planoAtual.nome} — Ciclo Recorrente (12 meses concluídos)`
+        : `✓ Plano Ativo: ${planoAtual.nome} — 50% de Desconto no 1º Ano`;
+    } else {
+      badge.className = 'badge-status alerta';
+      badge.innerText = '🎉 50% de Desconto no 1º Ano nos Planos Recorrentes';
+    }
+
+    atualizarVisibilidadeJardiPainel();
+
+    if (status.podePublicar) {
+      btnPublicar.disabled = false;
+      boxStatus.classList.add('hidden');
+      acoesBox.innerHTML = '';
+    } else {
+      btnPublicar.disabled = true;
+      boxStatus.classList.remove('hidden');
+      textoStatus.innerText = status.mensagem;
+
+      if (status.motivo === 'limite_trimestre_esgotado' && status.plano) {
+        const p = status.plano;
+        let botoes = `<button type="button" class="btn-action btn-small" style="background-color: #f39c12; color: #000;" onclick="abrirModalPagamentoMercadoPago('excedente_${p.codigo}', 'Vaga Avulsa Excedente (${p.nome} — 1 publicação / 60 dias)', '${p.valorExcedente}')">Vaga Avulsa Excedente (${p.valorExcedente})</button>`;
+        if (p.proximoPlano) {
+          botoes += `<button type="button" class="btn-action btn-accent btn-small" onclick="abrirModalPagamentoMercadoPago('${p.proximoPlano}', '${p.proximoPlanoNome}', 'Plano')">Migrar para ${p.proximoPlanoNome}</button>`;
+        }
+        acoesBox.innerHTML = botoes;
+      } else {
+        acoesBox.innerHTML = `
+          <button type="button" class="btn-action btn-accent btn-small" onclick="abrirModalPagamentoMercadoPago('base', 'Plano Base', 'R$ ' + document.getElementById('txtValorBase').textContent + '/mês')">Contratar Plano Base</button>
+          <button type="button" class="btn-action btn-small" style="background-color: #f39c12; color: #000;" onclick="abrirModalPagamentoMercadoPago('avulso', 'Anúncio de Vaga Avulsa (1 publicação / 60 dias)', 'R$ ' + document.getElementById('txtValorAvulso').textContent)">Contratar Vaga Avulsa</button>
+        `;
+      }
+    }
+  }
 
   function alternarAltoContraste() {
     document.body.classList.toggle('high-contrast');
+    falarPainelEmpresa(document.body.classList.contains('high-contrast') ? 'Alto contraste ativado.' : 'Alto contraste desativado.');
   }
 
   let currentFontSize = 1;
@@ -575,11 +1537,250 @@
     if (acao === 'aumentar' && currentFontSize < 1.3) currentFontSize += 0.1;
     else if (acao === 'diminuir' && currentFontSize > 0.9) currentFontSize -= 0.1;
     document.documentElement.style.fontSize = currentFontSize + 'rem';
+    falarPainelEmpresa('Tamanho da fonte ajustado.');
   }
 
-  function alternarBloco(id) {
+  function alternarBloco(id, btn, rotulo) {
     const el = document.getElementById(id);
+    if (!el) return;
     el.classList.toggle('hidden');
+    const aberto = !el.classList.contains('hidden');
+    if (btn) btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    falarPainelEmpresa((rotulo || 'Seção') + (aberto ? ' aberta.' : ' fechada.'));
+  }
+
+  function abrirPublicarVaga() {
+    const btn = document.getElementById('btnAbrirFormVaga');
+    alternarBloco('formPublicarVaga', btn, 'Formulário de publicação de vaga');
+    atualizarBadgeEControlesPublicacao();
+    if (!document.getElementById('formPublicarVaga').classList.contains('hidden')) {
+      if (jardiLiberadaNoContextoAtual()) {
+        document.getElementById('btnSimJardiVaga').focus();
+      } else {
+        document.getElementById('vagaTitulo').focus();
+      }
+    }
+  }
+
+  function atualizarDicaPublicoAfirmativo() {
+    const sel = document.getElementById('vagaPublicoAfirmativo').value;
+    const dica = document.getElementById('dicaPublicoAfirmativo');
+    const nivel = document.getElementById('vagaNivel');
+    const contratacao = document.getElementById('vagaContratacao');
+
+    if (sel === 'pcd') {
+      dica.textContent = '♿ Vaga afirmativa direcionada aos candidatos PcD cadastrados no portal.';
+      dica.classList.remove('hidden');
+      falarPainelEmpresa(dica.textContent);
+    } else if (sel === 'aprendiz') {
+      dica.textContent = '🎓 Vaga de Menor Aprendiz (14 a 24 anos) direcionada aos candidatos cadastrados no portal.';
+      dica.classList.remove('hidden');
+      if (!nivel.value) nivel.value = 'aprendiz';
+      contratacao.value = 'Jovem Aprendiz';
+      falarPainelEmpresa(dica.textContent);
+    } else if (sel === 'aprendiz_pcd') {
+      dica.textContent = '♿🎓 Vaga de Menor Aprendiz PcD (14 a 24 anos, e PcD sem limite máximo de idade) direcionada aos candidatos cadastrados no portal.';
+      dica.classList.remove('hidden');
+      if (!nivel.value) nivel.value = 'aprendiz';
+      contratacao.value = 'Jovem Aprendiz';
+      falarPainelEmpresa(dica.textContent);
+    } else {
+      dica.textContent = '';
+      dica.classList.add('hidden');
+    }
+  }
+
+  function definirSalarioACombinar() {
+    document.getElementById('vagaSalario').value = 'A combinar';
+    falarPainelEmpresa('Salário definido como A combinar.');
+  }
+
+  function ativarAssistenciaJardiVaga() {
+    if (!jardiLiberadaNoContextoAtual()) {
+      alert('O auxílio da Jardi está disponível em planos recorrentes ou quando liberado pelo ADM Master.');
+      return;
+    }
+    const box = document.getElementById('boxAssistenciaJardi');
+    box.classList.remove('hidden');
+    document.getElementById('textoLivreJardi').focus();
+    falarPainelEmpresa('Assistente Jardi pronto. Descreva a vaga que deseja publicar.');
+  }
+
+  function ocultarAssistenciaJardiVaga() {
+    document.getElementById('boxAssistenciaJardi').classList.add('hidden');
+    document.getElementById('vagaTitulo').focus();
+  }
+
+  function corrigirPortuguesETextoLimpo(texto) {
+    const substituicoes = [
+      [/\bproud[çc][ãa]o\b/gi, 'produção'],
+      [/\btrablhar\b/gi, 'trabalhar'],
+      [/\bguatamb[ée]u\b/gi, 'Guatambu'],
+      [/\bguatambu\b/gi, 'Guatambu'],
+      [/\bchapeco\b/gi, 'Chapecó'],
+      [/\bxanxere\b/gi, 'Xanxerê'],
+      [/\bconcordia\b/gi, 'Concórdia'],
+      [/\bvlae\b/gi, 'vale'],
+      [/\btranpsoete\b/gi, 'transporte'],
+      [/\bauxlio\b/gi, 'auxílio'],
+      [/\ba cresce\b/gi, 'creche'],
+      [/\bemrpesa\b/gi, 'empresa'],
+      [/\bsalario\b/gi, 'salário'],
+      [/\bbeneficios\b/gi, 'benefícios'],
+      [/\bhor[aá]rio\b/gi, 'horário'],
+      [/\bsaude\b/gi, 'saúde'],
+      [/\bparticipacao\b/gi, 'participação'],
+      [/\bclt\b/gi, 'CLT'],
+      [/\bpj\b/gi, 'PJ']
+    ];
+    let limpo = texto.trim();
+    substituicoes.forEach(([regex, alvo]) => {
+      limpo = limpo.replace(regex, alvo);
+    });
+    return limpo;
+  }
+
+  function gerarCamposComJardi() {
+    if (!jardiLiberadaNoContextoAtual()) {
+      alert('O auxílio da Jardi está disponível em planos recorrentes ou quando liberado pelo ADM Master.');
+      return;
+    }
+    const bruto = document.getElementById('textoLivreJardi').value.trim();
+    if (!bruto) {
+      alert('Descreva a vaga que você deseja publicar.');
+      return;
+    }
+
+    const texto = corrigirPortuguesETextoLimpo(bruto);
+    const lower = texto.toLowerCase();
+
+    const temPcd = /\bpcd\b|pessoa com defici|defici[êe]ncia|inclusiva/i.test(lower);
+    const temAprendiz = /aprendiz|menor aprendiz|jovem aprendiz/i.test(lower);
+
+    if (temPcd && temAprendiz) {
+      document.getElementById('vagaPublicoAfirmativo').value = 'aprendiz_pcd';
+    } else if (temAprendiz) {
+      document.getElementById('vagaPublicoAfirmativo').value = 'aprendiz';
+    } else if (temPcd) {
+      document.getElementById('vagaPublicoAfirmativo').value = 'pcd';
+    } else {
+      document.getElementById('vagaPublicoAfirmativo').value = 'geral';
+    }
+    atualizarDicaPublicoAfirmativo();
+
+    let cargoDetectado = '';
+    const matchCargo = texto.match(/(?:preciso de|vaga para|buscamos|contratamos|oportunidade para)\s+(?:um|uma)?\s*([^,.;]+?)(?=\s+(?:para trabalhar|na unidade|em\s+|no\s+|com\s+sal[áa]rio|modalidade|turno|hor[áa]rio|$))/i);
+    if (matchCargo && matchCargo[1]) {
+      cargoDetectado = matchCargo[1].trim();
+    } else {
+      cargoDetectado = texto.split(/[,.;]/)[0].replace(/^(preciso de|vaga para|buscamos)\s+(um|uma)?\s*/i, '').trim();
+    }
+    cargoDetectado = cargoDetectado.charAt(0).toUpperCase() + cargoDetectado.slice(1);
+    document.getElementById('vagaTitulo').value = cargoDetectado;
+
+    if (temAprendiz) {
+      document.getElementById('vagaNivel').value = 'aprendiz';
+    } else if (lower.includes('gerente') || lower.includes('supervisor') || lower.includes('líder') || lower.includes('coordenador') || lower.includes('gestão')) {
+      document.getElementById('vagaNivel').value = 'gestao';
+    } else if (lower.includes('técnico') || lower.includes('analista') || lower.includes('especialista')) {
+      document.getElementById('vagaNivel').value = 'tecnico';
+    } else {
+      document.getElementById('vagaNivel').value = 'operacional';
+    }
+
+    if (lower.includes('remoto') || lower.includes('home office')) {
+      document.getElementById('vagaModelo').value = 'homeoffice';
+    } else if (lower.includes('híbrido') || lower.includes('hibrido')) {
+      document.getElementById('vagaModelo').value = 'hibrido';
+    } else {
+      document.getElementById('vagaModelo').value = 'presencial';
+    }
+
+    const cidadesSC = ['Chapecó', 'Guatambu', 'Xaxim', 'Xanxerê', 'Pinhalzinho', 'Maravilha', 'São Miguel do Oeste', 'Concórdia', 'Joaçaba', 'Florianópolis', 'Joinville', 'Blumenau', 'Itajaí', 'Criciúma', 'Lages'];
+    let cidadeEncontrada = '';
+    let estadoEncontrado = '';
+
+    for (const cid of cidadesSC) {
+      if (lower.includes(cid.toLowerCase())) {
+        cidadeEncontrada = cid;
+        estadoEncontrado = 'SC';
+        break;
+      }
+    }
+
+    if (!estadoEncontrado) {
+      if (/\bpr\b|paraná|curitiba|cascavel|pato branco/.test(lower)) estadoEncontrado = 'PR';
+      else if (/\brs\b|rio grande do sul|porto alegre|passo fundo|erechim/.test(lower)) estadoEncontrado = 'RS';
+      else if (/\bsp\b|são paulo|campinas/.test(lower)) estadoEncontrado = 'SP';
+      else estadoEncontrado = (empresaAtiva && (empresaAtiva.uf || empresaAtiva.estado)) ? (empresaAtiva.uf || empresaAtiva.estado).toUpperCase() : 'SC';
+    }
+
+    document.getElementById('vagaEstado').value = estadoEncontrado;
+    if (cidadeEncontrada) {
+      document.getElementById('vagaCidade').value = cidadeEncontrada;
+    } else if (empresaAtiva && empresaAtiva.cidade) {
+      document.getElementById('vagaCidade').value = empresaAtiva.cidade;
+    }
+
+    const matchUnidade = texto.match(/(?:unidade\s+(?:da|do|de)?\s*[^,.;]+|bairro\s+[^,.;]+)/i);
+    if (matchUnidade) {
+      document.getElementById('vagaBairro').value = matchUnidade[0].trim();
+    } else if (!document.getElementById('vagaBairro').value) {
+      document.getElementById('vagaBairro').value = `Unidade ${document.getElementById('vagaCidade').value || estadoEncontrado}`;
+    }
+
+    if (temAprendiz) document.getElementById('vagaContratacao').value = 'Jovem Aprendiz';
+    else if (/freelance/i.test(lower)) document.getElementById('vagaContratacao').value = 'Freelance';
+    else if (/\bpj\b/.test(lower)) document.getElementById('vagaContratacao').value = 'PJ';
+    else if (/est[áa]gio/.test(lower)) document.getElementById('vagaContratacao').value = 'Estágio';
+    else if (/tempor[áa]rio/.test(lower)) document.getElementById('vagaContratacao').value = 'Temporário';
+    else document.getElementById('vagaContratacao').value = 'CLT';
+
+    let jornadaTexto = 'Horário comercial';
+    if (lower.includes('noturno')) jornadaTexto = 'Turno Noturno';
+    else if (lower.includes('matutino') || lower.includes('manhã')) jornadaTexto = 'Turno Matutino';
+    else if (lower.includes('vespertino') || lower.includes('tarde')) jornadaTexto = 'Turno Vespertino';
+    document.getElementById('vagaJornada').value = jornadaTexto;
+
+    const beneficiosLista = [];
+    if (lower.includes('alimentação') || lower.includes('alimentacao') || lower.includes('refeição')) beneficiosLista.push('Vale-alimentação');
+    if (lower.includes('academia')) beneficiosLista.push('Academia');
+    if (lower.includes('transporte')) beneficiosLista.push('Vale-transporte');
+    if (lower.includes('creche')) beneficiosLista.push('Auxílio-creche');
+    if (lower.includes('plano de saúde') || lower.includes('saúde')) beneficiosLista.push('Plano de saúde com participação');
+
+    const salarioBase = lower.includes('combinar') ? 'A combinar' : 'Compatível com a função';
+    document.getElementById('vagaSalario').value = beneficiosLista.length > 0
+      ? `${salarioBase} | Benefícios: ${beneficiosLista.join(', ')}`
+      : salarioBase;
+
+    const cidadeFinal = document.getElementById('vagaCidade').value || estadoEncontrado;
+    const bairroFinal = document.getElementById('vagaBairro').value || cidadeFinal;
+    document.getElementById('vagaDescricao').value =
+      `Cargo: ${cargoDetectado}. Local: ${bairroFinal} (${cidadeFinal} - ${estadoEncontrado}). ` +
+      `Jornada: ${jornadaTexto}. Contratação: ${document.getElementById('vagaContratacao').value}. ` +
+      `Remuneração e benefícios: ${document.getElementById('vagaSalario').value}. ` +
+      `Habilidades: comprometimento, organização, comunicação e trabalho em equipe.`;
+
+    document.getElementById('vagaCriadaComJardi').value = 'sim';
+    falarPainelEmpresa('Estrutura da vaga construída pela Jardi e campos preenchidos. Você pode editar ou publicar.');
+    document.getElementById('vagaTitulo').focus();
+  }
+
+  function clicarCadeadoJardi() {
+    if (configMasterCache.jardiLiberadaAvulso) {
+      alert('A Jardi foi liberada pelo ADM Master para vaga avulsa.');
+      return;
+    }
+    alert('A vaga avulsa (1 publicação única por 60 dias) não inclui a Jardi, exceto quando liberada pelo ADM Master.');
+  }
+
+  function abrirModalVideoJardi() {
+    document.getElementById('modalVideoJardi').classList.remove('hidden');
+  }
+
+  function fecharModalVideoJardi() {
+    document.getElementById('modalVideoJardi').classList.add('hidden');
   }
 
   function auxilioSim() {
@@ -597,120 +1798,709 @@
     document.getElementById('msgAuxilioNao').classList.add('hidden');
   }
 
-  // MODAL DE VÍDEO DA JARDI
-  function abrirModalVideoJardi() {
-    document.getElementById('modalVideoJardi').classList.remove('hidden');
-  }
-  function fecharModalVideoJardi() {
-    document.getElementById('modalVideoJardi').classList.add('hidden');
-  }
-
-  // VALIDAÇÃO E GERAÇÃO DA JARDI PARA A EMPRESA
-  function gerarVagaComJardi() {
-    // Validação se possui plano recorrente (Simulação baseada no cadastro ou seleção)
-    const planoAtivo = dadosEmpresaAtual?.plano || 'Plano Base'; 
-    if (planoAtivo === 'Avulso') {
-      alert('⚠️ A assistência da Jardi para criação de vagas é exclusiva para empresas com Planos Recorrentes ativos. Faça upgrade do seu plano para liberar esta tecnologia!');
-      return;
-    }
-
-    const prompt = document.getElementById('promptRascunhoJardi').value.trim();
-    if (!prompt) {
-      alert('Por favor, digite o que você precisa antes de acionar a Jardi.');
-      document.getElementById('promptRascunhoJardi').focus();
-      return;
-    }
-
-    alert('✨ A Jardi está processando seu pedido e estruturando um anúncio profissional, claro e inclusivo baseado no Método Profissional Anjo...');
-    
-    document.getElementById('vagaTitulo').value = prompt.charAt(0).toUpperCase() + prompt.slice(1);
-    document.getElementById('vagaNivel').value = 'Operacional / Auxiliar';
-    document.getElementById('vagaModelo').value = 'Presencial';
-    document.getElementById('vagaJornada').value = 'Segunda a Sexta-feira, horário comercial';
-    document.getElementById('vagaDescricao').value = `Oportunidade para atuar com dedicação e profissionalismo. Requisitos: perfil colaborativo, compromisso com a segurança e foco em resultados com respeito à diversidade e inclusão.`;
-
-    document.getElementById('formPublicarVaga').classList.remove('hidden');
-    document.getElementById('vagaTitulo').focus();
-    alert('Pronto! A Jardi estruturou os campos da vaga. Revise as informações e clique em "Publicar Vaga no Portal".');
-  }
-
-  function limparFormVaga() {
-    document.getElementById('formPublicarVaga').classList.add('hidden');
-    document.getElementById('promptRascunhoJardi').value = '';
+  function obterDuracaoDiasVaga() {
+    const status = obterStatusPublicacao();
+    if (status.motivo === 'avulsa_excedente_plano') return 60;
+    if (estadoEmpresa.planoRecorrente && estadoEmpresa.pagamentoConfirmado) return 90;
+    return 60;
   }
 
   function salvarVagaEmpresa(e) {
     e.preventDefault();
-    const titulo = document.getElementById('vagaTitulo').value;
-    const msgSemVagas = document.getElementById('msgSemVagas');
-    if (msgSemVagas) msgSemVagas.remove();
+    const idEdicao = document.getElementById('vagaEditandoId').value.trim();
+    const ehEdicao = Boolean(idEdicao);
+    let statusPub = { podePublicar: true, motivo: '' };
 
+    if (!ehEdicao) {
+      statusPub = obterStatusPublicacao();
+      if (!statusPub.podePublicar) {
+        atualizarBadgeEControlesPublicacao();
+        alert(statusPub.mensagem);
+        return;
+      }
+    }
+
+    const titulo = document.getElementById('vagaTitulo').value.trim();
+    const publicoAfirmativo = document.getElementById('vagaPublicoAfirmativo').value;
+    const nivel = document.getElementById('vagaNivel').value;
+    const modelo = document.getElementById('vagaModelo').value;
+    const estado = document.getElementById('vagaEstado').value.trim().toUpperCase();
+    const cidade = document.getElementById('vagaCidade').value.trim();
+    const bairro = document.getElementById('vagaBairro').value.trim();
+    const contratacao = document.getElementById('vagaContratacao').value;
+    const salarioInformado = document.getElementById('vagaSalario').value.trim();
+    const salarioFinal = salarioInformado || 'A combinar';
+    const jornada = document.getElementById('vagaJornada').value.trim();
+    const descricao = document.getElementById('vagaDescricao').value.trim();
+    const comJardi = jardiLiberadaNoContextoAtual() && (document.getElementById('vagaCriadaComJardi').value === 'sim');
+
+    const somentePcd = publicoAfirmativo === 'pcd' || publicoAfirmativo === 'aprendiz_pcd';
+    const jovemAprendiz = publicoAfirmativo === 'aprendiz' || publicoAfirmativo === 'aprendiz_pcd';
+
+    let focoRotulo = 'Ampla Concorrência';
+    if (publicoAfirmativo === 'pcd') focoRotulo = 'Exclusiva / Prioritária PcD';
+    else if (publicoAfirmativo === 'aprendiz') focoRotulo = 'Menor Aprendiz (14 a 24 anos)';
+    else if (publicoAfirmativo === 'aprendiz_pcd') focoRotulo = 'Menor Aprendiz PcD (14 a 24 anos / PcD sem limite máximo de idade)';
+
+    const nomeEmpresaAtual = empresaAtiva
+      ? (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira')
+      : 'Empresa Parceira';
+    const cnpjEmpresaAtual = empresaAtiva
+      ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
+      : '';
+
+    const todasVagas = obterTodasVagasGlobais();
+    const vagaId = ehEdicao ? idEdicao : ('vaga_' + Date.now());
+    const vagaExistente = ehEdicao ? todasVagas.find(v => v.id === vagaId) : null;
+    const duracaoDias = ehEdicao
+      ? (vagaExistente ? Number(vagaExistente.duracaoDias || 60) : obterDuracaoDiasVaga())
+      : obterDuracaoDiasVaga();
+
+    const criadaEmIso = (vagaExistente && vagaExistente.criadaEm) ? vagaExistente.criadaEm : new Date().toISOString();
+    const expiraEmIso = (vagaExistente && vagaExistente.expiraEm && ehEdicao)
+      ? vagaExistente.expiraEm
+      : new Date(new Date(criadaEmIso).getTime() + duracaoDias * 24 * 60 * 60 * 1000).toISOString();
+
+    const objetoVaga = {
+      ...(vagaExistente || {}),
+      id: vagaId,
+      titulo: titulo,
+      cargo: titulo,
+      empresa: nomeEmpresaAtual,
+      nomeEmpresa: nomeEmpresaAtual,
+      empresaCnpj: cnpjEmpresaAtual,
+      publicoAfirmativo: publicoAfirmativo,
+      foco: focoRotulo,
+      tipoVaga: focoRotulo,
+      somentePcd: somentePcd,
+      jovemAprendiz: jovemAprendiz,
+      nivel: nivel,
+      modelo: modelo,
+      uf: estado,
+      estado: estado,
+      cidade: cidade,
+      bairro: bairro,
+      contratacao: contratacao,
+      salario: salarioFinal,
+      jornada: jornada,
+      descricao: descricao,
+      otimizadaJardi: comJardi,
+      duracaoDias: duracaoDias,
+      status: (vagaExistente && vagaExistente.status) ? vagaExistente.status : 'ativa',
+      criadaEm: criadaEmIso,
+      expiraEm: expiraEmIso,
+      atualizadaEm: new Date().toISOString()
+    };
+
+    if (ehEdicao) {
+      const idx = todasVagas.findIndex(v => v.id === vagaId);
+      if (idx >= 0) todasVagas[idx] = objetoVaga;
+      else todasVagas.push(objetoVaga);
+    } else {
+      todasVagas.push(objetoVaga);
+      if (statusPub.motivo === 'dentro_plano') {
+        estadoEmpresa.vagasUsadasNoCiclo += 1;
+      } else if (temVagaAvulsaDisponivel()) {
+        estadoEmpresa.vagaAvulsaUsada = true;
+        estadoEmpresa.vagaAvulsaUnicaAtiva = false;
+      }
+      salvarEstadoPlano();
+    }
+
+    salvarTodasVagasGlobais(todasVagas);
+    sincronizarMetricasGeograficasInvisiveis(estado, cidade, vagaId, titulo, normalizarTipoVagaInvisivel(objetoVaga));
+    renderizarListaVagasEmpresa();
+
+    alert(ehEdicao ? 'Vaga atualizada com sucesso!' : `Vaga publicada com validade de ${duracaoDias} dias!`);
+    falarPainelEmpresa(ehEdicao ? 'Vaga atualizada.' : `Vaga publicada com validade de ${duracaoDias} dias.`);
+
+    descartarRascunhoVaga(true);
+    document.getElementById('secaoVagasPublicadas').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function descartarRascunhoVaga(fecharForm) {
+    document.getElementById('vagaEditandoId').value = '';
+    document.getElementById('vagaCriadaComJardi').value = 'nao';
+    document.getElementById('tituloFormVaga').textContent = 'Cadastrar Oportunidade Estruturada';
+    document.getElementById('btnSubmitPublicarVaga').textContent = 'Cadastrar e Publicar Vaga';
+    document.getElementById('formCadastroVagaElemento').reset();
+    document.getElementById('textoLivreJardi').value = '';
+    if (empresaAtiva) {
+      if (empresaAtiva.uf || empresaAtiva.estado) document.getElementById('vagaEstado').value = (empresaAtiva.uf || empresaAtiva.estado).toUpperCase();
+      if (empresaAtiva.cidade) document.getElementById('vagaCidade').value = empresaAtiva.cidade;
+      if (empresaAtiva.bairro) document.getElementById('vagaBairro').value = empresaAtiva.bairro;
+    }
+    atualizarDicaPublicoAfirmativo();
+    if (fecharForm) {
+      document.getElementById('formPublicarVaga').classList.add('hidden');
+      document.getElementById('btnAbrirFormVaga').setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function calcularDiasRestantes(v) {
+    const agora = Date.now();
+    const expira = v.expiraEm
+      ? new Date(v.expiraEm).getTime()
+      : (new Date(v.criadaEm || agora).getTime() + (Number(v.duracaoDias || 60) * 24 * 60 * 60 * 1000));
+    return Math.max(0, Math.ceil((expira - agora) / (24 * 60 * 60 * 1000)));
+  }
+
+  function renderizarListaVagasEmpresa() {
+    limparVagasExpiradasAutomaticamente();
+    sincronizarMetricasGeograficasInvisiveis();
     const lista = document.getElementById('listaVagasEmpresa');
-    const vagaId = 'vaga_' + Date.now();
-    
-    const novoCard = document.createElement('div');
-    novoCard.className = 'vaga-card';
-    novoCard.id = vagaId;
-    novoCard.innerHTML = `
-      <h4 style="margin: 0 0 5px 0; color: var(--primary);">${titulo}</h4>
-      <p style="margin: 0; font-size: 0.9rem;"><strong>Unidade:</strong> ${document.getElementById('selectUnidadeVaga').value} | <strong>Status:</strong> <span style="color: green; font-weight: bold;">🟢 Ativa (60 dias)</span></p>
-      <div class="vaga-actions">
-        <button type="button" class="btn-action btn-small" style="background-color: #333;" onclick="editarVaga('${vagaId}')">✏️ Editar Vaga</button>
-        <button type="button" class="btn-action btn-small btn-accent" onclick="concluirVaga('${vagaId}')">🟢 Marcar como Preenchida</button>
-        <button type="button" class="btn-action btn-small" style="background-color: #c62828;" onclick="pausarExcluirVaga('${vagaId}')">🗑️ Excluir Vaga</button>
-      </div>
-    `;
+    const contador = document.getElementById('contadorVagasEmpresa');
+    const vagas = obterVagasDaEmpresaAtual();
 
-    lista.appendChild(novoCard);
-    alert('Vaga publicada com sucesso no portal RH Sem Limites!');
-    document.getElementById('formPublicarVaga').classList.add('hidden');
-    document.getElementById('painelVagasCadastradas').classList.remove('hidden');
-    e.target.reset();
+    if (contador) contador.textContent = vagas.length;
+    atualizarSeletorTriagem(vagas);
+
+    if (!vagas.length) {
+      lista.innerHTML = '<p id="msgSemVagas" style="font-style: italic; color: #777;">Nenhuma vaga publicada no momento.</p>';
+      return;
+    }
+
+    lista.innerHTML = vagas.map(v => {
+      const preenchida = v.status === 'preenchida';
+      const diasRestantes = calcularDiasRestantes(v);
+      const prazoTotal = Number(v.duracaoDias || (estadoEmpresa.planoRecorrente ? 90 : 60));
+
+      let badgeDirecionamento = '<span class="tag-afirmativa geral">Ampla Concorrência</span>';
+      if (v.publicoAfirmativo === 'pcd') {
+        badgeDirecionamento = '<span class="tag-afirmativa">♿ Vaga Afirmativa PcD</span>';
+      } else if (v.publicoAfirmativo === 'aprendiz') {
+        badgeDirecionamento = '<span class="tag-afirmativa aprendiz">🎓 Menor Aprendiz (14 a 24 anos)</span>';
+      } else if (v.publicoAfirmativo === 'aprendiz_pcd') {
+        badgeDirecionamento = '<span class="tag-afirmativa">♿🎓 Menor Aprendiz PcD</span>';
+      }
+
+      const localTexto = [v.bairro, v.cidade, v.uf].filter(Boolean).join(' • ');
+      const statusHtml = preenchida
+        ? '<span style="color: #0d47a1; font-weight: bold;">🔵 Preenchida</span>'
+        : `<span style="color: green; font-weight: bold;">🟢 Ativa (${diasRestantes} de ${prazoTotal} dias restantes)</span>`;
+
+      return `
+        <div class="vaga-card ${v.otimizadaJardi ? 'vaga-jardi-destaque' : ''}" id="${v.id}" style="${preenchida ? 'opacity: 0.72;' : ''}">
+          <h4 style="margin: 0 0 6px 0; color: var(--primary);">
+            ${v.titulo}
+            ${badgeDirecionamento}
+            ${v.otimizadaJardi ? '<span class="jardi-badge-ativo">● Jardi</span>' : ''}
+          </h4>
+          <p style="margin: 0 0 4px 0; font-size: 0.9rem;">
+            <strong>Local:</strong> ${localTexto || 'Não informado'} | <strong>Contratação:</strong> ${v.contratacao || 'CLT'} | <strong>Salário:</strong> ${v.salario || 'A combinar'}
+          </p>
+          <p style="margin: 0; font-size: 0.9rem;"><strong>Status:</strong> ${statusHtml}</p>
+          <div class="vaga-actions">
+            <button type="button" class="btn-action btn-small" style="background-color: #333;" onclick="editarVaga('${v.id}')">✏️ Editar</button>
+            <button type="button" class="btn-action btn-small" style="background-color: #0a66c2;" onclick="prorrogarVaga('${v.id}')">⏳ Prolongar (+${prazoTotal} dias)</button>
+            <button type="button" class="btn-action btn-small btn-accent" onclick="concluirVaga('${v.id}')">🟢 Marcar Preenchida</button>
+            <button type="button" class="btn-action btn-small" style="background-color: #0077b5;" onclick="copiarTextoLinkedIn('${v.id}')">📢 LinkedIn</button>
+            <button type="button" class="btn-action btn-small" style="background-color: #c62828;" onclick="pausarExcluirVaga('${v.id}')">🗑️ Excluir</button>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function editarVaga(id) {
-    alert('Abrindo dados da vaga para edição.');
-    alternarBloco('formPublicarVaga');
+    const todas = obterTodasVagasGlobais();
+    const v = todas.find(item => item.id === id);
+    if (!v) return;
+
+    document.getElementById('vagaEditandoId').value = v.id;
+    document.getElementById('vagaTitulo').value = v.titulo || '';
+    document.getElementById('vagaPublicoAfirmativo').value = v.publicoAfirmativo || (v.somentePcd ? 'pcd' : (v.jovemAprendiz ? 'aprendiz' : 'geral'));
+    atualizarDicaPublicoAfirmativo();
+    document.getElementById('vagaNivel').value = v.nivel || 'operacional';
+    document.getElementById('vagaModelo').value = v.modelo || 'presencial';
+    document.getElementById('vagaEstado').value = (v.uf || v.estado || '').toUpperCase();
+    document.getElementById('vagaCidade').value = v.cidade || '';
+    document.getElementById('vagaBairro').value = v.bairro || '';
+    document.getElementById('vagaContratacao').value = v.contratacao || 'CLT';
+    document.getElementById('vagaSalario').value = v.salario || '';
+    document.getElementById('vagaJornada').value = v.jornada || '';
+    document.getElementById('vagaDescricao').value = v.descricao || '';
+    document.getElementById('vagaCriadaComJardi').value = v.otimizadaJardi ? 'sim' : 'nao';
+
+    document.getElementById('tituloFormVaga').textContent = 'Editar Oportunidade Publicada';
+    document.getElementById('btnSubmitPublicarVaga').textContent = 'Salvar Alterações da Vaga';
+    document.getElementById('btnSubmitPublicarVaga').disabled = false;
+    document.getElementById('formPublicarVaga').classList.remove('hidden');
+    document.getElementById('btnAbrirFormVaga').setAttribute('aria-expanded', 'true');
+    document.getElementById('vagaTitulo').focus();
+  }
+
+  function prorrogarVaga(id) {
+    const todas = obterTodasVagasGlobais();
+    const idx = todas.findIndex(v => v.id === id);
+    if (idx >= 0) {
+      const prazo = Number(todas[idx].duracaoDias || (estadoEmpresa.planoRecorrente ? 90 : 60));
+      todas[idx].status = 'ativa';
+      todas[idx].expiraEm = new Date(Date.now() + prazo * 24 * 60 * 60 * 1000).toISOString();
+      todas[idx].atualizadaEm = new Date().toISOString();
+      salvarTodasVagasGlobais(todas);
+      renderizarListaVagasEmpresa();
+      alert(`Vaga prolongada por mais ${prazo} dias com sucesso!`);
+    }
   }
 
   function concluirVaga(id) {
-    alert('Vaga marcada como PREENCHIDA com sucesso!');
-    document.getElementById(id).style.opacity = '0.6';
+    const todas = obterTodasVagasGlobais();
+    const idx = todas.findIndex(v => v.id === id);
+    if (idx >= 0) {
+      todas[idx].status = 'preenchida';
+      todas[idx].atualizadaEm = new Date().toISOString();
+      salvarTodasVagasGlobais(todas);
+    }
+    renderizarListaVagasEmpresa();
+    alert('Vaga marcada como PREENCHIDA!');
   }
 
   function pausarExcluirVaga(id) {
-    if (confirm('Deseja realmente excluir esta vaga do portal?')) {
-      document.getElementById(id).remove();
+    if (confirm('Deseja realmente excluir esta vaga?')) {
+      const restantes = obterTodasVagasGlobais().filter(v => v.id !== id);
+      salvarTodasVagasGlobais(restantes);
+      renderizarListaVagasEmpresa();
       alert('Vaga removida com sucesso.');
     }
   }
 
-  function assinarPlano(detalhes) {
-    alert(`Redirecionando para o checkout seguro de ${detalhes}...`);
+  function copiarTextoLinkedIn(id) {
+    const vaga = obterTodasVagasGlobais().find(v => v.id === id);
+    const titulo = vaga ? vaga.titulo : 'Oportunidade';
+    const local = vaga && vaga.cidade ? ` em ${vaga.cidade}/${vaga.uf || ''}` : '';
+    const selo = vaga && vaga.publicoAfirmativo === 'pcd'
+      ? ' (Vaga Afirmativa PcD)'
+      : (vaga && vaga.publicoAfirmativo === 'aprendiz' ? ' (Menor Aprendiz)' : '');
+    const texto = `Estamos contratando! Vaga para ${titulo}${selo}${local}. Candidate-se em nosso portal: https://www.rhsemlimites.com.br`;
+    navigator.clipboard.writeText(texto);
+    alert('Texto copiado com sucesso!');
   }
 
-  function acessarRede(rede) {
-    if(rede === 'instagram') window.open('https://www.instagram.com/rhsemlimites_', '_blank');
-    if(rede === 'linkedin') window.open('https://www.linkedin.com/in/odacirdasilveira', '_blank');
-    if(rede === 'youtube') alert('Canal do YouTube em breve.');
+  /* ---------------- TRIAGEM DE CANDIDATOS & MENSAGEM AOS SELECIONADOS ---------------- */
+  function atualizarSeletorTriagem(vagas) {
+    const sel = document.getElementById('seletorVagaTriagem');
+    const valorAtual = sel.value;
+
+    if (!vagas || !vagas.length) {
+      sel.innerHTML = '<option value="">Nenhuma vaga disponível</option>';
+      document.getElementById('resumoInscritosVaga').textContent = 'Publique ou selecione uma vaga para visualizar os inscritos.';
+      document.getElementById('listaCandidatosTriagem').innerHTML = '';
+      document.getElementById('boxAcaoMensagemSelecionados').classList.add('hidden');
+      return;
+    }
+
+    sel.innerHTML = vagas.map(v => {
+      const qtd = obterCandidatosParaVaga(v).length;
+      return `<option value="${v.id}">${v.titulo} — ${qtd} inscrito(s)</option>`;
+    }).join('');
+
+    if (valorAtual && vagas.some(v => v.id === valorAtual)) {
+      sel.value = valorAtual;
+    }
+    renderizarTriagemCandidatos();
+  }
+
+  function obterBaseCandidatos() {
+    try {
+      const lista = JSON.parse(localStorage.getItem('rhSemLimites_candidatos') || '[]');
+      return Array.isArray(lista) ? lista : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function calcularAderenciaCandidato(cand, vaga) {
+    let score = 0;
+    const textoCand = [
+      cand.areaAtuacao || cand.area || '',
+      cand.habilidades || cand.competencias || '',
+      cand.resumo || cand.objetivo || '',
+      cand.escolaridade || ''
+    ].join(' ').toLowerCase();
+
+    const palavrasVaga = String(vaga.titulo || vaga.descricao || '')
+      .toLowerCase()
+      .split(/[^a-zà-ú0-9]+/)
+      .filter(p => p.length >= 4);
+
+    palavrasVaga.forEach(p => {
+      if (textoCand.includes(p)) score += 10;
+    });
+
+    if (vaga.cidade && cand.cidade && String(vaga.cidade).toLowerCase() === String(cand.cidade).toLowerCase()) {
+      score += 20;
+    }
+    if (cand.contratouJardi || cand.destaqueJardi || cand.planoJardi) {
+      score += 35;
+    }
+    if (vaga.somentePcd && cand.pcd) score += 25;
+    if (vaga.jovemAprendiz && cand.jovemAprendiz) score += 25;
+    return score;
+  }
+
+  function obterCandidatosParaVaga(vaga) {
+    const todos = obterBaseCandidatos();
+    if (!todos.length) return [];
+
+    const inscritosDiretos = todos.filter(c => {
+      const vagasCand = Array.isArray(c.vagasCandidatadas) ? c.vagasCandidatadas : [];
+      return vagasCand.includes(vaga.id) || vagasCand.includes(vaga.titulo);
+    });
+
+    const base = inscritosDiretos.length > 0 ? inscritosDiretos : todos;
+
+    return base.filter(c => {
+      if (vaga.publicoAfirmativo === 'pcd') return Boolean(c.pcd);
+      if (vaga.publicoAfirmativo === 'aprendiz') return Boolean(c.jovemAprendiz);
+      if (vaga.publicoAfirmativo === 'aprendiz_pcd') return Boolean(c.pcd || c.jovemAprendiz);
+      return true;
+    });
+  }
+
+  function executarTriagemJardi() {
+    if (!jardiLiberadaNoContextoAtual()) {
+      alert('A triagem da Jardi está disponível em planos recorrentes ou quando liberada pelo ADM Master.');
+      return;
+    }
+    triagemJardiAtiva = true;
+    renderizarTriagemCandidatos();
+    falarPainelEmpresa('Triagem da Jardi aplicada. Candidatos ordenados por aderência à vaga.');
+  }
+
+  function limparTriagemJardi() {
+    triagemJardiAtiva = false;
+    renderizarTriagemCandidatos();
+    falarPainelEmpresa('Exibindo todos os candidatos inscritos para triagem manual.');
+  }
+
+  function renderizarTriagemCandidatos() {
+    const vagaId = document.getElementById('seletorVagaTriagem').value;
+    const limiteSel = document.getElementById('limiteTriagemJardi').value;
+    const vagas = obterVagasDaEmpresaAtual();
+    const vaga = vagas.find(v => v.id === vagaId);
+    const resumoEl = document.getElementById('resumoInscritosVaga');
+    const listaEl = document.getElementById('listaCandidatosTriagem');
+
+    if (!vaga) {
+      resumoEl.textContent = '';
+      listaEl.innerHTML = '';
+      atualizarBarraSelecionados('');
+      return;
+    }
+
+    sincronizarMetricasGeograficasInvisiveis(vaga.uf || vaga.estado, vaga.cidade, vaga.id, vaga.titulo, normalizarTipoVagaInvisivel(vaga));
+
+    let candidatos = obterCandidatosParaVaga(vaga);
+    const totalInscritos = candidatos.length;
+
+    if (triagemJardiAtiva && jardiLiberadaNoContextoAtual()) {
+      candidatos = [...candidatos].sort((a, b) => calcularAderenciaCandidato(b, vaga) - calcularAderenciaCandidato(a, vaga));
+      if (limiteSel !== 'todos') {
+        candidatos = candidatos.slice(0, Number(limiteSel));
+      }
+    }
+
+    resumoEl.textContent = `Total de inscritos compatíveis com a vaga "${vaga.titulo}": ${totalInscritos} candidato(s) — Exibindo ${candidatos.length}.`;
+
+    if (!candidatos.length) {
+      listaEl.innerHTML = '<p style="font-style: italic; color: #777;">Nenhum candidato inscrito ou compatível com o perfil desta vaga no momento.</p>';
+      atualizarBarraSelecionados(vaga.id);
+      return;
+    }
+
+    const marcados = selecionadosPorVaga[vaga.id] || [];
+
+    listaEl.innerHTML = candidatos.map((c, idx) => {
+      const cid = c.id || c.cpf || c.email || ('cand_' + idx);
+      const nome = c.nome || c.nomeCompleto || 'Candidato';
+      const habs = c.habilidades || c.competencias || c.areaAtuacao || 'Habilidades cadastradas no perfil';
+      const cidadeCand = [c.cidade, c.uf || c.estado].filter(Boolean).join('/');
+      const temJardi = Boolean(c.contratouJardi || c.destaqueJardi || c.planoJardi);
+      const checked = marcados.includes(cid) ? 'checked' : '';
+      const cidEscapado = encodeURIComponent(cid);
+
+      return `
+        <div class="candidato-item ${temJardi ? 'jardi-prioridade' : ''}">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+            <label style="display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
+              <input type="checkbox" ${checked} onchange="alternarSelecaoCandidato('${vaga.id}', decodeURIComponent('${cidEscapado}'), this.checked)">
+              <span>${nome}</span>
+              ${temJardi ? '<span class="jardi-badge-ativo">● Destaque Jardi</span>' : ''}
+            </label>
+            <span style="font-size: 0.85rem; color: #555;">${cidadeCand || 'Local não informado'}</span>
+          </div>
+          <p style="margin: 6px 0 10px 0; font-size: 0.9rem;"><strong>Habilidades / Perfil:</strong> ${habs}</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-action btn-small" style="background-color: #004182;" onclick="visualizarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEscapado}'))">📄 Visualizar Currículo</button>
+            <button type="button" class="btn-action btn-small btn-accent" onclick="baixarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEscapado}'))">⬇️ Baixar Currículo</button>
+            <button type="button" class="btn-action btn-small" style="background-color: #333;" onclick="salvarCandidatoEmpresa(decodeURIComponent('${cidEscapado}'))">💾 Salvar</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    atualizarBarraSelecionados(vaga.id);
+  }
+
+  function alternarSelecaoCandidato(vagaId, candId, marcado) {
+    if (!Array.isArray(selecionadosPorVaga[vagaId])) {
+      selecionadosPorVaga[vagaId] = [];
+    }
+    if (marcado) {
+      if (!selecionadosPorVaga[vagaId].includes(candId)) {
+        selecionadosPorVaga[vagaId].push(candId);
+      }
+    } else {
+      selecionadosPorVaga[vagaId] = selecionadosPorVaga[vagaId].filter(id => id !== candId);
+    }
+    try {
+      localStorage.setItem('rhSemLimites_selecionadosEmpresa', JSON.stringify(selecionadosPorVaga));
+    } catch (e) {}
+    atualizarBarraSelecionados(vagaId);
+  }
+
+  function atualizarBarraSelecionados(vagaId) {
+    const box = document.getElementById('boxAcaoMensagemSelecionados');
+    const txt = document.getElementById('textoQtdSelecionados');
+    const qtd = (vagaId && Array.isArray(selecionadosPorVaga[vagaId])) ? selecionadosPorVaga[vagaId].length : 0;
+
+    if (qtd > 0) {
+      box.classList.remove('hidden');
+      txt.textContent = `✓ ${qtd} candidato(s) selecionado(s) para esta vaga.`;
+    } else {
+      box.classList.add('hidden');
+      txt.textContent = '';
+    }
+  }
+
+  function buscarCandidatoPorId(vagaId, candId) {
+    const vagas = obterVagasDaEmpresaAtual();
+    const vaga = vagas.find(v => v.id === vagaId) || vagas[0];
+    const lista = vaga ? obterCandidatosParaVaga(vaga) : obterBaseCandidatos();
+    return lista.find((c, idx) => (c.id || c.cpf || c.email || ('cand_' + idx)) === candId) || null;
+  }
+
+  function montarTextoCurriculo(c) {
+    const nome = c.nome || c.nomeCompleto || 'Candidato';
+    const email = c.email || 'Não informado';
+    const whats = c.whatsapp || c.telefone || 'Não informado';
+    const cidade = [c.cidade, c.uf || c.estado].filter(Boolean).join('/') || 'Não informada';
+    const escolaridade = c.escolaridade || 'Não informada';
+    const habilidades = c.habilidades || c.competencias || c.areaAtuacao || 'Não informadas';
+    const resumo = c.resumo || c.objetivo || 'Perfil cadastrado na plataforma RH Sem Limites.';
+    return `CURRÍCULO - RH SEM LIMITES\nNome: ${nome}\nE-mail: ${email}\nWhatsApp: ${whats}\nCidade/UF: ${cidade}\nEscolaridade: ${escolaridade}\nHabilidades: ${habilidades}\nResumo: ${resumo}`;
+  }
+
+  function visualizarCurriculoCandidato(vagaId, candId) {
+    const c = buscarCandidatoPorId(vagaId, candId);
+    if (!c) return;
+    const nome = c.nome || c.nomeCompleto || 'Candidato';
+    document.getElementById('tituloModalCurriculo').textContent = `📄 Currículo — ${nome}`;
+    document.getElementById('conteudoCurriculoCandidato').innerHTML = `
+      <p style="margin: 0 0 6px 0;"><strong>Nome:</strong> ${nome}</p>
+      <p style="margin: 0 0 6px 0;"><strong>Localidade:</strong> ${[c.cidade, c.uf || c.estado].filter(Boolean).join('/') || 'Não informada'}</p>
+      <p style="margin: 0 0 6px 0;"><strong>Escolaridade:</strong> ${c.escolaridade || 'Não informada'}</p>
+      <p style="margin: 0 0 6px 0;"><strong>Habilidades:</strong> ${c.habilidades || c.competencias || c.areaAtuacao || 'Não informadas'}</p>
+      <p style="margin: 0;"><strong>Resumo / Objetivo:</strong> ${c.resumo || c.objetivo || 'Perfil cadastrado na RH Sem Limites.'}</p>
+    `;
+    document.getElementById('btnBaixarCurriculoModal').onclick = () => baixarCurriculoCandidato(vagaId, candId);
+    document.getElementById('btnSalvarCurriculoModal').onclick = () => salvarCandidatoEmpresa(candId, c);
+    document.getElementById('modalCurriculoCandidato').classList.remove('hidden');
+  }
+
+  function fecharModalCurriculo() {
+    document.getElementById('modalCurriculoCandidato').classList.add('hidden');
+  }
+
+  function baixarCurriculoCandidato(vagaId, candId) {
+    const c = buscarCandidatoPorId(vagaId, candId);
+    if (!c) return;
+    const nome = (c.nome || c.nomeCompleto || 'candidato').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const blob = new Blob([montarTextoCurriculo(c)], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `curriculo-${nome}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    alert(`Currículo de ${c.nome || c.nomeCompleto || 'candidato'} baixado com sucesso!`);
+  }
+
+  function salvarCandidatoEmpresa(candId, objetoDireto) {
+    const vagaId = document.getElementById('seletorVagaTriagem').value;
+    const c = objetoDireto || buscarCandidatoPorId(vagaId, candId);
+    if (!c) return;
+    if (!candidatosSalvosEmpresa.some(item => (item.id || item.email) === (c.id || c.email))) {
+      candidatosSalvosEmpresa.push(c);
+      try {
+        localStorage.setItem('rhSemLimites_candidatosSalvosEmpresa', JSON.stringify(candidatosSalvosEmpresa));
+      } catch (e) {}
+    }
+    alert(`Candidato(a) ${c.nome || c.nomeCompleto || ''} salvo(a) na lista da empresa!`);
+  }
+
+  function abrirModalMensagemSelecionados() {
+    const vagaId = document.getElementById('seletorVagaTriagem').value;
+    const ids = selecionadosPorVaga[vagaId] || [];
+    const vaga = obterVagasDaEmpresaAtual().find(v => v.id === vagaId);
+    document.getElementById('subtituloModalMensagem').textContent =
+      `Você selecionou ${ids.length} candidato(s) para a vaga "${vaga ? vaga.titulo : ''}".`;
+    aplicarModeloMensagemJardi('entrevista_jardi');
+    document.getElementById('listaLinksWhatsAppSelecionados').innerHTML = '';
+    document.getElementById('modalMensagemSelecionados').classList.remove('hidden');
+    document.getElementById('textoMensagemSelecionados').focus();
+  }
+
+  function fecharModalMensagemSelecionados() {
+    document.getElementById('modalMensagemSelecionados').classList.add('hidden');
+  }
+
+  function aplicarModeloMensagemJardi(tipo) {
+    const textarea = document.getElementById('textoMensagemSelecionados');
+    if (tipo === 'contato_breve') {
+      textarea.value = 'Olá {nome}! Você foi selecionado(a) para a etapa da vaga {vaga} na RH Sem Limites. Em breve entraremos em contato para alinhar os próximos passos.';
+    } else {
+      textarea.value = 'Olá {nome}! Você foi selecionado(a) para entrevista da vaga {vaga} (com auxílio da Jardi). Em breve marcaremos o horário com você!';
+    }
+  }
+
+  function prepararEnvioWhatsAppSelecionados() {
+    const vagaId = document.getElementById('seletorVagaTriagem').value;
+    const ids = selecionadosPorVaga[vagaId] || [];
+    const vaga = obterVagasDaEmpresaAtual().find(v => v.id === vagaId);
+    const modelo = document.getElementById('textoMensagemSelecionados').value.trim();
+    const boxLinks = document.getElementById('listaLinksWhatsAppSelecionados');
+
+    if (!modelo) {
+      alert('Escreva ou escolha uma mensagem antes de prosseguir.');
+      return;
+    }
+
+    const itens = ids.map(id => {
+      const c = buscarCandidatoPorId(vagaId, id);
+      const nome = c ? (c.nome || c.nomeCompleto || 'Candidato') : 'Candidato';
+      const foneDigitos = c ? String(c.whatsapp || c.telefone || '').replace(/\D/g, '') : '';
+      const msgPersonalizada = modelo
+        .replace(/\{nome\}/gi, nome)
+        .replace(/\{vaga\}/gi, vaga ? vaga.titulo : 'oportunidade');
+      const numeroWa = foneDigitos.length >= 10
+        ? (foneDigitos.startsWith('55') ? foneDigitos : '55' + foneDigitos)
+        : '';
+
+      return { nome, numeroWa, msgPersonalizada };
+    });
+
+    const comNumero = itens.filter(i => i.numeroWa);
+    if (comNumero.length > 0) {
+      window.open(`https://wa.me/${comNumero[0].numeroWa}?text=${encodeURIComponent(comNumero[0].msgPersonalizada)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    boxLinks.innerHTML = `
+      <p style="margin: 0 0 8px 0; font-size: 0.9rem;"><strong>Mensagens personalizadas geradas (${itens.length}):</strong> Clique abaixo para abrir o WhatsApp de cada candidato selecionado.</p>
+      ${itens.map(i => `
+        <div style="background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin-bottom: 6px; font-size: 0.88rem;">
+          <strong>${i.nome}:</strong> ${i.msgPersonalizada}
+          ${i.numeroWa
+            ? `<br><a href="https://wa.me/${i.numeroWa}?text=${encodeURIComponent(i.msgPersonalizada)}" target="_blank" rel="noopener noreferrer" style="color: #1b5e20; font-weight: bold;">💬 Abrir WhatsApp de ${i.nome}</a>`
+            : `<br><span style="color: #8d6e00;">WhatsApp não informado no cadastro deste candidato.</span>`
+          }
+        </div>
+      `).join('')}
+    `;
+  }
+
+  function solicitarConsultoriaParceira(e) {
+    e.preventDefault();
+    alert('Solicitação de consultoria/mentoria enviada com sucesso! Entraremos em contato.');
+    document.getElementById('boxMentores').classList.add('hidden');
   }
 
   function enviarFeedbackEmpresa(e) {
     e.preventDefault();
-    alert('Agradecemos seu feedback! Ele é muito importante para nós.');
+    alert('Agradecemos seu feedback!');
     e.target.reset();
   }
 
-  function editarCadastroEmpresa() {
+  function editarPerfilEmpresa() {
     window.location.href = 'empresa.html?editar=1';
   }
 
   function excluirContaEmpresa() {
-    if (confirm('Deseja realmente excluir a conta da empresa? Esta ação é irreversível.')) {
+    if (confirm('Deseja realmente excluir sua conta? Esta ação é irreversível.')) {
+      if (empresaAtiva && empresaAtiva.cnpjNormalizado) {
+        try {
+          const empresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+          const filtradas = empresas.filter(e => String(e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') !== empresaAtiva.cnpjNormalizado);
+          localStorage.setItem('rhSemLimites_empresas', JSON.stringify(filtradas));
+
+          const usuarios = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
+          const uFiltrados = usuarios.filter(u => String(u.documentoDigitos || u.documento || '').replace(/\D/g, '') !== empresaAtiva.cnpjNormalizado);
+          localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(uFiltrados));
+        } catch (err) {}
+        localStorage.removeItem(`rhSemLimites_estadoPlano_${empresaAtiva.cnpjNormalizado}`);
+      }
       localStorage.removeItem('rhSemLimites_empresaAtiva');
-      alert('Conta excluída com sucesso.');
+      localStorage.removeItem('rhSemLimites_estadoPlanoEmpresa');
+      alert('Sua conta foi excluída com sucesso.');
       window.location.href = 'index.html';
     }
+  }
+
+  function abrirSuporteLiberacaoPagamento() {
+    const box = document.getElementById('boxSuporteLiberacaoPagamento');
+    const btn = document.getElementById('btnSuporteLiberacaoRodape');
+    const textarea = document.getElementById('textoMensagemSuportePagamento');
+    const nomeEmp = empresaAtiva ? (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira') : 'Empresa Parceira';
+    const cnpjEmp = empresaAtiva ? (empresaAtiva.cnpj || empresaAtiva.cnpjNormalizado || 'não informado') : 'não informado';
+    const itemRef = selecaoPagamentoPendente ? selecaoPagamentoPendente.nome : 'plano ou vaga avulsa';
+
+    if (box.classList.contains('hidden') && !textarea.value.trim()) {
+      textarea.value = `Olá! Sou da empresa ${nomeEmp} (CNPJ: ${cnpjEmp}). Tivemos um problema no pagamento de ${itemRef} e precisamos de suporte para liberação manual.`;
+    }
+    alternarBloco('boxSuporteLiberacaoPagamento', btn, 'Suporte de pagamento e liberação manual');
+    if (!box.classList.contains('hidden')) {
+      textarea.focus();
+    }
+  }
+
+  function enviarMensagemSuportePagamento() {
+    const msg = document.getElementById('textoMensagemSuportePagamento').value.trim();
+    if (!msg) {
+      alert('Digite a mensagem para o suporte antes de enviar.');
+      return;
+    }
+    window.open(`https://wa.me/5549999208261?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    falarPainelEmpresa('Mensagem de suporte aberta no WhatsApp.');
+  }
+
+  function abrirModalPagamentoMercadoPago(codigoSelecao, nomeItem, valorTexto) {
+    selecaoPagamentoPendente = { codigo: codigoSelecao, nome: nomeItem, valor: valorTexto };
+    estadoEmpresa.ultimoCheckoutIniciado = {
+      codigo: codigoSelecao,
+      nome: nomeItem,
+      valor: valorTexto,
+      iniciadoEm: new Date().toISOString()
+    };
+    salvarEstadoPlano();
+
+    const desc = document.getElementById('descricaoModalMP');
+    desc.textContent = `Você selecionou "${nomeItem}" (${valorTexto}). Deseja continuar para o Mercado Pago?`;
+    document.getElementById('modalPagamentoMercadoPago').classList.remove('hidden');
+    falarPainelEmpresa(`Janela de pagamento via Mercado Pago aberta para ${nomeItem}. Deseja continuar para o Mercado Pago ou fechar?`);
+    document.getElementById('btnSeguirMercadoPago').focus();
+  }
+
+  function fecharModalPagamentoMercadoPago() {
+    document.getElementById('modalPagamentoMercadoPago').classList.add('hidden');
+    falarPainelEmpresa('Janela de pagamento fechada.');
+  }
+
+  function seguirParaMercadoPago() {
+    if (!selecaoPagamentoPendente) return;
+    const url = obterLinkMercadoPago(selecaoPagamentoPendente.codigo);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    falarPainelEmpresa('Direcionando para o Mercado Pago.');
   }
 </script>
 

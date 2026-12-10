@@ -109,6 +109,14 @@
       box-shadow: 0 2px 5px rgba(0,0,0,0.05);
     }
 
+    .welcome-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .welcome-card h1 {
       color: var(--primary);
       margin: 0 0 8px 0;
@@ -124,6 +132,23 @@
       border-radius: 20px;
       font-size: 0.9rem;
       border: 1px solid var(--accent);
+    }
+
+    .btn-sair {
+      background-color: #4b5563;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: bold;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-sair:hover,
+    .btn-sair:focus {
+      background-color: #1f2937;
+      outline: 3px solid var(--focus-outline);
     }
 
     .section-card {
@@ -560,6 +585,16 @@
       setTimeout(function () { el.textContent = texto; }, 35);
     }
 
+    function sairDoPainelCandidato() {
+      try {
+        localStorage.removeItem('rhSemLimites_candidatoAtivo');
+        localStorage.removeItem('rhSemLimites_sessaoAtiva');
+        localStorage.removeItem('rhSemLimites_usuarioLogado');
+      } catch (e) {}
+      falarAviso('Saindo do painel do candidato e voltando para a tela inicial.');
+      window.location.href = 'index.html';
+    }
+
     function abrirFecharApoio() {
       var painel = document.getElementById('painelSanfonaApoio');
       var btn = document.getElementById('btnSanfonaDesejaApoiar');
@@ -837,9 +872,16 @@
   </div>
 
   <header class="welcome-card">
-    <h1 id="nomeUsuarioHeader">Olá, Candidato(a)!</h1>
-    <p id="subtituloUsuarioHeader">Seja bem-vindo(a) ao seu painel na <strong>RH Sem Limites</strong>.</p>
-    <span class="badge-status">Perfil Ativo e Elegível para Vagas</span>
+    <div class="welcome-topo">
+      <div>
+        <h1 id="nomeUsuarioHeader">Olá, Candidato(a)!</h1>
+        <p id="subtituloUsuarioHeader">Seja bem-vindo(a) ao seu painel na <strong>RH Sem Limites</strong>.</p>
+        <span class="badge-status">Perfil Ativo e Elegível para Vagas</span>
+      </div>
+      <button type="button" id="btnSairCandidato" class="btn-sair" onclick="sairDoPainelCandidato()">
+        Sair
+      </button>
+    </div>
   </header>
 
   <section class="section-card">
@@ -1057,7 +1099,7 @@
         Gerar Currículo Básico (Gratuito)
       </button>
       <p style="margin: 6px 0 0 0; font-size: 0.85rem; color: #555;">
-        Currículo gratuito com marca d'água <strong>RH SEM LIMITES</strong>, pronto para salvar em PDF ou copiar.
+        Currículo gratuito com marca d'água <strong>RH SEM LIMITES</strong>, exibindo exatamente o que você preencheu (sugestão de texto profissional exclusiva da Jardi).
       </p>
     </div>
   </section>
@@ -1777,7 +1819,7 @@
       curriculoGerado: curriculoSalvo ? {
         possuiCurriculo: true,
         tipo: curriculoSalvo.tipo || 'basico',
-        resumo: curriculoSalvo.resumo || obterTextoExperienciaCurriculo(base),
+        resumo: curriculoSalvo.resumo || obterTextoExperienciaCurriculoGratuito(base),
         geradoEm: curriculoSalvo.geradoEm || new Date().toISOString()
       } : {
         possuiCurriculo: false,
@@ -1887,7 +1929,7 @@
         else if (estadoSanfona) partesResumo.push('vagas do estado ' + estadoSanfona);
         else partesResumo.push('vagas da cidade selecionada');
       }
-      if (filtroCombinaCargo) partesResumo.push('somente vagas que combinam com o seu cargo');
+      if (filtroCombinaCargo) partesResumo.push('somente vagas que combinam com o meu cargo');
       if (filtroSomentePcd) partesResumo.push('somente vagas PcDs');
       if (!partesResumo.length) partesResumo.push('vagas disponíveis');
     }
@@ -2455,13 +2497,17 @@
     return Boolean(c.menorAprendiz) || texto.indexOf('aprendiz') !== -1;
   }
 
-  function obterTextoExperienciaCurriculo(c) {
-    const historico = String(c.historicoProfissional || '').trim();
+  function obterTextoExperienciaCurriculoGratuito(c) {
+    return String((c && c.historicoProfissional) || '').trim();
+  }
+
+  function obterTextoExperienciaJardi(c) {
+    const historico = String((c && c.historicoProfissional) || '').trim();
     if (historico) return historico;
     if (verificarSeEhAprendiz(c)) {
       return 'Iniciando minha jornada como Jovem Aprendiz com entusiasmo, vontade genuína de aprender e dedicação diária. Trago um olhar novo, comprometimento para absorver orientações e o propósito de crescer junto à equipe.';
     }
-    if (c.primeiroEmprego) {
+    if (c && c.primeiroEmprego) {
       return 'Em busca da primeira oportunidade profissional, com disposição para aprender, responsabilidade e comprometimento com os resultados da equipe.';
     }
     return 'Profissional disponível para novos desafios e alinhamento às necessidades da vaga.';
@@ -2499,7 +2545,7 @@
     const cidadeExibida = cidade ? (uf ? (cidade + ' - ' + uf) : cidade) : 'Não informada';
     const formacao = String(c.escolaridade || '').trim() || 'Não informada';
     const profissoesTexto = Array.isArray(c.profissoes) && c.profissoes.length ? c.profissoes.join(', ') : '';
-    const experienciaTexto = obterTextoExperienciaCurriculo(c);
+    const experienciaTexto = obterTextoExperienciaCurriculoGratuito(c);
     const blocoPcd = obterBlocoPcdAutorizado(c);
 
     const textoCopiavel = montarTextoPuroCurriculoGratuito({
@@ -2582,7 +2628,7 @@
       ? c.profissoes.map(function (p) { return corrigirOrtografiaSimples(p); }).filter(Boolean)
       : (c.cargoDesejado ? [corrigirOrtografiaSimples(c.cargoDesejado)] : ['A definir']);
     const profissoesBarra = profissoesLista.join(' / ');
-    const experienciaDireta = corrigirOrtografiaSimples(resumoCustomizado || obterTextoExperienciaCurriculo(c));
+    const experienciaDireta = corrigirOrtografiaSimples(resumoCustomizado || obterTextoExperienciaJardi(c));
     const blocoPcd = obterBlocoPcdAutorizado(c);
     const fotoUrl = String(c.foto || c.fotoUrl || '').trim();
 
@@ -2618,7 +2664,7 @@
 
     const c = obterDadosBaseCurriculo();
     let correcoesUsadas = 0;
-    let textoAtual = obterTextoExperienciaCurriculo(c);
+    let textoAtual = obterTextoExperienciaJardi(c);
 
     const janela = window.open('', '_blank');
     if (!janela) {

@@ -279,6 +279,7 @@
       display: none !important;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -299,7 +300,7 @@
 
   <h1 id="tituloPaginaEmpresa">CADASTRO DA EMPRESA - RH SEM LIMITES</h1>
 
-  <form id="formEmpresa" onsubmit="finalizarCadastro(event)" aria-label="Formulário de Cadastro de Empresa">
+  <form id="formEmpresa" autocomplete="off" onsubmit="finalizarCadastro(event)" aria-label="Formulário de Cadastro de Empresa">
 
     <!-- BLOCO 1: DADOS INSTITUCIONAIS -->
     <fieldset>
@@ -307,17 +308,17 @@
 
       <div class="form-group">
         <label for="razosocial">Razão Social *</label>
-        <input type="text" id="razosocial" name="razosocial" required aria-required="true">
+        <input type="text" id="razosocial" name="razosocial" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="nomeFantasia">Nome Fantasia *</label>
-        <input type="text" id="nomeFantasia" name="nomeFantasia" required aria-required="true">
+        <input type="text" id="nomeFantasia" name="nomeFantasia" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="cnpj">CNPJ *</label>
-        <input type="text" id="cnpj" name="cnpj" maxlength="18" placeholder="00.000.000/0000-00" required aria-required="true" oninput="mascaraCNPJ(this)">
+        <input type="text" id="cnpj" name="cnpj" maxlength="18" autocomplete="off" placeholder="00.000.000/0000-00" required aria-required="true" oninput="mascaraCNPJ(this)">
       </div>
 
       <div class="form-group">
@@ -339,7 +340,7 @@
 
       <div class="form-group">
         <label for="inscricaoEstadual">Inscrição Estadual (IE)</label>
-        <input type="text" id="inscricaoEstadual" name="inscricaoEstadual" placeholder="Digite a IE ou marque isento abaixo">
+        <input type="text" id="inscricaoEstadual" name="inscricaoEstadual" autocomplete="off" placeholder="Digite a IE ou marque isento abaixo">
       </div>
 
       <div class="checkbox-item" style="margin-bottom: 16px;">
@@ -417,22 +418,22 @@
 
       <div class="form-group">
         <label for="nomeResponsavel">Nome do Responsável / Recrutador *</label>
-        <input type="text" id="nomeResponsavel" name="nomeResponsavel" required aria-required="true">
+        <input type="text" id="nomeResponsavel" name="nomeResponsavel" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="cargoResponsavel">Cargo do Responsável *</label>
-        <input type="text" id="cargoResponsavel" name="cargoResponsavel" placeholder="Ex: Gerente de RH, Recrutador, Proprietário..." required aria-required="true">
+        <input type="text" id="cargoResponsavel" name="cargoResponsavel" autocomplete="off" placeholder="Ex: Gerente de RH, Recrutador, Proprietário..." required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="emailResponsavel">E-mail Corporativo *</label>
-        <input type="email" id="emailResponsavel" name="emailResponsavel" required aria-required="true">
+        <input type="email" id="emailResponsavel" name="emailResponsavel" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="telefoneResponsavel">Telefone / WhatsApp para Contato *</label>
-        <input type="tel" id="telefoneResponsavel" name="telefoneResponsavel" maxlength="15" placeholder="(049) 99900-0000" required aria-required="true" oninput="mascaraTelefone(this)">
+        <input type="tel" id="telefoneResponsavel" name="telefoneResponsavel" maxlength="15" autocomplete="off" placeholder="(049) 99900-0000" required aria-required="true" oninput="mascaraTelefone(this)">
       </div>
     </fieldset>
 
@@ -442,32 +443,32 @@
 
       <div class="form-group">
         <label for="cep">CEP (Digite os 8 números) *</label>
-        <input type="text" id="cep" name="cep" maxlength="9" placeholder="00000-000" required aria-required="true" onkeyup="verificarCEP(this.value)" onblur="buscarCEP(this.value)">
+        <input type="text" id="cep" name="cep" maxlength="9" autocomplete="off" placeholder="00000-000" required aria-required="true" onkeyup="verificarCEP(this.value)" onblur="buscarCEP(this.value)">
       </div>
 
       <div class="form-group">
         <label for="rua">Rua / Avenida *</label>
-        <input type="text" id="rua" name="rua" required aria-required="true">
+        <input type="text" id="rua" name="rua" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="numero">Número / Complemento *</label>
-        <input type="text" id="numero" name="numero" required aria-required="true">
+        <input type="text" id="numero" name="numero" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="bairro">Bairro *</label>
-        <input type="text" id="bairro" name="bairro" required aria-required="true">
+        <input type="text" id="bairro" name="bairro" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="cidade">Cidade *</label>
-        <input type="text" id="cidade" name="cidade" required aria-required="true">
+        <input type="text" id="cidade" name="cidade" autocomplete="off" required aria-required="true">
       </div>
 
       <div class="form-group">
         <label for="estado">Estado (UF) *</label>
-        <input type="text" id="estado" name="estado" maxlength="2" required aria-required="true" oninput="this.value = this.value.toUpperCase()">
+        <input type="text" id="estado" name="estado" maxlength="2" autocomplete="off" required aria-required="true" oninput="this.value = this.value.toUpperCase()">
       </div>
     </fieldset>
 
@@ -477,12 +478,12 @@
 
       <div class="form-group">
         <label for="website">Website da Empresa (Opcional):</label>
-        <input type="url" id="website" name="website" placeholder="https://www.suaempresa.com.br">
+        <input type="url" id="website" name="website" autocomplete="off" placeholder="https://www.suaempresa.com.br">
       </div>
 
       <div class="form-group">
         <label for="linkedinEmpresa">LinkedIn da Empresa (Opcional):</label>
-        <input type="url" id="linkedinEmpresa" name="linkedinEmpresa" placeholder="https://www.linkedin.com/company/suaempresa">
+        <input type="url" id="linkedinEmpresa" name="linkedinEmpresa" autocomplete="off" placeholder="https://www.linkedin.com/company/suaempresa">
       </div>
 
       <div class="checkbox-item" style="margin-top: 18px;">
@@ -496,6 +497,53 @@
 </main>
 
 <script>
+  const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
+  const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+
+  let supabaseClientEmpresa = null;
+
+  function obterClienteSupabaseEmpresa() {
+    if (supabaseClientEmpresa) return supabaseClientEmpresa;
+    let url = SUPABASE_URL_PADRAO;
+    let key = SUPABASE_ANON_KEY_PADRAO;
+    try {
+      const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || 'null');
+      if (cfg && typeof cfg.supabaseUrl === 'string' && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+      if (cfg && typeof cfg.supabaseAnonKey === 'string' && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+    } catch (e) {}
+    if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
+      supabaseClientEmpresa = window.supabase.createClient(url, key);
+    }
+    return supabaseClientEmpresa;
+  }
+
+  async function sincronizarEmpresaSupabase(dadosEmpresa) {
+    const client = obterClienteSupabaseEmpresa();
+    if (!client || !dadosEmpresa) return false;
+    try {
+      const cnpjLimpo = String(dadosEmpresa.cnpjNormalizado || dadosEmpresa.cnpj || '').replace(/\D/g, '');
+      const ufSigla = String(dadosEmpresa.uf || dadosEmpresa.estado || '').toUpperCase();
+      const registroBanco = {
+        id: dadosEmpresa.id,
+        cnpj: cnpjLimpo || dadosEmpresa.cnpj,
+        razao_social: dadosEmpresa.razaoSocial,
+        nome_fantasia: dadosEmpresa.nomeFantasia,
+        email: dadosEmpresa.email,
+        whatsapp: dadosEmpresa.whatsapp,
+        cidade: dadosEmpresa.cidade,
+        estado: ufSigla,
+        uf: ufSigla,
+        dados_json: dadosEmpresa
+      };
+      const { error } = await client
+        .from('empresas')
+        .upsert(registroBanco, { onConflict: 'cnpj' });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
   const baseRamos = [
     "Açougue e Casa de Carnes", "Academia e Centro Esportivo", "Advocacia e Consultoria Jurídica", "Agência de Marketing e Propaganda",
     "Agronegócio", "Agropecuária", "Alimentação e Gastronomia", "Assistência Técnica e Manutenção", "Associação Comercial e Empresarial",
@@ -826,7 +874,7 @@
     return '0 a 50';
   }
 
-  function finalizarCadastro(e) {
+  async function finalizarCadastro(e) {
     e.preventDefault();
 
     const cnpjFormatado = formatarCNPJTexto(document.getElementById('cnpj').value);
@@ -909,6 +957,7 @@
       }
       localStorage.setItem('rhSemLimites_empresas', JSON.stringify(lista));
       localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(dadosEmpresa));
+      localStorage.removeItem('rhSemLimites_primeiroAcesso');
 
       const usuarios = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
       const listaUsuarios = Array.isArray(usuarios) ? usuarios : [];
@@ -940,6 +989,8 @@
     } catch (err) {
       console.log('Erro ao salvar empresa localmente:', err);
     }
+
+    await sincronizarEmpresaSupabase(dadosEmpresa);
 
     alert('Cadastro da Empresa salvo com sucesso! Seja bem-vinda à RH Sem Limites.');
     window.location.href = 'painel-empresa.html';

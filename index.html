@@ -143,6 +143,10 @@
       font-size: 1rem;
     }
 
+    .form-group input:focus {
+      outline: 3px solid var(--focus-outline);
+    }
+
     .senha-acoes {
       display: flex;
       justify-content: space-between;
@@ -173,6 +177,7 @@
       display: flex;
       gap: 16px;
       margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
     .radios-tipo label {
@@ -217,6 +222,10 @@
       padding: 0;
     }
 
+    .link-sub:focus {
+      outline: 2px solid var(--focus-outline);
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -233,6 +242,7 @@
       display: none !important;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -261,7 +271,7 @@
     <form id="formLogin" onsubmit="acaoLogin(event)">
       <div class="form-group" id="groupUsuario">
         <label for="campoUsuario" id="labelUsuario">E-mail ou CPF do Candidato *</label>
-        <input type="text" id="campoUsuario" required aria-required="true" oninput="formatarCampoLogin(this)">
+        <input type="text" id="campoUsuario" placeholder="000.000.000-00 ou seuemail@exemplo.com" required aria-required="true" oninput="formatarCampoLogin(this)">
       </div>
 
       <div class="form-group">
@@ -273,7 +283,7 @@
         </div>
       </div>
 
-      <button type="submit" class="btn">Entrar</button>
+      <button type="submit" id="btnEntrarLogin" class="btn">Entrar</button>
       <p id="msgErroLogin" class="aviso-erro-login hidden" role="alert"></p>
     </form>
   </div>
@@ -308,8 +318,8 @@
           </div>
         </div>
 
-        <button type="submit" class="btn" style="background-color: var(--accent);">Registrar Acesso</button>
-        <p id="msgRegistroPrimeiroAcesso" class="status-registro hidden"></p>
+        <button type="submit" id="btnRegistrarAcesso" class="btn" style="background-color: var(--accent);">Registrar Acesso</button>
+        <p id="msgRegistroPrimeiroAcesso" class="status-registro hidden" role="status"></p>
       </form>
 
       <div id="blocoProsseguirCadastro" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
@@ -325,8 +335,8 @@
 </footer>
 
 <!-- MODAL FALE CONOSCO -->
-<div id="modalFaleConosco" class="box-opcao hidden" role="dialog" aria-modal="true" style="position: fixed; top: 10%; left: 5%; right: 5%; max-width: 450px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
-  <h3>Fale Conosco - RH Sem Limites</h3>
+<div id="modalFaleConosco" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloFaleConosco" style="position: fixed; top: 10%; left: 5%; right: 5%; max-width: 450px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+  <h3 id="tituloFaleConosco">Fale Conosco - RH Sem Limites</h3>
   <form action="https://formsubmit.co/rhsemlimites2024@gmail.com" method="POST">
     <input type="hidden" name="_subject" value="Novo Contato pelo Site - RH Sem Limites">
     <input type="hidden" name="_captcha" value="false">
@@ -353,8 +363,8 @@
 </div>
 
 <!-- MODAL RECUPERAÇÃO DE SENHA -->
-<div id="modalRecuperarSenha" class="box-opcao hidden" role="dialog" aria-modal="true" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
-  <h3>Recuperar Acesso / Senha</h3>
+<div id="modalRecuperarSenha" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloRecuperarSenha" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+  <h3 id="tituloRecuperarSenha">Recuperar Acesso / Senha</h3>
   <p style="font-size: 0.9rem; color: #555;">Digite seu e-mail cadastrado, CNPJ/CPF ou usuário para receber ou redefinir o acesso:</p>
   <form onsubmit="enviarRecuperacaoSenha(event)">
     <div class="form-group">
@@ -378,8 +388,8 @@
 </div>
 
 <!-- MODAL ADMIN -->
-<div id="modalAdmin" class="box-opcao hidden" role="dialog" aria-modal="true" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
-  <h3>Acesso Restrito - Administrador</h3>
+<div id="modalAdmin" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalAdmin" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+  <h3 id="tituloModalAdmin">Acesso Restrito - Administrador</h3>
   <form onsubmit="acessarPainelAdmin(event)">
     <div class="form-group">
       <label for="usuarioAdmin">Usuário do Diretor *</label>
@@ -401,12 +411,42 @@
 </div>
 
 <script>
+  const SUPABASE_URL_PADRAO = 'https://desahpmpvmvulacvjcsl.supabase.co';
+  const SUPABASE_ANON_KEY_PADRAO = 'sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7';
+
   const CREDENCIAIS_MASTER_PADRAO = {
     usuario: 'adm-odacir',
     senha: 'adm1234'
   };
 
   let categoriaCadastroSelecionada = null;
+  let supabaseClientInstance = null;
+
+  function obterConfigSupabase() {
+    let url = SUPABASE_URL_PADRAO;
+    let key = SUPABASE_ANON_KEY_PADRAO;
+
+    try {
+      const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || 'null');
+      if (cfg && typeof cfg.supabaseUrl === 'string' && cfg.supabaseUrl.trim()) {
+        url = cfg.supabaseUrl.trim();
+      }
+      if (cfg && typeof cfg.supabaseAnonKey === 'string' && cfg.supabaseAnonKey.trim()) {
+        key = cfg.supabaseAnonKey.trim();
+      }
+    } catch (e) {}
+
+    return { url, key };
+  }
+
+  function obterClienteSupabase() {
+    if (supabaseClientInstance) return supabaseClientInstance;
+    const { url, key } = obterConfigSupabase();
+    if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
+      supabaseClientInstance = window.supabase.createClient(url, key);
+    }
+    return supabaseClientInstance;
+  }
 
   function falarIndex(texto) {
     const el = document.getElementById('avisoAcessibilidadeIndex');
@@ -446,9 +486,10 @@
   function formatarCNPJ(valor) {
     const digitos = String(valor || '').replace(/\D/g, '').slice(0, 14);
     return digitos
-      .replace(/^(\d{3})(\d)/, '$1.$2')
-      .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2/$3')
-      .replace(/^(\d{3})\.(\d{3})\/(\d{4})(\d{1,2})$/, '$1.$2/$3-$4');
+      .replace(/^(\d{2})(\d)/, '$1.$2')
+      .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/^(\d{2})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3/$4')
+      .replace(/^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d{1,2})$/, '$1.$2.$3/$4-$5');
   }
 
   function formatarDocumentoCadastro(input) {
@@ -478,67 +519,166 @@
     }
   }
 
-  function obterUsuariosCadastrados() {
+  function normalizarRegistroUsuario(item, tipoPadrao) {
+    if (!item || typeof item !== 'object') return null;
+    const tipo = item.tipo || tipoPadrao || 'candidato';
+    const docDigitos = String(
+      item.documentoDigitos || item.documento || item.cpf || item.cnpj || ''
+    ).replace(/\D/g, '');
+    const emailNorm = String(item.email || item.emailNormalizado || '').trim().toLowerCase();
+    if (!docDigitos && !emailNorm) return null;
+
+    const documentoFormatado = item.documento ||
+      (tipo === 'empresa' ? formatarCNPJ(docDigitos) : formatarCPF(docDigitos));
+
+    return {
+      ...item,
+      tipo,
+      nome: item.nome || item.razao_social || item.razaoSocial || '',
+      documento: documentoFormatado,
+      documentoDigitos: docDigitos,
+      cpf: tipo === 'candidato' ? documentoFormatado : (item.cpf || ''),
+      cnpj: tipo === 'empresa' ? documentoFormatado : (item.cnpj || ''),
+      email: emailNorm,
+      senha: String(item.senha || '').trim()
+    };
+  }
+
+  function salvarUsuarioLocal(usuarioNormalizado) {
+    if (!usuarioNormalizado) return;
+    localStorage.setItem('rhSemLimites_primeiroAcesso', JSON.stringify(usuarioNormalizado));
+
+    const usuarios = obterUsuariosCadastradosLocal();
+    const idx = usuarios.findIndex(function (u) {
+      return (usuarioNormalizado.documentoDigitos && u.documentoDigitos === usuarioNormalizado.documentoDigitos) ||
+        (usuarioNormalizado.email && u.email === usuarioNormalizado.email);
+    });
+    if (idx >= 0) {
+      usuarios[idx] = { ...usuarios[idx], ...usuarioNormalizado };
+    } else {
+      usuarios.push(usuarioNormalizado);
+    }
+    localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(usuarios));
+  }
+
+  function obterUsuariosCadastradosLocal() {
     const combinados = [];
 
-    function adicionarUsuario(item, tipoPadrao) {
-      if (!item || typeof item !== 'object') return;
-      const docDigitos = String(item.documentoDigitos || item.documento || item.cpf || item.cnpj || '').replace(/\D/g, '');
-      const emailNorm = String(item.email || item.emailNormalizado || '').trim().toLowerCase();
-      if (!docDigitos && !emailNorm) return;
-
+    function adicionar(item, tipoPadrao) {
+      const normalizado = normalizarRegistroUsuario(item, tipoPadrao);
+      if (!normalizado) return;
       const jaExiste = combinados.some(function (u) {
-        return (docDigitos && u.documentoDigitos === docDigitos) || (emailNorm && u.email === emailNorm);
+        return (normalizado.documentoDigitos && u.documentoDigitos === normalizado.documentoDigitos) ||
+          (normalizado.email && u.email === normalizado.email);
       });
-
       if (!jaExiste) {
-        combinados.push({
-          ...item,
-          tipo: item.tipo || tipoPadrao || 'candidato',
-          documentoDigitos: docDigitos,
-          email: emailNorm,
-          senha: String(item.senha || '').trim()
-        });
+        combinados.push(normalizado);
       }
     }
 
     try {
       const lista = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
-      if (Array.isArray(lista)) lista.forEach(function (u) { adicionarUsuario(u); });
+      if (Array.isArray(lista)) lista.forEach(function (u) { adicionar(u); });
     } catch (e) {}
 
     try {
       const primeiro = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
-      adicionarUsuario(primeiro);
+      adicionar(primeiro);
     } catch (e) {}
 
     try {
       const candidatos = JSON.parse(localStorage.getItem('rhSemLimites_candidatos') || '[]');
       if (Array.isArray(candidatos)) {
-        candidatos.forEach(function (c) {
-          adicionarUsuario({
-            ...c,
-            tipo: 'candidato',
-            documento: c.cpf || c.cpfNormalizado || c.documento || ''
-          }, 'candidato');
-        });
+        candidatos.forEach(function (c) { adicionar(c, 'candidato'); });
       }
     } catch (e) {}
 
     try {
       const empresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
       if (Array.isArray(empresas)) {
-        empresas.forEach(function (emp) {
-          adicionarUsuario({
-            ...emp,
-            tipo: 'empresa',
-            documento: emp.cnpj || emp.cnpjNormalizado || emp.documento || ''
-          }, 'empresa');
-        });
+        empresas.forEach(function (emp) { adicionar(emp, 'empresa'); });
       }
     } catch (e) {}
 
     return combinados;
+  }
+
+  async function buscarUsuarioNoSupabase(identificadorLower, digitos, tipoPreferencial) {
+    const client = obterClienteSupabase();
+    if (!client) return null;
+
+    const buscas = [];
+    if (tipoPreferencial === 'empresa') {
+      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj' });
+      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf' });
+    } else {
+      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf' });
+      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj' });
+    }
+
+    for (const alvo of buscas) {
+      try {
+        if (identificadorLower && identificadorLower.includes('@')) {
+          const { data, error } = await client
+            .from(alvo.tabela)
+            .select('*')
+            .ilike('email', identificadorLower)
+            .limit(1);
+          if (!error && Array.isArray(data) && data.length > 0) {
+            return normalizarRegistroUsuario(data[0], alvo.tabela === 'empresas' ? 'empresa' : 'candidato');
+          }
+        }
+
+        if (digitos) {
+          const { data, error } = await client
+            .from(alvo.tabela)
+            .select('*')
+            .limit(50);
+          if (!error && Array.isArray(data)) {
+            const match = data.find(function (row) {
+              const docRow = String(row[alvo.campoDoc] || row.documento || '').replace(/\D/g, '');
+              return docRow && docRow === digitos;
+            });
+            if (match) {
+              return normalizarRegistroUsuario(match, alvo.tabela === 'empresas' ? 'empresa' : 'candidato');
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    return null;
+  }
+
+  async function sincronizarPrimeiroAcessoSupabase(registro) {
+    const client = obterClienteSupabase();
+    if (!client || !registro) return { ok: false };
+
+    try {
+      if (registro.tipo === 'empresa') {
+        const payloadEmpresa = {
+          cnpj: registro.documento,
+          email: registro.email,
+          senha: registro.senha
+        };
+        const { error } = await client
+          .from('empresas')
+          .upsert(payloadEmpresa, { onConflict: 'cnpj' });
+        return { ok: !error, error };
+      } else {
+        const payloadCandidato = {
+          cpf: registro.documento,
+          email: registro.email,
+          senha: registro.senha
+        };
+        const { error } = await client
+          .from('candidatos')
+          .upsert(payloadCandidato, { onConflict: 'cpf' });
+        return { ok: !error, error };
+      }
+    } catch (e) {
+      return { ok: false, error: e };
+    }
   }
 
   function obterCredenciaisMaster() {
@@ -560,9 +700,11 @@
     if (input.type === 'password') {
       input.type = 'text';
       btn.textContent = '🙈 Ocultar Senha';
+      falarIndex('Senha visível.');
     } else {
       input.type = 'password';
       btn.textContent = '👁️ Mostrar Senha';
+      falarIndex('Senha oculta.');
     }
   }
 
@@ -592,16 +734,18 @@
 
     if (tipo === 'empresa') {
       labelDoc.textContent = 'CNPJ *';
-      inputDoc.placeholder = '000.000/0000-00';
+      inputDoc.placeholder = '00.000.000/0000-00';
       inputDoc.value = formatarCNPJ(inputDoc.value);
       linkProsseguir.href = 'empresa.html';
       linkProsseguir.textContent = 'Continuar para o Cadastro da Empresa';
+      falarIndex('Cadastro de empresa selecionado. Informe o CNPJ.');
     } else {
       labelDoc.textContent = 'CPF *';
       inputDoc.placeholder = '000.000.000-00';
       inputDoc.value = formatarCPF(inputDoc.value);
       linkProsseguir.href = 'candidato.html';
       linkProsseguir.textContent = 'Continuar para o Cadastro do Candidato';
+      falarIndex('Cadastro de candidato selecionado. Informe o CPF.');
     }
 
     document.getElementById('msgRegistroPrimeiroAcesso').classList.add('hidden');
@@ -610,7 +754,7 @@
     inputDoc.focus();
   }
 
-  function salvarCredenciaisPrimeiroAcesso(e) {
+  async function salvarCredenciaisPrimeiroAcesso(e) {
     e.preventDefault();
     if (!categoriaCadastroSelecionada) {
       alert('Escolha primeiro se o cadastro é por CPF ou CNPJ.');
@@ -638,29 +782,17 @@
       return;
     }
 
-    const registro = {
+    const registro = normalizarRegistroUsuario({
       tipo: categoriaCadastroSelecionada,
       documento,
       documentoDigitos,
       email,
       senha,
       registradoEm: new Date().toISOString()
-    };
+    }, categoriaCadastroSelecionada);
 
-    localStorage.setItem('rhSemLimites_primeiroAcesso', JSON.stringify(registro));
-
-    const usuarios = obterUsuariosCadastrados();
-    const indiceExistente = usuarios.findIndex(
-      (u) =>
-        (documentoDigitos && u.documentoDigitos === documentoDigitos) ||
-        (email && String(u.email || '').toLowerCase() === email)
-    );
-    if (indiceExistente >= 0) {
-      usuarios[indiceExistente] = registro;
-    } else {
-      usuarios.push(registro);
-    }
-    localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(usuarios));
+    salvarUsuarioLocal(registro);
+    const resSupa = await sincronizarPrimeiroAcessoSupabase(registro);
 
     const baseHref = categoriaCadastroSelecionada === 'empresa' ? 'empresa.html' : 'candidato.html';
     const params = new URLSearchParams({
@@ -671,8 +803,11 @@
     document.getElementById('linkProsseguirCadastro').href = `${baseHref}?${params.toString()}`;
 
     const msg = document.getElementById('msgRegistroPrimeiroAcesso');
-    msg.textContent = 'Acesso registrado! CPF/CNPJ e e-mail salvos para preencher o formulário.';
+    msg.textContent = resSupa.ok
+      ? 'Acesso registrado no sistema e sincronizado com o banco Supabase!'
+      : 'Acesso registrado localmente! Você já pode continuar para o formulário completo.';
     msg.classList.remove('hidden');
+    falarIndex(msg.textContent);
 
     const blocoProsseguir = document.getElementById('blocoProsseguirCadastro');
     blocoProsseguir.classList.remove('hidden');
@@ -685,7 +820,7 @@
     const campoUsuario = document.getElementById('campoUsuario');
     if (tipo === 'empresa') {
       labelUsuario.innerText = 'CNPJ da Empresa *';
-      campoUsuario.placeholder = '000.000/0000-00';
+      campoUsuario.placeholder = '00.000.000/0000-00';
       if (campoUsuario.value && !/[a-zA-Z@]/.test(campoUsuario.value)) {
         campoUsuario.value = formatarCNPJ(campoUsuario.value);
       }
@@ -698,7 +833,7 @@
     }
   }
 
-  function acaoLogin(e) {
+  async function acaoLogin(e) {
     e.preventDefault();
     limparErroLogin();
 
@@ -714,48 +849,67 @@
       return;
     }
 
-    const usuarios = obterUsuariosCadastrados();
-    const contaEncontrada = usuarios.find((u) => {
-      const emailMatch = u.email && String(u.email).toLowerCase() === usuarioLower;
-      const docMatch = usuarioDigitos && String(u.documento || u.documentoDigitos || '').replace(/\D/g, '') === usuarioDigitos;
-      return emailMatch || docMatch;
-    });
+    const btnEntrar = document.getElementById('btnEntrarLogin');
+    if (btnEntrar) btnEntrar.disabled = true;
 
-    if (!contaEncontrada) {
-      exibirErroLogin('Cadastro não encontrado. Use "Primeiro Acesso / Cadastre-se" para criar sua conta antes de entrar.');
-      return;
-    }
+    try {
+      const usuariosLocais = obterUsuariosCadastradosLocal();
+      let contaEncontrada = usuariosLocais.find(function (u) {
+        const emailMatch = u.email && String(u.email).toLowerCase() === usuarioLower;
+        const docMatch = usuarioDigitos && String(u.documento || u.documentoDigitos || '').replace(/\D/g, '') === usuarioDigitos;
+        return emailMatch || docMatch;
+      });
 
-    if (contaEncontrada.senha && senhaDigitada !== contaEncontrada.senha) {
-      exibirErroLogin('Senha não confere com a cadastrada.');
-      return;
-    }
+      const contaSupa = await buscarUsuarioNoSupabase(usuarioLower, usuarioDigitos, tipoMarcado);
+      if (contaSupa) {
+        contaEncontrada = { ...(contaEncontrada || {}), ...contaSupa };
+        salvarUsuarioLocal(contaEncontrada);
+      }
 
-    const tipoDestino = contaEncontrada.tipo || tipoMarcado;
-    localStorage.setItem('rhSemLimites_usuarioLogado', JSON.stringify(contaEncontrada));
-    localStorage.setItem('rhSemLimites_sessaoAtiva', JSON.stringify({
-      ...contaEncontrada,
-      tipo: tipoDestino,
-      cpfNormalizado: tipoDestino === 'candidato' ? usuarioDigitos : '',
-      cnpjNormalizado: tipoDestino === 'empresa' ? usuarioDigitos : ''
-    }));
+      if (!contaEncontrada) {
+        exibirErroLogin('Cadastro não encontrado. Use "Primeiro Acesso / Cadastre-se" para criar sua conta antes de entrar.');
+        return;
+      }
 
-    alert('Login efetuado com sucesso!');
-    if (tipoDestino === 'empresa') {
-      window.location.href = 'painel-empresa.html';
-    } else {
-      const cpfParam = usuarioDigitos || String(contaEncontrada.documentoDigitos || '').replace(/\D/g, '');
-      window.location.href = cpfParam ? ('painel-candidato.html?cpf=' + cpfParam) : 'painel-candidato.html';
+      if (contaEncontrada.senha && senhaDigitada !== contaEncontrada.senha) {
+        exibirErroLogin('Senha não confere com a cadastrada.');
+        return;
+      }
+
+      const tipoDestino = contaEncontrada.tipo || tipoMarcado;
+      const docFinalDigitos = usuarioDigitos || String(contaEncontrada.documentoDigitos || '').replace(/\D/g, '');
+      const sessaoObj = {
+        ...contaEncontrada,
+        tipo: tipoDestino,
+        cpfNormalizado: tipoDestino === 'candidato' ? docFinalDigitos : '',
+        cnpjNormalizado: tipoDestino === 'empresa' ? docFinalDigitos : ''
+      };
+
+      localStorage.setItem('rhSemLimites_usuarioLogado', JSON.stringify(contaEncontrada));
+      localStorage.setItem('rhSemLimites_sessaoAtiva', JSON.stringify(sessaoObj));
+
+      falarIndex('Login efetuado com sucesso. Redirecionando...');
+      alert('Login efetuado com sucesso!');
+
+      if (tipoDestino === 'empresa') {
+        window.location.href = 'painel-empresa.html';
+      } else {
+        window.location.href = docFinalDigitos ? ('painel-candidato.html?cpf=' + docFinalDigitos) : 'painel-candidato.html';
+      }
+    } finally {
+      if (btnEntrar) btnEntrar.disabled = false;
     }
   }
 
   function abrirFaleConosco() {
     document.getElementById('modalFaleConosco').classList.remove('hidden');
     document.getElementById('nomeContato').focus();
+    falarIndex('Janela Fale Conosco aberta.');
   }
 
   function fecharFaleConosco() {
     document.getElementById('modalFaleConosco').classList.add('hidden');
+    falarIndex('Janela Fale Conosco fechada.');
   }
 
   function abrirRecuperarSenha() {
@@ -763,6 +917,7 @@
     document.getElementById('novaSenhaAdminIndex').required = false;
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
     document.getElementById('dadoRecuperacao').focus();
+    falarIndex('Janela de recuperação de senha aberta.');
   }
 
   function abrirRecuperarSenhaAdmin() {
@@ -773,6 +928,7 @@
     document.getElementById('novaSenhaAdminIndex').required = true;
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
     document.getElementById('novaSenhaAdminIndex').focus();
+    falarIndex('Janela de redefinição de senha do administrador aberta.');
   }
 
   function fecharRecuperarSenha() {
@@ -780,11 +936,14 @@
     document.getElementById('dadoRecuperacao').value = '';
     document.getElementById('novaSenhaAdminIndex').value = '';
     document.getElementById('blocoRedefinirAdmin').classList.add('hidden');
+    falarIndex('Janela de recuperação fechada.');
   }
 
-  function enviarRecuperacaoSenha(e) {
+  async function enviarRecuperacaoSenha(e) {
     e.preventDefault();
     const dado = document.getElementById('dadoRecuperacao').value.trim();
+    const dadoLower = dado.toLowerCase();
+    const dadoDigitos = dado.replace(/\D/g, '');
     const novaSenhaAdmin = document.getElementById('novaSenhaAdminIndex').value.trim();
     const cred = obterCredenciaisMaster();
 
@@ -805,7 +964,28 @@
       return;
     }
 
-    alert('Se o dado informado estiver cadastrado, as instruções de recuperação de senha foram enviadas para o seu e-mail.');
+    const usuarios = obterUsuariosCadastradosLocal();
+    const usuarioEncontrado = usuarios.find(function (u) {
+      const emailMatch = u.email && String(u.email).toLowerCase() === dadoLower;
+      const docMatch = dadoDigitos && String(u.documento || u.documentoDigitos || '').replace(/\D/g, '') === dadoDigitos;
+      return emailMatch || docMatch;
+    });
+
+    const client = obterClienteSupabase();
+    if (client && dadoLower.includes('@') && typeof client.auth?.resetPasswordForEmail === 'function') {
+      try {
+        await client.auth.resetPasswordForEmail(dadoLower, {
+          redirectTo: window.location.origin + '/index.html'
+        });
+      } catch (err) {}
+    }
+
+    if (usuarioEncontrado) {
+      const destinoMsg = usuarioEncontrado.email ? ` para ${usuarioEncontrado.email}` : '';
+      alert(`Solicitação de recuperação registrada${destinoMsg}. Se a sua senha local foi definida no primeiro acesso, você também pode entrar com ela ou concluir seu cadastro.`);
+    } else {
+      alert('Não encontramos um cadastro ativo com esse dado neste dispositivo. Caso ainda não tenha concluído o cadastro, use "Primeiro Acesso / Cadastre-se".');
+    }
     fecharRecuperarSenha();
   }
 
@@ -814,11 +994,13 @@
     document.getElementById('usuarioAdmin').value = cred.usuario;
     document.getElementById('modalAdmin').classList.remove('hidden');
     document.getElementById('senhaAdmin').focus();
+    falarIndex('Janela de acesso restrito do administrador aberta.');
   }
 
   function fecharAdmin() {
     document.getElementById('modalAdmin').classList.add('hidden');
     document.getElementById('senhaAdmin').value = '';
+    falarIndex('Janela do administrador fechada.');
   }
 
   function acessarPainelAdmin(e) {
@@ -840,6 +1022,18 @@
       document.getElementById('senhaAdmin').focus();
     }
   }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      if (!document.getElementById('modalFaleConosco').classList.contains('hidden')) {
+        fecharFaleConosco();
+      } else if (!document.getElementById('modalRecuperarSenha').classList.contains('hidden')) {
+        fecharRecuperarSenha();
+      } else if (!document.getElementById('modalAdmin').classList.contains('hidden')) {
+        fecharAdmin();
+      }
+    }
+  });
 </script>
 
 </body>

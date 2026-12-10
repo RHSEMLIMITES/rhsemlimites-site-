@@ -133,7 +133,6 @@
     input[type="tel"],
     input[type="date"],
     input[type="url"],
-    input[type="file"],
     select,
     textarea {
       width: 100%;
@@ -177,15 +176,6 @@
       border-radius: 8px;
       padding: 14px;
       margin-top: 14px;
-    }
-
-    .conhecendo-box p {
-      margin: 0 0 10px 0;
-      font-size: 0.95rem;
-    }
-
-    .conhecendo-box p:last-child {
-      margin-bottom: 0;
     }
 
     .sanfona-box {
@@ -386,6 +376,7 @@
       display: none !important;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -395,10 +386,10 @@
 
   <div class="accessibility-bar">
     <button type="button" class="btn-acess" id="btnAcessibilidade" aria-expanded="false" aria-controls="painelAcessibilidade" onclick="alternarBloco('painelAcessibilidade', 'btnAcessibilidade')">
-      👁️ Opções de Acessibilidade Visual (Contraste e Fontes)
+      Opções de Acessibilidade Visual (Contraste e Fontes)
     </button>
     <div id="painelAcessibilidade" class="accessibility-controls hidden" style="width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc;">
-      <button type="button" class="btn-acess" onclick="alternarAltoContraste()">👁️ Alto Contraste (Amarelo no Preto)</button>
+      <button type="button" class="btn-acess" onclick="alternarAltoContraste()">Alto Contraste (Amarelo no Preto)</button>
       <button type="button" class="btn-acess" onclick="alterarFonte('aumentar')">A+ Aumentar Fonte</button>
       <button type="button" class="btn-acess" onclick="alterarFonte('diminuir')">A- Diminuir Fonte</button>
     </div>
@@ -409,12 +400,7 @@
   <form id="formCandidato" autocomplete="off" onsubmit="finalizarCadastro(event)" aria-label="Formulário de Cadastro do Candidato">
 
     <fieldset>
-      <legend>1. Dados Pessoais &amp; Foto de Perfil</legend>
-
-      <div class="form-group">
-        <label for="fotoPerfil">Foto de Perfil / Selfie (Opcional):</label>
-        <input type="file" id="fotoPerfil" name="fotoPerfil" accept="image/*" aria-label="Anexar ou tirar foto de perfil">
-      </div>
+      <legend>1. Dados Pessoais</legend>
 
       <div class="form-group">
         <label for="nome">Nome Completo *</label>
@@ -424,7 +410,7 @@
       <div class="form-group">
         <label for="dataNascimento">Data de Nascimento *</label>
         <input type="date" id="dataNascimento" name="dataNascimento" required aria-required="true" onchange="validarIdadeCandidato(this.value)">
-        <div id="avisoIdadeCandidato" class="aviso-idade hidden" role="status" aria-live="polite"></div>
+        <div id="avisoIdadeCandidato" class="aviso-idade bloqueado hidden" role="status" aria-live="polite"></div>
       </div>
 
       <div class="form-group">
@@ -444,7 +430,7 @@
 
       <div class="sanfona-box">
         <button type="button" class="btn-sanfona" id="btnSanfonaSexo" aria-expanded="false" aria-controls="conteudoSanfonaSexo" onclick="alternarSanfonaSexo()">
-          <span id="labelSanfonaSexo">👤 Sexo / Gênero (Clique para escolher)</span>
+          <span id="labelSanfonaSexo">Sexo / Gênero (Clique para escolher)</span>
           <span id="setaSanfonaSexo" aria-hidden="true">▼</span>
         </button>
 
@@ -618,7 +604,7 @@
 
       <div class="sanfona-box">
         <button type="button" class="btn-sanfona" id="btnSanfonaIdiomas" aria-expanded="false" aria-controls="conteudoSanfonaIdiomas" onclick="alternarSanfonaIdiomas()">
-          <span>🌐 Comunicação e Idiomas (Opcional — Clique para abrir)</span>
+          <span>Comunicação e Idiomas (Opcional — Clique para abrir)</span>
           <span id="setaSanfonaIdiomas" aria-hidden="true">▼</span>
         </button>
 
@@ -713,18 +699,6 @@
       </div>
     </fieldset>
 
-    <div class="sanfona-box">
-      <button type="button" class="btn-sanfona" id="btnSanfonaConhecendo" aria-expanded="false" aria-controls="conteudoSanfonaConhecendo" onclick="alternarSanfonaConhecendo()">
-        <span>🏢 Conhecendo a RH Sem Limites (Clique para saber mais)</span>
-        <span id="setaSanfonaConhecendo" aria-hidden="true">▼</span>
-      </button>
-
-      <div id="conteudoSanfonaConhecendo" class="sanfona-conteudo conhecendo-box hidden">
-        <p><strong>Pessoas antes de resultados:</strong> a RH Sem Limites conecta talentos, profissionais PcD, quem busca o primeiro emprego e empresas comprometidas com um onboarding humano e sustentável.</p>
-        <p>No painel do candidato, você conta com apoio da <strong>Jardi</strong> para organizar seu currículo e se preparar para oportunidades alinhadas ao seu perfil e às suas necessidades de acessibilidade.</p>
-      </div>
-    </div>
-
     <fieldset>
       <legend>5. Privacidade e Termos</legend>
 
@@ -734,15 +708,92 @@
       </div>
     </fieldset>
 
-    <button type="submit" class="btn-submit">Concluir Cadastro e Acessar o Painel</button>
+    <button type="submit" id="btnConcluirCadastro" class="btn-submit">Concluir Cadastro e Acessar o Painel</button>
   </form>
 </main>
 
 <script>
+  const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
+  const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+
   const CHAVE_CANDIDATOS = "rhSemLimites_candidatos";
   const CHAVE_CANDIDATO_ATIVO = "rhSemLimites_candidatoAtivo";
   const CHAVE_SESSAO_ATIVA = "rhSemLimites_sessaoAtiva";
   const CHAVE_PROFISSOES_EXTRAS = "rhSemLimites_profissoesExtras";
+
+  let supabaseClientInstance = null;
+
+  function obterClienteSupabase() {
+    if (supabaseClientInstance) return supabaseClientInstance;
+    let url = SUPABASE_URL_PADRAO;
+    let key = SUPABASE_ANON_KEY_PADRAO;
+    try {
+      const cfg = JSON.parse(localStorage.getItem("rhSemLimites_configSistema") || "null");
+      if (cfg && typeof cfg.supabaseUrl === "string" && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+      if (cfg && typeof cfg.supabaseAnonKey === "string" && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+    } catch (e) {}
+    if (window.supabase && typeof window.supabase.createClient === "function" && url && key) {
+      supabaseClientInstance = window.supabase.createClient(url, key);
+    }
+    return supabaseClientInstance;
+  }
+
+  async function buscarCandidatoNoSupabase(cpfLimpo, emailLimpo) {
+    const client = obterClienteSupabase();
+    if (!client) return null;
+    try {
+      if (cpfLimpo) {
+        const { data, error } = await client
+          .from("candidatos")
+          .select("dados_json, nome, cpf, email, whatsapp, cidade, estado, uf")
+          .eq("cpf", cpfLimpo)
+          .limit(1);
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const row = data[0];
+          if (row.dados_json && typeof row.dados_json === "object") {
+            return row.dados_json;
+          }
+          return {
+            nome: row.nome || "",
+            cpf: row.cpf || cpfLimpo,
+            cpfNormalizado: limparDigitos(row.cpf || cpfLimpo),
+            email: row.email || emailLimpo || "",
+            telefone: row.whatsapp || "",
+            endereco: {
+              cidade: row.cidade || "",
+              estado: row.estado || row.uf || ""
+            }
+          };
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function sincronizarCandidatoSupabase(payload) {
+    const client = obterClienteSupabase();
+    if (!client || !payload) return false;
+    try {
+      const ufSigla = (payload.endereco && payload.endereco.estado ? payload.endereco.estado : "").toUpperCase();
+      const cpfLimpo = limparDigitos(payload.cpfNormalizado || payload.cpf || "");
+      const registroBanco = {
+        nome: payload.nome,
+        cpf: cpfLimpo || payload.cpf,
+        email: payload.email,
+        whatsapp: payload.telefone,
+        cidade: payload.endereco ? payload.endereco.cidade : "",
+        estado: ufSigla,
+        uf: ufSigla,
+        dados_json: payload
+      };
+      const { error } = await client
+        .from("candidatos")
+        .upsert(registroBanco, { onConflict: "cpf" });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
 
   const baseProfissoesIniciais = [
     "Açougueiro", "Administrador de Empresas", "Administrador de Redes", "Advogado", "Agente Autônomo de Investimentos",
@@ -832,26 +883,164 @@
     return unicas;
   }
 
-  function preencherDadosIniciaisDaUrl() {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const cpfParam = params.get("cpf");
-      const emailParam = params.get("email");
-      if (cpfParam) {
-        const inputCpf = document.getElementById("cpf");
-        if (inputCpf) {
-          inputCpf.value = cpfParam;
-          mascaraCPF(inputCpf);
+  function aplicarDadosCandidatoNoFormulario(dados) {
+    if (!dados || typeof dados !== "object") return;
+    const form = document.getElementById("formCandidato");
+    if (!form) return;
+
+    if (dados.nome) form.nome.value = dados.nome;
+    if (dados.dataNascimento) {
+      form.dataNascimento.value = dados.dataNascimento;
+      validarIdadeCandidato(dados.dataNascimento);
+    }
+    if (dados.email) form.email.value = dados.email;
+
+    const cpfBruto = dados.cpf || dados.cpfNormalizado || "";
+    if (cpfBruto) {
+      form.cpf.value = cpfBruto;
+      mascaraCPF(form.cpf);
+    }
+
+    if (dados.telefone) {
+      form.telefone.value = dados.telefone;
+      mascaraTelefone(form.telefone);
+    }
+
+    if (dados.sexo) {
+      const radioSexo = form.querySelector(`input[name="sexo"][value="${CSS.escape(dados.sexo)}"]`);
+      if (radioSexo) {
+        radioSexo.checked = true;
+        atualizarResumoSexo(dados.sexo);
+      }
+    }
+
+    const isPcd = Boolean(dados.possuiPcd || String(dados.possuiPcd).toLowerCase() === "sim");
+    const radioPcdSim = document.getElementById("pcdSim");
+    const radioPcdNao = document.getElementById("pcdNao");
+    if (isPcd && radioPcdSim) {
+      radioPcdSim.checked = true;
+      alternarPerguntaPcd(true, true);
+    } else if (radioPcdNao) {
+      radioPcdNao.checked = true;
+      alternarPerguntaPcd(false, true);
+    }
+
+    if (isPcd) {
+      if (dados.tipoPcd && form.tipoPcd) {
+        form.tipoPcd.value = dados.tipoPcd;
+        atualizarCamposPorTipoPcd(dados.tipoPcd);
+      }
+      if (typeof dados.exibirPcdCurriculo === "boolean") {
+        const rExibir = document.getElementById(dados.exibirPcdCurriculo ? "exibirPcdSim" : "exibirPcdNao");
+        if (rExibir) rExibir.checked = true;
+      }
+
+      if (Array.isArray(dados.mobilidade)) {
+        form.querySelectorAll('input[name="mobilidade"]').forEach(cb => {
+          cb.checked = dados.mobilidade.includes(cb.value);
+        });
+      }
+      if (Array.isArray(dados.tecnologia)) {
+        form.querySelectorAll('input[name="tecnologia"]').forEach(cb => {
+          cb.checked = dados.tecnologia.includes(cb.value);
+        });
+      }
+      if (dados.salaSensorial) {
+        const rSala = form.querySelector(`input[name="salaSensorial"][value="${CSS.escape(dados.salaSensorial)}"]`);
+        if (rSala) rSala.checked = true;
+      }
+      if (dados.interpreteLibrasEntrevista) {
+        const rLib = form.querySelector(`input[name="interpreteLibrasEntrevista"][value="${CSS.escape(dados.interpreteLibrasEntrevista)}"]`);
+        if (rLib) {
+          rLib.checked = true;
+          alternarDetalheLibrasEntrevista(dados.interpreteLibrasEntrevista === "Sim");
         }
       }
-      if (emailParam) {
-        const inputEmail = document.getElementById("email");
-        if (inputEmail) inputEmail.value = emailParam;
+      if (dados.detalheLibrasEntrevista && form.detalheLibrasEntrevista) {
+        form.detalheLibrasEntrevista.value = dados.detalheLibrasEntrevista;
       }
+      if (typeof dados.exibirLibrasCurriculo === "boolean") {
+        const rExLib = form.querySelector(`input[name="exibirLibrasCurriculo"][value="${dados.exibirLibrasCurriculo ? "Sim" : "Não"}"]`);
+        if (rExLib) rExLib.checked = true;
+      }
+      if (dados.outrosRecursos && form.outrosRecursos) {
+        form.outrosRecursos.value = dados.outrosRecursos;
+      }
+    }
+
+    const end = dados.endereco || {};
+    if (end.cep) form.cep.value = end.cep;
+    if (end.rua) form.rua.value = end.rua;
+    if (end.numero) form.numero.value = end.numero;
+    if (end.bairro) form.bairro.value = end.bairro;
+    if (end.cidade) form.cidade.value = end.cidade;
+    if (end.estado) form.estado.value = end.estado;
+
+    if (Array.isArray(dados.profissoes)) {
+      profissoesSelecionadas = dados.profissoes.slice(0, 5);
+      renderizarTagsProfissoes();
+    }
+
+    if (dados.escolaridade && form.escolaridade) {
+      form.escolaridade.value = dados.escolaridade;
+    }
+
+    if (dados.fluenciaPortugues && form.fluenciaPortugues) {
+      form.fluenciaPortugues.value = dados.fluenciaPortugues;
+    }
+
+    if (Array.isArray(dados.idiomas)) {
+      form.querySelectorAll('input[name="idiomas"]').forEach(cb => {
+        cb.checked = dados.idiomas.includes(cb.value);
+      });
+    }
+
+    if (dados.detalhesIdiomas && form.detalhesIdiomas) {
+      form.detalhesIdiomas.value = dados.detalhesIdiomas;
+    }
+
+    const isPrimeiro = Boolean(dados.primeiroEmprego);
+    if (form.primeiroEmprego) {
+      form.primeiroEmprego.checked = isPrimeiro;
+      alternarPrimeiroEmprego(isPrimeiro);
+    }
+    if (!isPrimeiro && dados.historicoProfissional && form.historicoProfissional) {
+      form.historicoProfissional.value = dados.historicoProfissional;
+    }
+
+    if (dados.linkedinUrl && form.linkedinUrl) {
+      form.linkedinUrl.value = dados.linkedinUrl;
+    }
+
+    if (Array.isArray(dados.tipoContratacao)) {
+      form.querySelectorAll('input[name="tipoContratacao"]').forEach(cb => {
+        cb.checked = dados.tipoContratacao.includes(cb.value);
+        if (cb.value === "Aprendiz" && cb.checked) {
+          alternarOpcaoAprendiz(true);
+        }
+      });
+    }
+
+    if (dados.modalidade && form.modalidade) {
+      form.modalidade.value = dados.modalidade;
+    }
+    if (dados.cnh && form.cnh) {
+      form.cnh.value = dados.cnh;
+    }
+    if (form.lgpd && dados.primeiroAcessoConcluido) {
+      form.lgpd.checked = true;
+    }
+  }
+
+  function limparSessaoPrimeiroAcesso() {
+    try {
+      localStorage.removeItem(CHAVE_CANDIDATO_ATIVO);
+      localStorage.removeItem(CHAVE_SESSAO_ATIVA);
+      localStorage.removeItem("rhSemLimites_usuarioLogado");
     } catch (e) {}
   }
 
-  function limparFormularioParaNovoCandidato() {
+  async function inicializarFormularioCandidato() {
     const form = document.getElementById("formCandidato");
     if (form) form.reset();
 
@@ -859,7 +1048,7 @@
     renderizarTagsProfissoes();
 
     const labelSexo = document.getElementById("labelSanfonaSexo");
-    if (labelSexo) labelSexo.textContent = "👤 Sexo / Gênero (Clique para escolher)";
+    if (labelSexo) labelSexo.textContent = "Sexo / Gênero (Clique para escolher)";
 
     const avisoIdade = document.getElementById("avisoIdadeCandidato");
     if (avisoIdade) {
@@ -874,11 +1063,84 @@
     if (boxHistorico) boxHistorico.classList.remove("hidden");
 
     alternarPerguntaPcd(false, true);
-    preencherDadosIniciaisDaUrl();
+
+    let cpfParam = "";
+    let emailParam = "";
+    let modoEdicaoParam = false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      cpfParam = limparDigitos(params.get("cpf") || params.get("documento") || "");
+      emailParam = (params.get("email") || "").trim().toLowerCase();
+      modoEdicaoParam = params.get("editar") === "1" || params.get("modo") === "editar";
+    } catch (e) {}
+
+    let candidatoAtivo = null;
+    try {
+      candidatoAtivo = JSON.parse(localStorage.getItem(CHAVE_CANDIDATO_ATIVO) || "null");
+    } catch (e) {}
+
+    let sessaoAtiva = null;
+    try {
+      sessaoAtiva = JSON.parse(localStorage.getItem(CHAVE_SESSAO_ATIVA) || "null");
+    } catch (e) {}
+
+    const cpfBusca = cpfParam || (modoEdicaoParam
+      ? limparDigitos((candidatoAtivo && (candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf)) || (sessaoAtiva && (sessaoAtiva.cpfNormalizado || sessaoAtiva.cpf)) || "")
+      : "");
+    const emailBusca = emailParam || (modoEdicaoParam
+      ? ((candidatoAtivo && (candidatoAtivo.emailNormalizado || candidatoAtivo.email)) || (sessaoAtiva && (sessaoAtiva.emailNormalizado || sessaoAtiva.email)) || "").toLowerCase()
+      : "");
+
+    if (!cpfBusca && !emailBusca && !modoEdicaoParam) {
+      limparSessaoPrimeiroAcesso();
+      return;
+    }
+
+    const lista = lerListaCandidatos();
+    let encontrado = null;
+
+    if (cpfBusca) {
+      encontrado = lista.find(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === cpfBusca);
+    }
+    if (!encontrado && emailBusca) {
+      encontrado = lista.find(c => (c.emailNormalizado || c.email || "").toLowerCase() === emailBusca);
+    }
+    if (!encontrado && candidatoAtivo && cpfBusca && limparDigitos(candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf || "") === cpfBusca) {
+      encontrado = candidatoAtivo;
+    }
+    if (!encontrado && cpfBusca) {
+      encontrado = await buscarCandidatoNoSupabase(cpfBusca, emailBusca);
+      if (encontrado) {
+        const idx = lista.findIndex(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === cpfBusca);
+        if (idx >= 0) lista[idx] = encontrado;
+        else lista.push(encontrado);
+        try {
+          localStorage.setItem(CHAVE_CANDIDATOS, JSON.stringify(lista));
+          localStorage.setItem(CHAVE_CANDIDATO_ATIVO, JSON.stringify(encontrado));
+        } catch (e) {}
+      }
+    }
+
+    if (encontrado && encontrado.nome) {
+      aplicarDadosCandidatoNoFormulario(encontrado);
+    } else {
+      limparSessaoPrimeiroAcesso();
+      if (cpfParam) {
+        const inputCpf = document.getElementById("cpf");
+        if (inputCpf) {
+          inputCpf.value = cpfParam;
+          mascaraCPF(inputCpf);
+        }
+      }
+      if (emailParam) {
+        const inputEmail = document.getElementById("email");
+        if (inputEmail) inputEmail.value = emailParam;
+      }
+    }
   }
 
   window.addEventListener("DOMContentLoaded", () => {
-    limparFormularioParaNovoCandidato();
+    inicializarFormularioCandidato();
   });
 
   function anunciarNVDA(mensagem) {
@@ -921,13 +1183,11 @@
     conteudo.classList.toggle("hidden", !abrir);
     botao.setAttribute("aria-expanded", String(abrir));
     if (seta) seta.textContent = abrir ? "▲" : "▼";
-    anunciarNVDA(abrir ? "Opções de sexo e gênero expandidas." : "Opções de sexo e gênero recolhidas.");
   }
 
   function atualizarResumoSexo(valor) {
     const label = document.getElementById("labelSanfonaSexo");
-    if (label) label.textContent = `👤 Sexo / Gênero: ${valor}`;
-    anunciarNVDA(`Sexo ou gênero selecionado: ${valor}.`);
+    if (label) label.textContent = `Sexo / Gênero: ${valor}`;
   }
 
   function alternarSanfonaIdiomas() {
@@ -940,18 +1200,6 @@
     botao.setAttribute("aria-expanded", String(abrir));
     if (seta) seta.textContent = abrir ? "▲" : "▼";
     anunciarNVDA(abrir ? "Comunicação e idiomas expandidos." : "Comunicação e idiomas recolhidos.");
-  }
-
-  function alternarSanfonaConhecendo() {
-    const conteudo = document.getElementById("conteudoSanfonaConhecendo");
-    const botao = document.getElementById("btnSanfonaConhecendo");
-    const seta = document.getElementById("setaSanfonaConhecendo");
-    if (!conteudo || !botao) return;
-    const abrir = conteudo.classList.contains("hidden");
-    conteudo.classList.toggle("hidden", !abrir);
-    botao.setAttribute("aria-expanded", String(abrir));
-    if (seta) seta.textContent = abrir ? "▲" : "▼";
-    anunciarNVDA(abrir ? "Informações sobre a RH Sem Limites expandidas." : "Informações sobre a RH Sem Limites recolhidas.");
   }
 
   function alternarPerguntaPcd(isPcd, silencioso = false) {
@@ -1033,20 +1281,12 @@
     const aviso = document.getElementById("avisoIdadeCandidato");
     if (!aviso) return;
     const idade = calcularIdade(dataStr);
-    if (idade === null || isNaN(idade)) {
-      aviso.classList.add("hidden");
-      return;
-    }
-    aviso.classList.remove("hidden", "bloqueado", "aprendiz");
-    if (idade < 14) {
-      aviso.classList.add("bloqueado");
-      aviso.textContent = `Idade calculada: ${idade} anos. O cadastro requer idade mínima de 14 anos.`;
-    } else if (idade >= 14 && idade <= 24) {
-      aviso.classList.add("aprendiz");
-      aviso.textContent = `Idade calculada: ${idade} anos. Faixa elegível para Jovem / Menor Aprendiz (14 a 24 anos).`;
+    if (idade !== null && !isNaN(idade) && idade < 14) {
+      aviso.classList.remove("hidden");
+      aviso.textContent = "O cadastro requer idade mínima de 14 anos.";
     } else {
-      aviso.classList.add("aprendiz");
-      aviso.textContent = `Idade calculada: ${idade} anos. Cadastro habilitado para vagas profissionais.`;
+      aviso.textContent = "";
+      aviso.classList.add("hidden");
     }
   }
 
@@ -1228,7 +1468,7 @@
     });
   }
 
-  function finalizarCadastro(event) {
+  async function finalizarCadastro(event) {
     event.preventDefault();
 
     if (profissoesSelecionadas.length === 0) {
@@ -1237,107 +1477,115 @@
       return;
     }
 
-    const form = event.target;
-    const cpfFormatado = form.cpf.value.trim();
-    const cpfLimpo = limparDigitos(cpfFormatado);
-    const emailInformado = form.email.value.trim();
-    const emailLimpo = emailInformado.toLowerCase();
-    const candidatoId = gerarIdCandidato(cpfLimpo, emailLimpo);
-
-    const dataNasc = form.dataNascimento.value;
-    const idade = calcularIdade(dataNasc);
-    const tiposContratacao = Array.from(form.querySelectorAll('input[name="tipoContratacao"]:checked')).map(el => el.value);
-    const menorAprendiz = tiposContratacao.includes("Aprendiz");
-    const primeiroEmprego = Boolean(form.primeiroEmprego && form.primeiroEmprego.checked);
-    const possuiPcd = form.possuiPcd.value === "Sim";
-    const exibirPcdSelecionado = form.querySelector('input[name="exibirPcdCurriculo"]:checked');
-    const exibirPcdCurriculo = possuiPcd ? (exibirPcdSelecionado ? exibirPcdSelecionado.value === "Sim" : false) : false;
-    const interpreteLibrasSel = form.querySelector('input[name="interpreteLibrasEntrevista"]:checked');
-    const exibirLibrasSel = form.querySelector('input[name="exibirLibrasCurriculo"]:checked');
-
-    const listaExistente = lerListaCandidatos();
-    const registroAnterior = listaExistente.find(
-      c => c.id === candidatoId || (limparDigitos(c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
-    );
-
-    const payloadCandidato = {
-      id: candidatoId,
-      cpfNormalizado: cpfLimpo,
-      emailNormalizado: emailLimpo,
-      primeiroAcessoConcluido: true,
-      criadoEm: registroAnterior && registroAnterior.criadoEm ? registroAnterior.criadoEm : new Date().toISOString(),
-      atualizadoEm: new Date().toISOString(),
-      nome: form.nome.value.trim(),
-      dataNascimento: dataNasc,
-      idade,
-      email: emailInformado,
-      cpf: cpfFormatado,
-      telefone: form.telefone.value.trim(),
-      sexo: form.sexo ? form.sexo.value : "",
-      possuiPcd,
-      tipoPcd: possuiPcd ? form.tipoPcd.value : "",
-      exibirPcdCurriculo,
-      mobilidade: Array.from(form.querySelectorAll('input[name="mobilidade"]:checked')).map(el => el.value),
-      tecnologia: Array.from(form.querySelectorAll('input[name="tecnologia"]:checked')).map(el => el.value),
-      salaSensorial: form.salaSensorial ? form.salaSensorial.value : "Não",
-      interpreteLibrasEntrevista: interpreteLibrasSel ? interpreteLibrasSel.value : "Não",
-      detalheLibrasEntrevista: form.detalheLibrasEntrevista ? form.detalheLibrasEntrevista.value.trim() : "",
-      exibirLibrasCurriculo: exibirLibrasSel ? exibirLibrasSel.value === "Sim" : false,
-      outrosRecursos: form.outrosRecursos ? form.outrosRecursos.value.trim() : "",
-      endereco: {
-        cep: form.cep.value.trim(),
-        rua: form.rua.value.trim(),
-        numero: form.numero.value.trim(),
-        bairro: form.bairro.value.trim(),
-        cidade: form.cidade.value.trim(),
-        estado: form.estado.value.trim().toUpperCase()
-      },
-      profissoes: profissoesSelecionadas,
-      escolaridade: form.escolaridade.value,
-      fluenciaPortugues: form.fluenciaPortugues ? form.fluenciaPortugues.value : "Nativo / Fluente",
-      idiomas: Array.from(form.querySelectorAll('input[name="idiomas"]:checked')).map(el => el.value),
-      detalhesIdiomas: form.detalhesIdiomas ? form.detalhesIdiomas.value.trim() : "",
-      primeiroEmprego,
-      menorAprendiz,
-      historicoProfissional: primeiroEmprego ? "" : (form.historicoProfissional ? form.historicoProfissional.value.trim() : ""),
-      linkedinUrl: form.linkedinUrl ? form.linkedinUrl.value.trim() : "",
-      tipoContratacao: tiposContratacao,
-      modalidade: form.modalidade.value,
-      cnh: form.cnh.value,
-      jardiConfig: {
-        modoCurriculo: menorAprendiz ? "menor_aprendiz" : (primeiroEmprego ? "primeiro_emprego" : "profissional"),
-        focoAprendizagem: menorAprendiz,
-        incluirDadosPcdNoCurriculo: exibirPcdCurriculo,
-        incluirLibrasNoCurriculo: exibirLibrasSel ? exibirLibrasSel.value === "Sim" : false,
-        origemComando: "painel_adm_rh_sem_limites"
-      }
-    };
+    const btnSubmit = document.getElementById("btnConcluirCadastro");
+    if (btnSubmit) btnSubmit.disabled = true;
 
     try {
-      const idx = listaExistente.findIndex(
+      const form = event.target;
+      const cpfFormatado = form.cpf.value.trim();
+      const cpfLimpo = limparDigitos(cpfFormatado);
+      const emailInformado = form.email.value.trim();
+      const emailLimpo = emailInformado.toLowerCase();
+      const candidatoId = gerarIdCandidato(cpfLimpo, emailLimpo);
+
+      const dataNasc = form.dataNascimento.value;
+      const idade = calcularIdade(dataNasc);
+      const tiposContratacao = Array.from(form.querySelectorAll('input[name="tipoContratacao"]:checked')).map(el => el.value);
+      const menorAprendiz = tiposContratacao.includes("Aprendiz");
+      const primeiroEmprego = Boolean(form.primeiroEmprego && form.primeiroEmprego.checked);
+      const possuiPcd = form.possuiPcd.value === "Sim";
+      const exibirPcdSelecionado = form.querySelector('input[name="exibirPcdCurriculo"]:checked');
+      const exibirPcdCurriculo = possuiPcd ? (exibirPcdSelecionado ? exibirPcdSelecionado.value === "Sim" : false) : false;
+      const interpreteLibrasSel = form.querySelector('input[name="interpreteLibrasEntrevista"]:checked');
+      const exibirLibrasSel = form.querySelector('input[name="exibirLibrasCurriculo"]:checked');
+
+      const listaExistente = lerListaCandidatos();
+      const registroAnterior = listaExistente.find(
         c => c.id === candidatoId || (limparDigitos(c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
       );
-      if (idx >= 0) {
-        listaExistente[idx] = payloadCandidato;
-      } else {
-        listaExistente.push(payloadCandidato);
-      }
 
-      localStorage.setItem(CHAVE_CANDIDATOS, JSON.stringify(listaExistente));
-      localStorage.setItem(CHAVE_CANDIDATO_ATIVO, JSON.stringify(payloadCandidato));
-      localStorage.setItem(CHAVE_SESSAO_ATIVA, JSON.stringify({
+      const payloadCandidato = {
         id: candidatoId,
-        cpf: cpfFormatado,
         cpfNormalizado: cpfLimpo,
-        email: emailInformado,
         emailNormalizado: emailLimpo,
-        nome: payloadCandidato.nome,
-        autenticadoEm: new Date().toISOString()
-      }));
-    } catch (e) {}
+        primeiroAcessoConcluido: true,
+        criadoEm: registroAnterior && registroAnterior.criadoEm ? registroAnterior.criadoEm : new Date().toISOString(),
+        atualizadoEm: new Date().toISOString(),
+        nome: form.nome.value.trim(),
+        dataNascimento: dataNasc,
+        idade,
+        email: emailInformado,
+        cpf: cpfFormatado,
+        telefone: form.telefone.value.trim(),
+        sexo: form.sexo ? form.sexo.value : "",
+        possuiPcd,
+        tipoPcd: possuiPcd ? form.tipoPcd.value : "",
+        exibirPcdCurriculo,
+        mobilidade: Array.from(form.querySelectorAll('input[name="mobilidade"]:checked')).map(el => el.value),
+        tecnologia: Array.from(form.querySelectorAll('input[name="tecnologia"]:checked')).map(el => el.value),
+        salaSensorial: form.salaSensorial ? form.salaSensorial.value : "Não",
+        interpreteLibrasEntrevista: interpreteLibrasSel ? interpreteLibrasSel.value : "Não",
+        detalheLibrasEntrevista: form.detalheLibrasEntrevista ? form.detalheLibrasEntrevista.value.trim() : "",
+        exibirLibrasCurriculo: exibirLibrasSel ? exibirLibrasSel.value === "Sim" : false,
+        outrosRecursos: form.outrosRecursos ? form.outrosRecursos.value.trim() : "",
+        endereco: {
+          cep: form.cep.value.trim(),
+          rua: form.rua.value.trim(),
+          numero: form.numero.value.trim(),
+          bairro: form.bairro.value.trim(),
+          cidade: form.cidade.value.trim(),
+          estado: form.estado.value.trim().toUpperCase()
+        },
+        profissoes: profissoesSelecionadas,
+        escolaridade: form.escolaridade.value,
+        fluenciaPortugues: form.fluenciaPortugues ? form.fluenciaPortugues.value : "Nativo / Fluente",
+        idiomas: Array.from(form.querySelectorAll('input[name="idiomas"]:checked')).map(el => el.value),
+        detalhesIdiomas: form.detalhesIdiomas ? form.detalhesIdiomas.value.trim() : "",
+        primeiroEmprego,
+        menorAprendiz,
+        historicoProfissional: primeiroEmprego ? "" : (form.historicoProfissional ? form.historicoProfissional.value.trim() : ""),
+        linkedinUrl: form.linkedinUrl ? form.linkedinUrl.value.trim() : "",
+        tipoContratacao: tiposContratacao,
+        modalidade: form.modalidade.value,
+        cnh: form.cnh.value,
+        jardiConfig: {
+          modoCurriculo: menorAprendiz ? "menor_aprendiz" : (primeiroEmprego ? "primeiro_emprego" : "profissional"),
+          focoAprendizagem: menorAprendiz,
+          incluirDadosPcdNoCurriculo: exibirPcdCurriculo,
+          incluirLibrasNoCurriculo: exibirLibrasSel ? exibirLibrasSel.value === "Sim" : false,
+          origemComando: "painel_adm_rh_sem_limites"
+        }
+      };
 
-    limparFormularioParaNovoCandidato();
-    window.location.href = `painel-candidato.html?cpf=${encodeURIComponent(cpfLimpo)}&email=${encodeURIComponent(emailLimpo)}`;
+      try {
+        const idx = listaExistente.findIndex(
+          c => c.id === candidatoId || (limparDigitos(c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
+        );
+        if (idx >= 0) {
+          listaExistente[idx] = payloadCandidato;
+        } else {
+          listaExistente.push(payloadCandidato);
+        }
+
+        localStorage.setItem(CHAVE_CANDIDATOS, JSON.stringify(listaExistente));
+        localStorage.setItem(CHAVE_CANDIDATO_ATIVO, JSON.stringify(payloadCandidato));
+        localStorage.setItem(CHAVE_SESSAO_ATIVA, JSON.stringify({
+          id: candidatoId,
+          cpf: cpfFormatado,
+          cpfNormalizado: cpfLimpo,
+          email: emailInformado,
+          emailNormalizado: emailLimpo,
+          nome: payloadCandidato.nome,
+          autenticadoEm: new Date().toISOString()
+        }));
+      } catch (e) {}
+
+      await sincronizarCandidatoSupabase(payloadCandidato);
+
+      window.location.href = `painel-candidato.html?cpf=${encodeURIComponent(cpfLimpo)}&email=${encodeURIComponent(emailLimpo)}`;
+    } finally {
+      if (btnSubmit) btnSubmit.disabled = false;
+    }
   }
 </script>
 </body>

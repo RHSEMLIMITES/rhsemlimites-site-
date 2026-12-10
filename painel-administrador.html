@@ -311,6 +311,7 @@
 
     .hidden { display: none !important; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -328,7 +329,7 @@
       <button type="button" class="btn-mini" id="btnFonteMenos" onclick="alterarFonte('diminuir')">A- Fonte</button>
     </div>
     <button type="button" class="btn-mini btn-ok" onclick="atualizarSimples()">🔄 Atualizar</button>
-    <button type="button" class="btn-mini btn-block" onclick="sairPainelMaster()">🚪 Sair / Salvar</button>
+    <button type="button" id="btnSairTopo" class="btn-mini btn-block" onclick="sairPainelMaster()">🚪 Sair</button>
   </div>
 </header>
 
@@ -872,13 +873,13 @@
 
     <form onsubmit="salvarLinksPagamento(event)">
       <h3 style="color: var(--primary);">Conexão Banco de Dados (Supabase)</h3>
-      <label><strong>URL do Projeto Supabase:</strong></label>
+      <label for="supabaseUrl"><strong>URL do Projeto Supabase:</strong></label>
       <input type="url" id="supabaseUrl" placeholder="https://seu-projeto.supabase.co">
 
-      <label><strong>Chave Pública Supabase (anon key):</strong></label>
+      <label for="supabaseAnonKey"><strong>Chave Pública Supabase (anon key):</strong></label>
       <input type="text" id="supabaseAnonKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
 
-      <label><strong>URL da Edge Function da Jardi (Supabase):</strong></label>
+      <label for="jardiEdgeUrl"><strong>URL da Edge Function da Jardi (Supabase):</strong></label>
       <input type="url" id="jardiEdgeUrl" placeholder="https://seu-projeto.supabase.co/functions/v1/jardi-ai">
 
       <h3 style="color: var(--primary); margin-top: 20px;">Planos Corporativos (Valores Editáveis & Links Mercado Pago)</h3>
@@ -887,11 +888,11 @@
         <strong>Plano Avulso (1 Vaga)</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor (R$):</label>
+            <label for="valorAvulso">Valor (R$):</label>
             <input type="text" id="valorAvulso" value="50,00">
           </div>
           <div>
-            <label>Link de Pagamento (Mercado Pago):</label>
+            <label for="linkAvulso">Link de Pagamento (Mercado Pago):</label>
             <input type="url" id="linkAvulso" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -906,31 +907,31 @@
         <strong>Plano Base (Até 3 Vagas / Trimestre)</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor Mensal — 1º Ano (50% Desconto — R$):</label>
+            <label for="valorBase">Valor Mensal — 1º Ano (50% Desconto — R$):</label>
             <input type="text" id="valorBase" value="24,95">
           </div>
           <div>
-            <label>Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
+            <label for="linkBase">Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
             <input type="url" id="linkBase" placeholder="https://mpago.la/...">
           </div>
         </div>
         <div class="plan-grid" style="margin-top: 10px;">
           <div>
-            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <label for="valorBaseIntegral">Valor Mensal — Após 12 Meses (Integral — R$):</label>
             <input type="text" id="valorBaseIntegral" value="49,90">
           </div>
           <div>
-            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <label for="linkBasePos12Meses">Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
             <input type="url" id="linkBasePos12Meses" placeholder="https://mpago.la/...">
           </div>
         </div>
         <div class="plan-grid" style="margin-top: 10px;">
           <div>
-            <label>Valor Vaga Avulsa / Excedente — Plano Base (R$):</label>
+            <label for="valorExcedenteBase">Valor Vaga Avulsa / Excedente — Plano Base (R$):</label>
             <input type="text" id="valorExcedenteBase" value="17,00">
           </div>
           <div>
-            <label>Link de Pagamento — Vaga Avulsa / Excedente (Plano Base):</label>
+            <label for="linkExcedenteBase">Link de Pagamento — Vaga Avulsa / Excedente (Plano Base):</label>
             <input type="url" id="linkExcedenteBase" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -940,31 +941,31 @@
         <strong>Plano Intermediário (Até 10 Vagas / Trimestre)</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor Mensal — 1º Ano (50% Desconto — R$):</label>
+            <label for="valorIntermediario">Valor Mensal — 1º Ano (50% Desconto — R$):</label>
             <input type="text" id="valorIntermediario" value="34,95">
           </div>
           <div>
-            <label>Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
+            <label for="linkIntermediario">Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
             <input type="url" id="linkIntermediario" placeholder="https://mpago.la/...">
           </div>
         </div>
         <div class="plan-grid" style="margin-top: 10px;">
           <div>
-            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <label for="valorIntermediarioIntegral">Valor Mensal — Após 12 Meses (Integral — R$):</label>
             <input type="text" id="valorIntermediarioIntegral" value="69,90">
           </div>
           <div>
-            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <label for="linkIntermediarioPos12Meses">Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
             <input type="url" id="linkIntermediarioPos12Meses" placeholder="https://mpago.la/...">
           </div>
         </div>
         <div class="plan-grid" style="margin-top: 10px;">
           <div>
-            <label>Valor Vaga Avulsa / Excedente — Plano Intermediário (R$):</label>
+            <label for="valorExcedenteIntermediario">Valor Vaga Avulsa / Excedente — Plano Intermediário (R$):</label>
             <input type="text" id="valorExcedenteIntermediario" value="16,00">
           </div>
           <div>
-            <label>Link de Pagamento — Vaga Avulsa / Excedente (Plano Intermediário):</label>
+            <label for="linkExcedenteIntermediario">Link de Pagamento — Vaga Avulsa / Excedente (Plano Intermediário):</label>
             <input type="url" id="linkExcedenteIntermediario" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -974,31 +975,31 @@
         <strong>Plano Avançado (Até 20 Vagas / Trimestre)</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor Mensal — 1º Ano (50% Desconto — R$):</label>
+            <label for="valorAvancado">Valor Mensal — 1º Ano (50% Desconto — R$):</label>
             <input type="text" id="valorAvancado" value="49,95">
           </div>
           <div>
-            <label>Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
+            <label for="linkAvancado">Link de Pagamento — 1º Ano (50% Desconto / Mercado Pago):</label>
             <input type="url" id="linkAvancado" placeholder="https://mpago.la/...">
           </div>
         </div>
         <div class="plan-grid" style="margin-top: 10px;">
           <div>
-            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <label for="valorAvancadoIntegral">Valor Mensal — Após 12 Meses (Integral — R$):</label>
             <input type="text" id="valorAvancadoIntegral" value="99,90">
           </div>
           <div>
-            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <label for="linkAvancadoPos12Meses">Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
             <input type="url" id="linkAvancadoPos12Meses" placeholder="https://mpago.la/...">
           </div>
         </div>
         <div class="plan-grid" style="margin-top: 10px;">
           <div>
-            <label>Valor Vaga Avulsa / Excedente — Plano Avançado (R$):</label>
+            <label for="valorExcedenteAvancado">Valor Vaga Avulsa / Excedente — Plano Avançado (R$):</label>
             <input type="text" id="valorExcedenteAvancado" value="15,00">
           </div>
           <div>
-            <label>Link de Pagamento — Vaga Avulsa / Excedente (Plano Avançado):</label>
+            <label for="linkExcedenteAvancado">Link de Pagamento — Vaga Avulsa / Excedente (Plano Avançado):</label>
             <input type="url" id="linkExcedenteAvancado" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -1008,21 +1009,21 @@
         <strong>Plano VIP Corporativo (Publicação Ilimitada)</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor Mensal — 1º Ano / Promocional (50% Desconto — R$):</label>
+            <label for="valorVip">Valor Mensal — 1º Ano / Promocional (50% Desconto — R$):</label>
             <input type="text" id="valorVip" value="99,95">
           </div>
           <div>
-            <label>Link de Pagamento — 1º Ano / Promocional (Mercado Pago):</label>
+            <label for="linkVip">Link de Pagamento — 1º Ano / Promocional (Mercado Pago):</label>
             <input type="url" id="linkVip" placeholder="https://mpago.la/...">
           </div>
         </div>
         <div class="plan-grid" style="margin-top: 10px;">
           <div>
-            <label>Valor Mensal — Após 12 Meses (Integral — R$):</label>
+            <label for="valorVipIntegral">Valor Mensal — Após 12 Meses (Integral — R$):</label>
             <input type="text" id="valorVipIntegral" value="199,90">
           </div>
           <div>
-            <label>Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
+            <label for="linkVipPos12Meses">Link de Pagamento — Após 12 Meses (Valor Integral / Automático após 1 ano):</label>
             <input type="url" id="linkVipPos12Meses" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -1033,11 +1034,11 @@
         <strong>Jardi — Currículo (Candidato)</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor (R$):</label>
+            <label for="valorJardiCandidato">Valor (R$):</label>
             <input type="text" id="valorJardiCandidato" value="4,99">
           </div>
           <div>
-            <label>Link Jardi — Currículo (Mercado Pago):</label>
+            <label for="linkJardiCandidato">Link Jardi — Currículo (Mercado Pago):</label>
             <input type="url" id="linkJardiCandidato" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -1085,11 +1086,11 @@
         <strong>Apoio 1</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor (R$):</label>
+            <label for="valorDoacao1">Valor (R$):</label>
             <input type="text" id="valorDoacao1" value="2,00">
           </div>
           <div>
-            <label>Link de Pagamento (Mercado Pago):</label>
+            <label for="linkDoacao2">Link de Pagamento (Mercado Pago):</label>
             <input type="url" id="linkDoacao2" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -1099,11 +1100,11 @@
         <strong>Apoio 2</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor (R$):</label>
+            <label for="valorDoacao2">Valor (R$):</label>
             <input type="text" id="valorDoacao2" value="5,00">
           </div>
           <div>
-            <label>Link de Pagamento (Mercado Pago):</label>
+            <label for="linkDoacao5">Link de Pagamento (Mercado Pago):</label>
             <input type="url" id="linkDoacao5" placeholder="https://mpago.la/...">
           </div>
         </div>
@@ -1113,51 +1114,51 @@
         <strong>Apoio 3</strong>
         <div class="plan-grid">
           <div>
-            <label>Valor (R$):</label>
+            <label for="valorDoacao3">Valor (R$):</label>
             <input type="text" id="valorDoacao3" value="10,00">
           </div>
           <div>
-            <label>Link de Pagamento (Mercado Pago):</label>
+            <label for="linkDoacao10">Link de Pagamento (Mercado Pago):</label>
             <input type="url" id="linkDoacao10" placeholder="https://mpago.la/...">
           </div>
         </div>
       </div>
 
       <h3 style="color: #6a1b9a; margin-top: 20px;">Trilha do Candidato, Painel da Empresa (Aulas, Dicas, Lives & Passos) e Redes Sociais</h3>
-      <label><strong>Link da 1ª Aula (Painel do Candidato):</strong></label>
+      <label for="linkAula1Candidato"><strong>Link da 1ª Aula (Painel do Candidato):</strong></label>
       <input type="url" id="linkAula1Candidato" placeholder="https://...">
 
-      <label><strong>Link do YouTube — Dicas (Painel do Candidato):</strong></label>
+      <label for="linkYoutubeDicasCandidato"><strong>Link do YouTube — Dicas (Painel do Candidato):</strong></label>
       <input type="url" id="linkYoutubeDicasCandidato" placeholder="https://youtube.com/...">
 
-      <label><strong>Link do YouTube — 3ª Aula (Painel do Candidato):</strong></label>
+      <label for="linkYoutubeAula3Candidato"><strong>Link do YouTube — 3ª Aula (Painel do Candidato):</strong></label>
       <input type="url" id="linkYoutubeAula3Candidato" placeholder="https://youtube.com/...">
 
-      <label><strong>Link das Lives (Painel do Candidato):</strong></label>
+      <label for="linkLivesCandidato"><strong>Link das Lives (Painel do Candidato):</strong></label>
       <input type="url" id="linkLivesCandidato" placeholder="https://...">
 
-      <label><strong>Link das Lives (Painel da Empresa):</strong></label>
+      <label for="linkLivesEmpresa"><strong>Link das Lives (Painel da Empresa):</strong></label>
       <input type="url" id="linkLivesEmpresa" placeholder="https://...">
 
-      <label><strong>Passos 1, 2 e 3 (Painel do Candidato):</strong></label>
+      <label for="passosCandidatoTexto"><strong>Passos 1, 2 e 3 (Painel do Candidato):</strong></label>
       <textarea id="passosCandidatoTexto" rows="3" placeholder="Passo 1: ...&#10;Passo 2: ...&#10;Passo 3: ..."></textarea>
 
-      <label><strong>Link Institucional da Jardi (Vídeo/Apresentação):</strong></label>
+      <label for="linkJardiVideo"><strong>Link Institucional da Jardi (Vídeo/Apresentação):</strong></label>
       <input type="url" id="linkJardiVideo">
 
-      <label><strong>Link Conhecendo a Jardi (Painel da Empresa):</strong></label>
+      <label for="linkConhecendoJardiEmpresa"><strong>Link Conhecendo a Jardi (Painel da Empresa):</strong></label>
       <input type="url" id="linkConhecendoJardiEmpresa" placeholder="https://...">
 
-      <label><strong>Link dos "Passos a Seguir" (Painel do Candidato):</strong></label>
+      <label for="linkPassosCandidato"><strong>Link dos "Passos a Seguir" (Painel do Candidato):</strong></label>
       <input type="url" id="linkPassosCandidato">
 
-      <label><strong>Link do Instagram Oficial:</strong></label>
+      <label for="linkInstagram"><strong>Link do Instagram Oficial:</strong></label>
       <input type="url" id="linkInstagram" value="https://www.instagram.com/rhsemlimites">
 
-      <label><strong>Link do LinkedIn Oficial:</strong></label>
+      <label for="linkLinkedin"><strong>Link do LinkedIn Oficial:</strong></label>
       <input type="url" id="linkLinkedin" value="https://www.linkedin.com/in/odacirdasilveira">
 
-      <label><strong>Link do YouTube Oficial:</strong></label>
+      <label for="linkYoutube"><strong>Link do YouTube Oficial:</strong></label>
       <input type="url" id="linkYoutube">
 
       <button type="submit" class="btn-action" style="background-color: var(--accent); margin-top: 15px;">💾 Salvar e Atualizar Todos os Links e Valores</button>
@@ -1166,6 +1167,9 @@
 </main>
 
 <script>
+  const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
+  const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+
   const CREDENCIAIS_PADRAO = {
     usuario: 'adm-odacir',
     senha: 'adm1234'
@@ -1221,6 +1225,7 @@
     DF: ['Brasília']
   };
 
+  let supabaseClientMaster = null;
   let empresasCache = [];
   let candidatosCache = [];
   let vagasCache = [];
@@ -1232,6 +1237,156 @@
   let filtroListaJardi = 'todos';
   let jardiLiberadaAvulso = false;
   let jardiLiberada499 = false;
+
+  function escaparHtml(valor) {
+    return String(valor || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function escaparJs(valor) {
+    return String(valor || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '\\"')
+      .replace(/\n/g, ' ')
+      .replace(/\r/g, '');
+  }
+
+  function obterConexaoSupabase() {
+    let url = SUPABASE_URL_PADRAO;
+    let key = SUPABASE_ANON_KEY_PADRAO;
+    try {
+      const cfgMaster = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+      const cfgSistema = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || '{}');
+      if (cfgMaster && typeof cfgMaster.supabaseUrl === 'string' && cfgMaster.supabaseUrl.trim()) {
+        url = cfgMaster.supabaseUrl.trim();
+      } else if (cfgSistema && typeof cfgSistema.supabaseUrl === 'string' && cfgSistema.supabaseUrl.trim()) {
+        url = cfgSistema.supabaseUrl.trim();
+      }
+      if (cfgMaster && typeof cfgMaster.supabaseAnonKey === 'string' && cfgMaster.supabaseAnonKey.trim()) {
+        key = cfgMaster.supabaseAnonKey.trim();
+      } else if (cfgSistema && typeof cfgSistema.supabaseAnonKey === 'string' && cfgSistema.supabaseAnonKey.trim()) {
+        key = cfgSistema.supabaseAnonKey.trim();
+      }
+    } catch (e) {}
+
+    if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
+      if (!supabaseClientMaster || supabaseClientMaster.__rhUrl !== url || supabaseClientMaster.__rhKey !== key) {
+        supabaseClientMaster = window.supabase.createClient(url, key);
+        supabaseClientMaster.__rhUrl = url;
+        supabaseClientMaster.__rhKey = key;
+      }
+    }
+    return { url: url.replace(/\/$/, ''), key, client: supabaseClientMaster };
+  }
+
+  function espelharConfigSistemaLocal(configObj) {
+    try {
+      const atualSistema = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || '{}');
+      const espelho = {
+        ...atualSistema,
+        supabaseUrl: configObj.supabaseUrl || SUPABASE_URL_PADRAO,
+        supabaseAnonKey: configObj.supabaseAnonKey || SUPABASE_ANON_KEY_PADRAO,
+        jardiEdgeUrl: configObj.jardiEdgeUrl || '',
+        statusJardi: configObj.statusJardi || 'ativa',
+        jardiLiberadaAvulso: Boolean(configObj.jardiLiberadaAvulso),
+        jardiLiberada499: Boolean(configObj.jardiLiberada499),
+        atualizadoEm: new Date().toISOString()
+      };
+      localStorage.setItem('rhSemLimites_configSistema', JSON.stringify(espelho));
+    } catch (e) {}
+  }
+
+  async function sincronizarConfigNoSupabase(configObj) {
+    const { client } = obterConexaoSupabase();
+    if (!client || !configObj) return false;
+    try {
+      const payload = {
+        id: 'master_config',
+        chave: 'master_config',
+        supabase_url: configObj.supabaseUrl || SUPABASE_URL_PADRAO,
+        supabase_anon_key: configObj.supabaseAnonKey || SUPABASE_ANON_KEY_PADRAO,
+        dados_json: configObj,
+        atualizado_em: new Date().toISOString()
+      };
+      const { error } = await client
+        .from('config_sistema')
+        .upsert(payload, { onConflict: 'id' });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function sincronizarEmpresaNoSupabase(empObj) {
+    const { client } = obterConexaoSupabase();
+    if (!client || !empObj) return false;
+    const cnpjLimpo = somenteDigitos(empObj.cnpjNormalizado || empObj.cnpj || '');
+    if (!cnpjLimpo) return false;
+    const ufSigla = obterEstadoRegistro(empObj);
+    try {
+      const { error } = await client
+        .from('empresas')
+        .upsert({
+          id: empObj.id || ('emp_' + cnpjLimpo),
+          cnpj: cnpjLimpo,
+          razao_social: empObj.razaoSocial || empObj.nome || '',
+          nome_fantasia: empObj.nomeFantasia || empObj.razaoSocial || empObj.nome || '',
+          email: empObj.email || '',
+          whatsapp: empObj.whatsapp || empObj.telefone || '',
+          cidade: obterCidadeRegistro(empObj),
+          estado: ufSigla,
+          uf: ufSigla,
+          dados_json: empObj
+        }, { onConflict: 'cnpj' });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function sincronizarVagaNoSupabase(vagaObj) {
+    const { client } = obterConexaoSupabase();
+    if (!client || !vagaObj || !vagaObj.id) return false;
+    const ufSigla = obterEstadoRegistro(vagaObj);
+    try {
+      const { error } = await client
+        .from('vagas')
+        .upsert({
+          id: vagaObj.id,
+          titulo: vagaObj.titulo || vagaObj.cargo || vagaObj.nome || '',
+          cargo: vagaObj.cargo || vagaObj.titulo || vagaObj.nome || '',
+          empresa: vagaObj.empresa || vagaObj.nomeEmpresa || '',
+          empresa_cnpj: somenteDigitos(vagaObj.empresaCnpj || ''),
+          cidade: obterCidadeRegistro(vagaObj),
+          estado: ufSigla,
+          uf: ufSigla,
+          status: vagaObj.status || (vagaObj.pausada ? 'pausada' : 'ativa'),
+          dados_json: vagaObj
+        }, { onConflict: 'id' });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function excluirVagaNoSupabase(vagaId) {
+    const { client } = obterConexaoSupabase();
+    if (!client || !vagaId) return false;
+    try {
+      const { error } = await client
+        .from('vagas')
+        .delete()
+        .eq('id', vagaId);
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1279,9 +1434,13 @@
   }
 
   function sairPainelMaster() {
-    sincronizarDados();
-    anunciarNvda('Dados salvos e painel atualizado.');
-    alert('Dados atualizados no Painel Master.');
+    try {
+      const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+      espelharConfigSistemaLocal(config);
+      sessionStorage.removeItem('rhSemLimites_sessaoMaster');
+    } catch (e) {}
+    anunciarNvda('Saindo do Painel Master.');
+    window.location.href = 'index.html';
   }
 
   async function atualizarSimples() {
@@ -1290,58 +1449,70 @@
     alert('Dados atualizados.');
   }
 
+  function aplicarConfigNaTela(configSalva) {
+    if (!configSalva || typeof configSalva !== 'object') return;
+
+    CAMPOS_CONFIG.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && configSalva[id] !== undefined && configSalva[id] !== null && String(configSalva[id]).trim() !== '') {
+        el.value = configSalva[id];
+      }
+    });
+
+    if (typeof configSalva.palavrasBloqueadas === 'string') {
+      document.getElementById('listaPalavrasBloqueadas').value = configSalva.palavrasBloqueadas;
+    }
+    if (configSalva.statusJardi) {
+      document.getElementById('statusJardi').value = configSalva.statusJardi;
+    }
+    if (configSalva.diretrizesJardiModos) {
+      if (typeof configSalva.diretrizesJardiModos.curriculo === 'string') {
+        document.getElementById('diretrizesJardiCurriculo').value = configSalva.diretrizesJardiModos.curriculo;
+      }
+      if (typeof configSalva.diretrizesJardiModos.vaga === 'string') {
+        document.getElementById('diretrizesJardiVaga').value = configSalva.diretrizesJardiModos.vaga;
+      }
+      if (typeof configSalva.diretrizesJardiModos.triagem === 'string') {
+        document.getElementById('diretrizesJardiTriagem').value = configSalva.diretrizesJardiModos.triagem;
+      }
+    }
+
+    if (typeof configSalva.passosCandidatoTexto === 'string') {
+      document.getElementById('passosCandidatoTexto').value = configSalva.passosCandidatoTexto;
+    }
+
+    jardiLiberadaAvulso = Boolean(configSalva.jardiLiberadaAvulso);
+    jardiLiberada499 = Boolean(configSalva.jardiLiberada499);
+    atualizarEstadoAvulso();
+    atualizarEstado499();
+
+    if (configSalva.conhecendoRh) {
+      const rh = configSalva.conhecendoRh;
+      document.getElementById('rhHistorico').value = rh.historico || '';
+      document.getElementById('rhMissao').value = rh.missao || '';
+      document.getElementById('rhVisao').value = rh.visao || '';
+      document.getElementById('rhValores').value = rh.valores || '';
+      preencherResumoConhecendoRh(rh);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const cred = obterCredenciaisMaster();
     document.getElementById('usuarioMaster').value = cred.usuario;
 
+    let configSalva = {};
     try {
-      const configSalva = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
-      CAMPOS_CONFIG.forEach(id => {
-        const el = document.getElementById(id);
-        if (el && configSalva[id]) {
-          el.value = configSalva[id];
-        }
-      });
-
-      if (configSalva.palavrasBloqueadas) {
-        document.getElementById('listaPalavrasBloqueadas').value = configSalva.palavrasBloqueadas;
-      }
-      if (configSalva.statusJardi) {
-        document.getElementById('statusJardi').value = configSalva.statusJardi;
-      }
-      if (configSalva.diretrizesJardiModos) {
-        if (typeof configSalva.diretrizesJardiModos.curriculo === 'string') {
-          document.getElementById('diretrizesJardiCurriculo').value = configSalva.diretrizesJardiModos.curriculo;
-        }
-        if (typeof configSalva.diretrizesJardiModos.vaga === 'string') {
-          document.getElementById('diretrizesJardiVaga').value = configSalva.diretrizesJardiModos.vaga;
-        }
-        if (typeof configSalva.diretrizesJardiModos.triagem === 'string') {
-          document.getElementById('diretrizesJardiTriagem').value = configSalva.diretrizesJardiModos.triagem;
-        }
-      }
-
-      if (typeof configSalva.passosCandidatoTexto === 'string') {
-        document.getElementById('passosCandidatoTexto').value = configSalva.passosCandidatoTexto;
-      }
-
-      jardiLiberadaAvulso = Boolean(configSalva.jardiLiberadaAvulso);
-      jardiLiberada499 = Boolean(configSalva.jardiLiberada499);
-      atualizarEstadoAvulso();
-      atualizarEstado499();
-
-      if (configSalva.conhecendoRh) {
-        const rh = configSalva.conhecendoRh;
-        document.getElementById('rhHistorico').value = rh.historico || '';
-        document.getElementById('rhMissao').value = rh.missao || '';
-        document.getElementById('rhVisao').value = rh.visao || '';
-        document.getElementById('rhValores').value = rh.valores || '';
-        preencherResumoConhecendoRh(rh);
-      }
+      configSalva = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     } catch (e) {
-      console.log('Erro ao carregar configurações locais:', e);
+      configSalva = {};
     }
 
+    if (!configSalva.supabaseUrl) configSalva.supabaseUrl = SUPABASE_URL_PADRAO;
+    if (!configSalva.supabaseAnonKey) configSalva.supabaseAnonKey = SUPABASE_ANON_KEY_PADRAO;
+    localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(configSalva));
+    espelharConfigSistemaLocal(configSalva);
+
+    aplicarConfigNaTela(configSalva);
     purgarLixeira90Dias();
     sincronizarDados();
   });
@@ -1350,21 +1521,35 @@
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     const meses = Number(mesesVinculo || 0);
     const mapa = {
-      base: { inicial: config.linkBase || '', pos12: config.linkBasePos12Meses || '' },
-      intermediario: { inicial: config.linkIntermediario || '', pos12: config.linkIntermediarioPos12Meses || '' },
-      avancado: { inicial: config.linkAvancado || '', pos12: config.linkAvancadoPos12Meses || '' },
-      vip: { inicial: config.linkVip || '', pos12: config.linkVipPos12Meses || '' }
+      base: {
+        inicial: config.linkBase || '',
+        pos12: config.linkBasePos12Meses || config.linkBaseRecorrente || config.linkPlanoRecorrente || ''
+      },
+      intermediario: {
+        inicial: config.linkIntermediario || '',
+        pos12: config.linkIntermediarioPos12Meses || config.linkIntermediarioRecorrente || config.linkPlanoRecorrente || ''
+      },
+      avancado: {
+        inicial: config.linkAvancado || '',
+        pos12: config.linkAvancadoPos12Meses || config.linkAvancadoRecorrente || config.linkPlanoRecorrente || ''
+      },
+      vip: {
+        inicial: config.linkVip || '',
+        pos12: config.linkVipPos12Meses || config.linkVipRecorrente || config.linkPlanoRecorrente || ''
+      }
     };
     const item = mapa[plano] || { inicial: '', pos12: '' };
     return (meses >= 12 && item.pos12) ? item.pos12 : item.inicial;
   }
 
-  function definirCadeadoAvulso(aberto) {
+  async function definirCadeadoAvulso(aberto) {
     jardiLiberadaAvulso = Boolean(aberto);
     atualizarEstadoAvulso();
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     config.jardiLiberadaAvulso = jardiLiberadaAvulso;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    espelharConfigSistemaLocal(config);
+    await sincronizarConfigNoSupabase(config);
     anunciarNvda(jardiLiberadaAvulso ? 'Cadeado aberto: Jardi liberada no plano avulso.' : 'Cadeado fechado: Jardi bloqueada no plano avulso.');
   }
 
@@ -1382,12 +1567,14 @@
       : '🔒 Cadeado Fechado (Jardi Bloqueada no Avulso)';
   }
 
-  function definirCadeadoServico499(aberto) {
+  async function definirCadeadoServico499(aberto) {
     jardiLiberada499 = Boolean(aberto);
     atualizarEstado499();
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     config.jardiLiberada499 = jardiLiberada499;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    espelharConfigSistemaLocal(config);
+    await sincronizarConfigNoSupabase(config);
     anunciarNvda(jardiLiberada499 ? 'Cadeado aberto: Jardi de 4 e 99 liberada.' : 'Cadeado fechado: Jardi de 4 e 99 bloqueada.');
   }
 
@@ -1412,7 +1599,7 @@
     document.getElementById('viewValores').textContent = rh.valores || '—';
   }
 
-  function salvarConhecendoRh() {
+  async function salvarConhecendoRh() {
     const rh = {
       historico: document.getElementById('rhHistorico').value.trim(),
       missao: document.getElementById('rhMissao').value.trim(),
@@ -1421,7 +1608,10 @@
     };
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     config.conhecendoRh = rh;
+    config.sobreRhSemLimites = rh;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    espelharConfigSistemaLocal(config);
+    await sincronizarConfigNoSupabase(config);
 
     preencherResumoConhecendoRh(rh);
     document.getElementById('camposConhecendoRhEdit').classList.add('hidden');
@@ -1450,19 +1640,30 @@
     }
   }
 
+  function extrairRegistroNuvem(item) {
+    if (item && typeof item === 'object' && item.dados_json && typeof item.dados_json === 'object') {
+      return { ...item.dados_json, ...item };
+    }
+    return item;
+  }
+
   function lerLista(chave, chaveUnico) {
     let lista = [];
     try {
       const raw = JSON.parse(localStorage.getItem(chave) || '[]');
-      if (Array.isArray(raw)) lista = raw;
+      if (Array.isArray(raw)) lista = raw.map(extrairRegistroNuvem);
     } catch (e) {}
 
     if (chaveUnico) {
       try {
-        const ativo = JSON.parse(localStorage.getItem(chaveUnico) || 'null');
+        const ativoRaw = JSON.parse(localStorage.getItem(chaveUnico) || 'null');
+        const ativo = extrairRegistroNuvem(ativoRaw);
         if (ativo && typeof ativo === 'object') {
-          const id = ativo.cpf || ativo.cnpj || ativo.email || ativo.nome;
-          const existe = lista.some(item => (item.cpf || item.cnpj || item.email || item.nome) === id);
+          const id = somenteDigitos(ativo.cpf || ativo.cpfNormalizado || ativo.cnpj || ativo.cnpjNormalizado) || ativo.email || ativo.nome || ativo.nomeFantasia;
+          const existe = lista.some(item => {
+            const idItem = somenteDigitos(item.cpf || item.cpfNormalizado || item.cnpj || item.cnpjNormalizado) || item.email || item.nome || item.nomeFantasia;
+            return idItem && idItem === id;
+          });
           if (!existe && id) lista.push(ativo);
         }
       } catch (e) {}
@@ -1676,27 +1877,27 @@
 
     const ufsOrdenadas = Array.from(ufsSet).sort();
     selEstado.innerHTML = '<option value="TODOS">Todos os Estados</option>' +
-      ufsOrdenadas.map(uf => `<option value="${uf}">${uf}</option>`).join('');
+      ufsOrdenadas.map(uf => `<option value="${escaparHtml(uf)}">${escaparHtml(uf)}</option>`).join('');
     if (estadoAnterior === 'TODOS' || ufsOrdenadas.includes(estadoAnterior)) {
       selEstado.value = estadoAnterior;
     }
 
     if (selEstadoManual) {
       const atualManual = selEstadoManual.value || (selEstado.value !== 'TODOS' ? selEstado.value : 'SC');
-      selEstadoManual.innerHTML = ufsOrdenadas.map(uf => `<option value="${uf}">${uf}</option>`).join('');
+      selEstadoManual.innerHTML = ufsOrdenadas.map(uf => `<option value="${escaparHtml(uf)}">${escaparHtml(uf)}</option>`).join('');
       selEstadoManual.value = ufsOrdenadas.includes(atualManual) ? atualManual : 'SC';
     }
 
     const cidadesOrdenadas = obterListaCidadesParaEstado(selEstado.value);
     selCidade.innerHTML = '<option value="TODAS">Todas as Cidades</option>' +
-      cidadesOrdenadas.map(cid => `<option value="${cid}">${cid}</option>`).join('');
+      cidadesOrdenadas.map(cid => `<option value="${escaparHtml(cid)}">${escaparHtml(cid)}</option>`).join('');
     if (cidadeAnterior === 'TODAS' || cidadesOrdenadas.includes(cidadeAnterior)) {
       selCidade.value = cidadeAnterior;
     }
 
     const cargosOrdenados = Array.from(cargosSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
     selCargo.innerHTML = '<option value="TODOS">Todos os Cargos</option>' +
-      cargosOrdenados.map(cargo => `<option value="${cargo}">${cargo}</option>`).join('');
+      cargosOrdenados.map(cargo => `<option value="${escaparHtml(cargo)}">${escaparHtml(cargo)}</option>`).join('');
     if (cargoAnterior === 'TODOS' || cargosOrdenados.includes(cargoAnterior)) {
       selCargo.value = cargoAnterior;
     }
@@ -1880,19 +2081,19 @@
     const listaEstadosEl = document.getElementById('listaRadarEstados');
     const entriesEst = Object.entries(contagemEstados).sort((a, b) => b[1] - a[1]);
     listaEstadosEl.innerHTML = entriesEst.length
-      ? entriesEst.map(([uf, qtd]) => `<li><span>${uf}</span><strong>${qtd}</strong></li>`).join('')
+      ? entriesEst.map(([uf, qtd]) => `<li><span>${escaparHtml(uf)}</span><strong>${Number(qtd || 0)}</strong></li>`).join('')
       : '<li><span>Nenhum registro</span><strong>0</strong></li>';
 
     const listaCidadesEl = document.getElementById('listaRadarCidades');
     const entriesCid = Object.entries(contagemCidades).sort((a, b) => b[1] - a[1]);
     listaCidadesEl.innerHTML = entriesCid.length
-      ? entriesCid.map(([cid, qtd]) => `<li><span>${cid}</span><strong>${qtd}</strong></li>`).join('')
+      ? entriesCid.map(([cid, qtd]) => `<li><span>${escaparHtml(cid)}</span><strong>${Number(qtd || 0)}</strong></li>`).join('')
       : '<li><span>Nenhum registro</span><strong>0</strong></li>';
 
     const listaCargosEl = document.getElementById('listaRadarCargos');
     const entriesCargo = Object.entries(contagemCargos).sort((a, b) => b[1] - a[1]);
     listaCargosEl.innerHTML = entriesCargo.length
-      ? entriesCargo.map(([cargo, qtd]) => `<li><span>${cargo}</span><strong>${qtd}</strong></li>`).join('')
+      ? entriesCargo.map(([cargo, qtd]) => `<li><span>${escaparHtml(cargo)}</span><strong>${Number(qtd || 0)}</strong></li>`).join('')
       : '<li><span>Nenhum registro</span><strong>0</strong></li>';
 
     const localDescricao = cidSel !== 'TODAS'
@@ -1908,7 +2109,7 @@
 
     const tbodyRadar = document.getElementById('tabelaRadarVagasBody');
     if (!vagasFiltradas.length) {
-      tbodyRadar.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhuma vaga disponível para ${localDescricao}${cargoDescricao}.</td></tr>`;
+      tbodyRadar.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhuma vaga disponível para ${escaparHtml(localDescricao)}${escaparHtml(cargoDescricao)}.</td></tr>`;
     } else {
       tbodyRadar.innerHTML = vagasFiltradas.map(v => {
         const titulo = normalizarCargoRadar(v.titulo || v.cargo || v.nome || 'Vaga');
@@ -1922,11 +2123,11 @@
         }
         return `
           <tr>
-            <td><strong>${titulo}</strong></td>
-            <td>${cidUf}</td>
-            <td>${emp}</td>
-            <td>${foco}</td>
-            <td><button type="button" class="btn-mini btn-ok" onclick="prepararDivulgacaoVagaEspecifica('${titulo.replace(/'/g, "\\'")}', '${cidUf.replace(/'/g, "\\'")}', '${emp.replace(/'/g, "\\'")}')">📣 Divulgar</button></td>
+            <td><strong>${escaparHtml(titulo)}</strong></td>
+            <td>${escaparHtml(cidUf)}</td>
+            <td>${escaparHtml(emp)}</td>
+            <td>${escaparHtml(foco)}</td>
+            <td><button type="button" class="btn-mini btn-ok" onclick="prepararDivulgacaoVagaEspecifica('${escaparJs(titulo)}', '${escaparJs(cidUf)}', '${escaparJs(emp)}')">📣 Divulgar</button></td>
           </tr>
         `;
       }).join('');
@@ -2032,13 +2233,15 @@
 
   function ehFilantropica(emp) {
     const tipo = String(
-      emp.natureza || emp.tipoInstituicao || emp.ramo || emp.filantropica || ''
+      emp.natureza || emp.naturezaJuridica || emp.tipoInstituicao || emp.ramo || emp.filantropica || ''
     ).toLowerCase();
     return (
       emp.filantropica === true ||
       tipo.includes('filantr') ||
       tipo.includes('terceiro setor') ||
       tipo.includes('ong') ||
+      tipo.includes('osc') ||
+      tipo.includes('cooperativa') ||
       tipo.includes('associa') ||
       tipo.includes('sem fins')
     );
@@ -2080,42 +2283,80 @@
     return '<span class="badge-status st-ativo">🟢 Ativo</span>';
   }
 
-  function alterarPublicacaoEmpresa(idx, liberar) {
+  async function alterarPublicacaoEmpresa(idx, liberar) {
     const empAlvo = empresasCache[idx];
     if (!empAlvo) return;
 
     const lista = lerLista('rhSemLimites_empresas', 'rhSemLimites_empresaAtiva');
-    const idAlvo = empAlvo.cnpj || empAlvo.email || empAlvo.nomeFantasia || empAlvo.nome;
+    const cnpjAlvo = somenteDigitos(empAlvo.cnpjNormalizado || empAlvo.cnpj || '');
+    const idAlvo = cnpjAlvo || String(empAlvo.email || empAlvo.nomeFantasia || empAlvo.nome || '').toLowerCase();
+
+    let empresaAtualizadaRef = null;
 
     const atualizada = lista.map(item => {
-      const idItem = item.cnpj || item.email || item.nomeFantasia || item.nome;
-      if (idItem === idAlvo) {
-        return {
-          ...item,
+      const itemLimpo = extrairRegistroNuvem(item);
+      const cnpjItem = somenteDigitos(itemLimpo.cnpjNormalizado || itemLimpo.cnpj || '');
+      const idItem = cnpjItem || String(itemLimpo.email || itemLimpo.nomeFantasia || itemLimpo.nome || '').toLowerCase();
+      if (idItem && idItem === idAlvo) {
+        const estadoPlanoBase = (itemLimpo.estadoPlano && typeof itemLimpo.estadoPlano === 'object')
+          ? itemLimpo.estadoPlano
+          : {};
+        const novaEmp = {
+          ...itemLimpo,
           pagamentoConfirmado: liberar,
           publicacaoBloqueada: !liberar,
-          statusFinanceiro: liberar ? 'ativo' : 'pendente'
+          statusFinanceiro: liberar ? 'ativo' : 'pendente',
+          estadoPlano: {
+            ...estadoPlanoBase,
+            pagamentoConfirmado: liberar,
+            dataUltimaConfirmacaoPagamento: liberar ? new Date().toISOString() : (estadoPlanoBase.dataUltimaConfirmacaoPagamento || null)
+          },
+          atualizadoEm: new Date().toISOString()
         };
+        empresaAtualizadaRef = novaEmp;
+        return novaEmp;
       }
-      return item;
+      return itemLimpo;
     });
 
     localStorage.setItem('rhSemLimites_empresas', JSON.stringify(atualizada));
 
+    if (cnpjAlvo && empresaAtualizadaRef && empresaAtualizadaRef.estadoPlano) {
+      try {
+        localStorage.setItem(`rhSemLimites_estadoPlano_${cnpjAlvo}`, JSON.stringify(empresaAtualizadaRef.estadoPlano));
+      } catch (e) {}
+    }
+
     try {
-      const ativa = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
+      const ativaRaw = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
+      const ativa = extrairRegistroNuvem(ativaRaw);
       if (ativa) {
-        const idAtiva = ativa.cnpj || ativa.email || ativa.nomeFantasia || ativa.nome;
-        if (idAtiva === idAlvo) {
-          ativa.pagamentoConfirmado = liberar;
-          ativa.publicacaoBloqueada = !liberar;
-          ativa.statusFinanceiro = liberar ? 'ativo' : 'pendente';
-          localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(ativa));
+        const cnpjAtiva = somenteDigitos(ativa.cnpjNormalizado || ativa.cnpj || '');
+        const idAtiva = cnpjAtiva || String(ativa.email || ativa.nomeFantasia || ativa.nome || '').toLowerCase();
+        if (idAtiva && idAtiva === idAlvo) {
+          const estadoPlanoAtiva = (ativa.estadoPlano && typeof ativa.estadoPlano === 'object') ? ativa.estadoPlano : {};
+          const novaAtiva = {
+            ...ativa,
+            pagamentoConfirmado: liberar,
+            publicacaoBloqueada: !liberar,
+            statusFinanceiro: liberar ? 'ativo' : 'pendente',
+            estadoPlano: {
+              ...estadoPlanoAtiva,
+              pagamentoConfirmado: liberar
+            },
+            atualizadoEm: new Date().toISOString()
+          };
+          localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(novaAtiva));
+          localStorage.setItem('rhSemLimites_estadoPlanoEmpresa', JSON.stringify(novaAtiva.estadoPlano));
         }
       }
     } catch (e) {}
 
-    sincronizarDados();
+    if (empresaAtualizadaRef) {
+      await sincronizarEmpresaNoSupabase(empresaAtualizadaRef);
+    }
+
+    await sincronizarDados();
     alert(liberar
       ? 'Publicação da empresa LIBERADA manualmente com sucesso!'
       : 'Publicação da empresa BLOQUEADA por falta de confirmação de pagamento.');
@@ -2128,18 +2369,20 @@
     const cont = document.getElementById('detalheEmpresaConteudo');
     const nomeCompleto = emp.razaoSocial || emp.nomeFantasia || emp.nome || 'Empresa';
     const fantasia = emp.nomeFantasia || '—';
+    const cnpjFmt = emp.cnpj || somenteDigitos(emp.cnpjNormalizado) || '—';
     const zap = emp.whatsapp || emp.telefone || '—';
     const email = emp.email || '—';
     const cidadeUf = [obterCidadeRegistro(emp), obterEstadoRegistro(emp)].filter(Boolean).join(' / ') || '—';
     const resp = obterResponsavelEmpresa(emp);
 
     cont.innerHTML = `
-      <p style="margin:4px 0;"><strong>Nome / Razão Social:</strong> ${nomeCompleto}</p>
-      <p style="margin:4px 0;"><strong>Nome Fantasia:</strong> ${fantasia}</p>
-      <p style="margin:4px 0;"><strong>Telefone / WhatsApp:</strong> ${zap}</p>
-      <p style="margin:4px 0;"><strong>E-mail:</strong> ${email}</p>
-      <p style="margin:4px 0;"><strong>Cidade / UF:</strong> ${cidadeUf}</p>
-      <p style="margin:4px 0;"><strong>Responsável:</strong> ${resp}</p>
+      <p style="margin:4px 0;"><strong>Nome / Razão Social:</strong> ${escaparHtml(nomeCompleto)}</p>
+      <p style="margin:4px 0;"><strong>Nome Fantasia:</strong> ${escaparHtml(fantasia)}</p>
+      <p style="margin:4px 0;"><strong>CNPJ:</strong> ${escaparHtml(cnpjFmt)}</p>
+      <p style="margin:4px 0;"><strong>Telefone / WhatsApp:</strong> ${escaparHtml(zap)}</p>
+      <p style="margin:4px 0;"><strong>E-mail:</strong> ${escaparHtml(email)}</p>
+      <p style="margin:4px 0;"><strong>Cidade / UF:</strong> ${escaparHtml(cidadeUf)}</p>
+      <p style="margin:4px 0;"><strong>Responsável:</strong> ${escaparHtml(resp)}</p>
     `;
     box.classList.remove('hidden');
     box.focus();
@@ -2168,12 +2411,12 @@
     sel.innerHTML = '<option value="">Selecione um candidato cadastrado...</option>' +
       base.map(({ c, idx }) => {
         const nome = c.nome || c.nomeCompleto || `Candidato ${idx + 1}`;
-        const cpf = c.cpf ? `CPF: ${c.cpf}` : '';
+        const cpf = c.cpf || '';
         const local = [obterCidadeRegistro(c), obterEstadoRegistro(c)].filter(Boolean).join('/');
         const status = c.jardiLiberada ? '🔓 Cadeado Aberto' : '🔒 Cadeado Fechado';
         const danoTag = ehJardiDano(c) ? ' • ⚠️ Jardi dano' : '';
         const infoExtra = [cpf, local].filter(Boolean).join(' • ');
-        return `<option value="${idx}">${nome}${infoExtra ? ` (${infoExtra})` : ''} — ${status}${danoTag}</option>`;
+        return `<option value="${idx}">${escaparHtml(nome)}${infoExtra ? ` (${escaparHtml(infoExtra)})` : ''} — ${escaparHtml(status)}${escaparHtml(danoTag)}</option>`;
       }).join('');
     if (valorAtual !== '') sel.value = valorAtual;
   }
@@ -2193,8 +2436,8 @@
       const zap = c.whatsapp || c.telefone || c.celular || '—';
       return `
         <div class="sub-box" style="background:#fff; margin-top:6px; padding:10px;">
-          <p style="margin:0 0 4px 0;"><strong>${nome}</strong> — CPF: ${cpf}</p>
-          <p style="margin:0;"><strong>E-mail:</strong> ${email} | <strong>WhatsApp:</strong> ${zap}</p>
+          <p style="margin:0 0 4px 0;"><strong>${escaparHtml(nome)}</strong> — CPF: ${escaparHtml(cpf)}</p>
+          <p style="margin:0;"><strong>E-mail:</strong> ${escaparHtml(email)} | <strong>WhatsApp:</strong> ${escaparHtml(zap)}</p>
         </div>
       `;
     }).join('');
@@ -2204,7 +2447,7 @@
     const cpfBusca = somenteDigitos(document.getElementById('buscaCpfJardiCandidato').value);
     const sel = document.getElementById('selectCandidatoJardiManual');
     if (!cpfBusca || !sel) return;
-    const idxEncontrado = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.documento || '').includes(cpfBusca));
+    const idxEncontrado = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.cpfNormalizado || c.documento || '').includes(cpfBusca));
     if (idxEncontrado !== -1) {
       sel.value = String(idxEncontrado);
     }
@@ -2216,7 +2459,7 @@
       alert('Digite o CPF do candidato para localizar.');
       return;
     }
-    const idx = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.documento || '') === cpfBusca || somenteDigitos(c.cpf || c.documento || '').includes(cpfBusca));
+    const idx = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.cpfNormalizado || c.documento || '') === cpfBusca || somenteDigitos(c.cpf || c.cpfNormalizado || c.documento || '').includes(cpfBusca));
     if (idx === -1) {
       alert('Candidato não encontrado com esse CPF.');
       return;
@@ -2225,7 +2468,7 @@
     alterarStatusJardiCandidato(liberar);
   }
 
-  function alterarStatusJardiCandidato(liberar) {
+  async function alterarStatusJardiCandidato(liberar) {
     const sel = document.getElementById('selectCandidatoJardiManual');
     const idx = parseInt(sel.value, 10);
     if (isNaN(idx) || !candidatosCache[idx]) {
@@ -2234,29 +2477,41 @@
     }
 
     const alvo = candidatosCache[idx];
-    const idAlvo = alvo.cpf || alvo.email || alvo.nome || alvo.nomeCompleto;
+    const cpfAlvo = somenteDigitos(alvo.cpf || alvo.cpfNormalizado || '');
+    const idAlvo = cpfAlvo || String(alvo.email || alvo.nome || alvo.nomeCompleto || '').toLowerCase();
     const lista = lerLista('rhSemLimites_candidatos', 'rhSemLimites_candidatoAtivo');
 
     const atualizada = lista.map(item => {
-      const idItem = item.cpf || item.email || item.nome || item.nomeCompleto;
-      if (idItem === idAlvo) {
+      const itemLimpo = extrairRegistroNuvem(item);
+      const cpfItem = somenteDigitos(itemLimpo.cpf || itemLimpo.cpfNormalizado || '');
+      const idItem = cpfItem || String(itemLimpo.email || itemLimpo.nome || itemLimpo.nomeCompleto || '').toLowerCase();
+      if (idItem && idItem === idAlvo) {
         return {
-          ...item,
+          ...itemLimpo,
           jardiLiberada: liberar,
           pagamentoJardiConfirmado: liberar,
-          jardiDano: liberar ? false : item.jardiDano
+          jardiDano: liberar ? false : itemLimpo.jardiDano
         };
       }
-      return item;
+      return itemLimpo;
     });
 
     localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(atualizada));
 
+    if (cpfAlvo) {
+      try {
+        localStorage.setItem(`rhSemLimites_jardiLiberada_${cpfAlvo}`, liberar ? 'true' : 'false');
+        if (liberar) localStorage.setItem('rhSemLimites_jardiLiberada_ultimo', cpfAlvo);
+      } catch (e) {}
+    }
+
     try {
-      const ativo = JSON.parse(localStorage.getItem('rhSemLimites_candidatoAtivo') || 'null');
+      const ativoRaw = JSON.parse(localStorage.getItem('rhSemLimites_candidatoAtivo') || 'null');
+      const ativo = extrairRegistroNuvem(ativoRaw);
       if (ativo) {
-        const idAtivo = ativo.cpf || ativo.email || ativo.nome || ativo.nomeCompleto;
-        if (idAtivo === idAlvo) {
+        const cpfAtiva = somenteDigitos(ativo.cpf || ativo.cpfNormalizado || '');
+        const idAtiva = cpfAtiva || String(ativo.email || ativo.nome || ativo.nomeCompleto || '').toLowerCase();
+        if (idAtiva && idAtiva === idAlvo) {
           ativo.jardiLiberada = liberar;
           ativo.pagamentoJardiConfirmado = liberar;
           if (liberar) ativo.jardiDano = false;
@@ -2265,7 +2520,23 @@
       }
     } catch (e) {}
 
-    sincronizarDados();
+    const { client } = obterConexaoSupabase();
+    if (client && cpfAlvo) {
+      try {
+        const registroAtualizado = atualizada.find(c => somenteDigitos(c.cpf || c.cpfNormalizado || '') === cpfAlvo);
+        if (registroAtualizado) {
+          await client.from('candidatos').upsert({
+            cpf: cpfAlvo,
+            nome: registroAtualizado.nome || registroAtualizado.nomeCompleto || '',
+            email: registroAtualizado.email || '',
+            whatsapp: registroAtualizado.whatsapp || registroAtualizado.telefone || '',
+            dados_json: registroAtualizado
+          }, { onConflict: 'cpf' });
+        }
+      } catch (e) {}
+    }
+
+    await sincronizarDados();
     alert(liberar
       ? 'Cadeado aberto: acesso à Jardi liberado para este candidato!'
       : 'Cadeado fechado: acesso à Jardi bloqueado para este candidato.');
@@ -2315,9 +2586,9 @@
       const msg = item.mensagem || item.observacao || '';
       return `
         <div class="sub-box" style="background:#fff; margin-bottom:10px;">
-          <p style="margin:0 0 4px 0;"><strong>${nome}</strong> — <span class="badge-status st-ativo">${tipo}</span></p>
-          <p style="margin:0 0 4px 0;"><strong>Contato:</strong> ${contato}</p>
-          ${msg ? `<p style="margin:0;">${msg}</p>` : ''}
+          <p style="margin:0 0 4px 0;"><strong>${escaparHtml(nome)}</strong> — <span class="badge-status st-ativo">${escaparHtml(tipo)}</span></p>
+          <p style="margin:0 0 4px 0;"><strong>Contato:</strong> ${escaparHtml(contato)}</p>
+          ${msg ? `<p style="margin:0;">${escaparHtml(msg)}</p>` : ''}
         </div>
       `;
     }).join('');
@@ -2376,40 +2647,42 @@
       return;
     }
 
-    box.innerHTML = lixeiraCache.map((item, idx) => {
+    box.innerHTML = lixeiraCache.map((item) => {
       const dataFmt = item.dataExclusao ? new Date(item.dataExclusao).toLocaleDateString('pt-BR') : '—';
+      const itemId = String(item.id || '');
       return `
         <div class="sub-box" style="background:#fff; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
-            <input type="checkbox" class="chk-lixeira" value="${idx}" style="width:auto; margin:0;">
-            <span><strong>[${item.tipo || 'Item'}]</strong> ${item.titulo || 'Registro'} — <em>Enviado em: ${dataFmt}</em></span>
+            <input type="checkbox" class="chk-lixeira" value="${escaparHtml(itemId)}" style="width:auto; margin:0;">
+            <span><strong>[${escaparHtml(item.tipo || 'Item')}]</strong> ${escaparHtml(item.titulo || 'Registro')} — <em>Enviado em: ${escaparHtml(dataFmt)}</em></span>
           </label>
           <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-mini btn-ok" onclick="restaurarItemLixeira(${idx})">♻️ Restaurar</button>
-            <button type="button" class="btn-mini btn-block" onclick="excluirItemLixeira(${idx})">❌ Excluir</button>
+            <button type="button" class="btn-mini btn-ok" onclick="restaurarItemLixeira('${escaparJs(itemId)}')">♻️ Restaurar</button>
+            <button type="button" class="btn-mini btn-block" onclick="excluirItemLixeira('${escaparJs(itemId)}')">❌ Excluir</button>
           </div>
         </div>
       `;
     }).join('');
   }
 
-  function restaurarItemLixeira(idx) {
-    const item = lixeiraCache[idx];
+  async function restaurarItemLixeira(itemId) {
+    const item = lixeiraCache.find(x => String(x.id) === String(itemId));
     if (!item) return;
     if (item.tipo === 'Vaga' && item.payload) {
       const vagasAtual = lerLista('rhSemLimites_vagas', null);
       vagasAtual.push(item.payload);
       localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagasAtual));
+      await sincronizarVagaNoSupabase(item.payload);
     }
-    const nova = lixeiraCache.filter((_, i) => i !== idx);
+    const nova = lixeiraCache.filter(x => String(x.id) !== String(itemId));
     salvarLixeira(nova);
-    sincronizarDados();
+    await sincronizarDados();
     anunciarNvda('Item restaurado da lixeira.');
   }
 
-  function excluirItemLixeira(idx) {
+  function excluirItemLixeira(itemId) {
     if (!confirm('Excluir permanentemente este item da lixeira?')) return;
-    const nova = lixeiraCache.filter((_, i) => i !== idx);
+    const nova = lixeiraCache.filter(x => String(x.id) !== String(itemId));
     salvarLixeira(nova);
     anunciarNvda('Item excluído permanentemente.');
   }
@@ -2421,8 +2694,8 @@
       return;
     }
     if (!confirm(`Excluir permanentemente ${checks.length} item(ns) marcado(s)?`)) return;
-    const indicesRemover = new Set(checks.map(ch => parseInt(ch.value, 10)));
-    const nova = lixeiraCache.filter((_, i) => !indicesRemover.has(i));
+    const idsRemover = new Set(checks.map(ch => String(ch.value)));
+    const nova = lixeiraCache.filter(x => !idsRemover.has(String(x.id)));
     salvarLixeira(nova);
     anunciarNvda('Itens marcados removidos da lixeira.');
   }
@@ -2452,7 +2725,7 @@
       const statusPub = v.pausada ? '⏸️ Pausada' : '🟢 Publicada';
       return `
         <div class="sub-box" style="background:#fff; margin-bottom:10px;">
-          <p style="margin:0 0 6px 0;"><strong>${titulo}</strong> — ${emp} (${cidUf}) • <span>${statusPub}</span></p>
+          <p style="margin:0 0 6px 0;"><strong>${escaparHtml(titulo)}</strong> — ${escaparHtml(emp)} (${escaparHtml(cidUf)}) • <span>${escaparHtml(statusPub)}</span></p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-mini" onclick="visualizarVagaAdm(${idx})">👁️ Visualizar</button>
             <button type="button" class="btn-mini btn-ok" onclick="abrirEdicaoVagaAdm(${idx})">✏️ Editar</button>
@@ -2487,33 +2760,42 @@
     document.getElementById('editVagaTitulo').focus();
   }
 
-  function salvarEdicaoVagaAdm() {
+  async function salvarEdicaoVagaAdm() {
     const idx = parseInt(document.getElementById('editVagaIdx').value, 10);
     if (isNaN(idx) || !vagasCache[idx]) return;
     const lista = lerLista('rhSemLimites_vagas', null);
     if (!lista[idx]) return;
+    const ufNovo = document.getElementById('editVagaEstado').value.trim().toUpperCase();
     lista[idx] = {
       ...lista[idx],
       titulo: document.getElementById('editVagaTitulo').value.trim(),
+      cargo: document.getElementById('editVagaTitulo').value.trim(),
       empresa: document.getElementById('editVagaEmpresa').value.trim(),
+      nomeEmpresa: document.getElementById('editVagaEmpresa').value.trim(),
       cidade: document.getElementById('editVagaCidade').value.trim(),
-      estado: document.getElementById('editVagaEstado').value.trim().toUpperCase()
+      estado: ufNovo,
+      uf: ufNovo,
+      atualizadaEm: new Date().toISOString()
     };
     localStorage.setItem('rhSemLimites_vagas', JSON.stringify(lista));
+    await sincronizarVagaNoSupabase(lista[idx]);
     document.getElementById('painelEdicaoVagaAdm').classList.add('hidden');
-    sincronizarDados();
+    await sincronizarDados();
     alert('Vaga atualizada com sucesso!');
   }
 
-  function removerPublicacaoVagaAdm(idx) {
+  async function removerPublicacaoVagaAdm(idx) {
     const v = vagasCache[idx];
     if (!v) return;
     const titulo = v.titulo || v.cargo || v.nome || 'Vaga';
     if (!confirm(`Remover a publicação "${titulo}" e enviar para a lixeira?`)) return;
-    moverParaLixeira('Vaga', `${titulo} (${v.empresa || 'Empresa'})`, v);
+    moverParaLixeira('Vaga', `${titulo} (${v.empresa || v.nomeEmpresa || 'Empresa'})`, v);
     const lista = lerLista('rhSemLimites_vagas', null).filter((_, i) => i !== idx);
     localStorage.setItem('rhSemLimites_vagas', JSON.stringify(lista));
-    sincronizarDados();
+    if (v.id) {
+      await excluirVagaNoSupabase(v.id);
+    }
+    await sincronizarDados();
     anunciarNvda('Publicação removida e enviada para a lixeira.');
   }
 
@@ -2530,19 +2812,35 @@
   }
 
   async function sincronizarDados() {
-    const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    const configAtual = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     let candidatos = lerLista('rhSemLimites_candidatos', 'rhSemLimites_candidatoAtivo');
     let empresas = lerLista('rhSemLimites_empresas', 'rhSemLimites_empresaAtiva');
     let vagas = lerLista('rhSemLimites_vagas', null);
     leadsCache = lerLista('rhSemLimites_leads', null);
     let metricasCv = lerMetricasCurriculos();
 
-    if (config.supabaseUrl && config.supabaseAnonKey) {
-      const baseUrl = config.supabaseUrl.replace(/\/$/, '');
+    const { url: baseUrl, key: anonKey, client } = obterConexaoSupabase();
+
+    if (baseUrl && anonKey) {
       const headers = {
-        apikey: config.supabaseAnonKey,
-        Authorization: 'Bearer ' + config.supabaseAnonKey
+        apikey: anonKey,
+        Authorization: 'Bearer ' + anonKey
       };
+      try {
+        if (client) {
+          const { data: cfgRows } = await client.from('config_sistema').select('*').limit(1);
+          if (Array.isArray(cfgRows) && cfgRows.length > 0) {
+            const cfgNuvem = extrairRegistroNuvem(cfgRows[0]);
+            if (cfgNuvem && typeof cfgNuvem === 'object') {
+              const mesclada = { ...configAtual, ...cfgNuvem };
+              localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(mesclada));
+              espelharConfigSistemaLocal(mesclada);
+              aplicarConfigNaTela(mesclada);
+            }
+          }
+        }
+      } catch (e) {}
+
       try {
         const [rCand, rEmp, rVagas, rCv] = await Promise.all([
           fetch(`${baseUrl}/rest/v1/candidatos?select=*`, { headers }),
@@ -2551,12 +2849,23 @@
           fetch(`${baseUrl}/rest/v1/curriculos_downloads?select=tipo`, { headers })
         ]);
         if (rCand.ok && rEmp.ok) {
-          candidatos = await rCand.json();
-          empresas = await rEmp.json();
-          if (rVagas.ok) vagas = await rVagas.json();
-          localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(candidatos));
-          localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresas));
-          localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagas));
+          const rawCand = await rCand.json();
+          const rawEmp = await rEmp.json();
+          if (Array.isArray(rawCand) && rawCand.length > 0) {
+            candidatos = rawCand.map(extrairRegistroNuvem);
+            localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(candidatos));
+          }
+          if (Array.isArray(rawEmp) && rawEmp.length > 0) {
+            empresas = rawEmp.map(extrairRegistroNuvem);
+            localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresas));
+          }
+          if (rVagas.ok) {
+            const rawVagas = await rVagas.json();
+            if (Array.isArray(rawVagas) && rawVagas.length > 0) {
+              vagas = rawVagas.map(extrairRegistroNuvem);
+              localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagas));
+            }
+          }
         }
         if (rCv.ok) {
           const listaCv = await rCv.json();
@@ -2640,15 +2949,15 @@
       const prof2 = inst.profissional2 || inst.orientador2 || 'Não informado';
       const zap = inst.whatsapp || inst.telefone || '—';
       const zapNum = String(zap).replace(/\D/g, '');
-      const zapLink = zapNum ? `<a href="https://wa.me/55${zapNum}" target="_blank" rel="noopener noreferrer">${zap}</a>` : zap;
+      const zapLink = zapNum ? `<a href="https://wa.me/55${escaparHtml(zapNum)}" target="_blank" rel="noopener noreferrer">${escaparHtml(zap)}</a>` : escaparHtml(zap);
 
       return `
         <div class="sub-box" style="background:#fff; margin-bottom:10px;">
-          <p style="margin:0 0 6px 0;"><strong>Instituição:</strong> ${nome}</p>
-          <p style="margin:0 0 6px 0;"><strong>Responsável pelas Contratações / Mercado de Trabalho:</strong> ${respMercado}</p>
-          <p style="margin:0 0 6px 0;"><strong>Pessoas cadastradas aptas ao trabalho:</strong> ${aptos}</p>
-          <p style="margin:0 0 6px 0;"><strong>Profissional 1:</strong> ${prof1}</p>
-          <p style="margin:0 0 6px 0;"><strong>Profissional 2:</strong> ${prof2}</p>
+          <p style="margin:0 0 6px 0;"><strong>Instituição:</strong> ${escaparHtml(nome)}</p>
+          <p style="margin:0 0 6px 0;"><strong>Responsável pelas Contratações / Mercado de Trabalho:</strong> ${escaparHtml(respMercado)}</p>
+          <p style="margin:0 0 6px 0;"><strong>Pessoas cadastradas aptas ao trabalho:</strong> ${Number(aptos || 0)}</p>
+          <p style="margin:0 0 6px 0;"><strong>Profissional 1:</strong> ${escaparHtml(prof1)}</p>
+          <p style="margin:0 0 6px 0;"><strong>Profissional 2:</strong> ${escaparHtml(prof2)}</p>
           <p style="margin:0;"><strong>WhatsApp:</strong> ${zapLink}</p>
         </div>
       `;
@@ -2678,7 +2987,7 @@
     document.getElementById('pcdExpNaoInformado').textContent = peSem;
 
     document.getElementById('listaTiposDeficiencia').innerHTML = Object.keys(tipos).length
-      ? Object.entries(tipos).map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('')
+      ? Object.entries(tipos).map(([k, v]) => `<li><span>${escaparHtml(k)}</span><strong>${Number(v || 0)}</strong></li>`).join('')
       : '<li><span>Nenhum registro</span><strong>0</strong></li>';
 
     const totalEsc = Object.values(esc).reduce((a, b) => a + b, 0);
@@ -2686,8 +2995,8 @@
       ? Object.entries(esc).map(([k, v]) => {
           const pct = totalEsc ? Math.round((v / totalEsc) * 100) : 0;
           return `
-            <div class="bar-row" aria-label="${k}: ${v} candidatos, ${pct}%">
-              <div class="bar-label"><span>${k}</span><span>${v} (${pct}%)</span></div>
+            <div class="bar-row" aria-label="${escaparHtml(k)}: ${Number(v || 0)} candidatos, ${pct}%">
+              <div class="bar-label"><span>${escaparHtml(k)}</span><span>${Number(v || 0)} (${pct}%)</span></div>
               <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
             </div>
           `;
@@ -2695,7 +3004,7 @@
       : '<p class="empty-state">Nenhum registro</p>';
 
     document.getElementById('listaEscolaridadePcd').innerHTML = Object.keys(esc).length
-      ? Object.entries(esc).map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('')
+      ? Object.entries(esc).map(([k, v]) => `<li><span>${escaparHtml(k)}</span><strong>${Number(v || 0)}</strong></li>`).join('')
       : '<li><span>Nenhum registro</span><strong>0</strong></li>';
 
     const tbody = document.getElementById('tabelaPcdBody');
@@ -2713,12 +3022,12 @@
       const contato = p.whatsapp || p.telefone || p.celular || p.email || '—';
       return `
         <tr>
-          <td><strong>${nome}</strong></td>
-          <td>${tipo}</td>
-          <td>${escolaridade}</td>
-          <td>${primeiroEmp}</td>
-          <td>${cidadeUf}</td>
-          <td>${contato}</td>
+          <td><strong>${escaparHtml(nome)}</strong></td>
+          <td>${escaparHtml(tipo)}</td>
+          <td>${escaparHtml(escolaridade)}</td>
+          <td>${escaparHtml(primeiroEmp)}</td>
+          <td>${escaparHtml(cidadeUf)}</td>
+          <td>${escaparHtml(contato)}</td>
         </tr>
       `;
     }).join('');
@@ -2764,15 +3073,15 @@
       const resp = obterResponsavelEmpresa(emp);
       const zap = emp.whatsapp || emp.telefone || '—';
       const zapNum = String(zap).replace(/\D/g, '');
-      const zapLink = zapNum ? `<a href="https://wa.me/55${zapNum}" target="_blank" rel="noopener noreferrer">${zap}</a>` : zap;
+      const zapLink = zapNum ? `<a href="https://wa.me/55${escaparHtml(zapNum)}" target="_blank" rel="noopener noreferrer">${escaparHtml(zap)}</a>` : escaparHtml(zap);
       const email = emp.email || '—';
       const cidadeUf = [obterCidadeRegistro(emp), obterEstadoRegistro(emp)].filter(Boolean).join(' / ') || '—';
       const liberada = emp.pagamentoConfirmado === true && emp.publicacaoBloqueada !== true;
 
       return `
         <tr>
-          <td><strong>${nome}</strong></td>
-          <td>${porte}</td>
+          <td><strong>${escaparHtml(nome)}</strong></td>
+          <td>${escaparHtml(porte)}</td>
           <td>${rotuloStatusEmpresa(emp._status)}</td>
           <td>
             <div style="margin-bottom:4px; font-size:0.82rem; font-weight:bold;">
@@ -2783,10 +3092,10 @@
               <button type="button" class="btn-mini btn-block" onclick="alterarPublicacaoEmpresa(${emp._idx}, false)">🔒 Bloquear</button>
             </div>
           </td>
-          <td>${resp}</td>
+          <td>${escaparHtml(resp)}</td>
           <td>${zapLink}</td>
-          <td>${email}</td>
-          <td>${cidadeUf}</td>
+          <td>${escaparHtml(email)}</td>
+          <td>${escaparHtml(cidadeUf)}</td>
           <td><button type="button" class="btn-mini" onclick="verDetalhesEmpresa(${emp._idx})">👁️ Ver</button></td>
         </tr>
       `;
@@ -2809,13 +3118,13 @@
     });
     const ufsOrd = Array.from(ufs).sort();
     selEst.innerHTML = '<option value="TODOS">Todos os Estados</option>' +
-      ufsOrd.map(uf => `<option value="${uf}">${uf}</option>`).join('');
+      ufsOrd.map(uf => `<option value="${escaparHtml(uf)}">${escaparHtml(uf)}</option>`).join('');
     if (estAnt === 'TODOS' || ufsOrd.includes(estAnt)) selEst.value = estAnt;
 
     const estadoAtivo = selEst.value || 'TODOS';
     const cids = obterListaCidadesParaEstado(estadoAtivo);
     selCid.innerHTML = '<option value="TODAS">Todas as Cidades</option>' +
-      cids.map(c => `<option value="${c}">${c}</option>`).join('');
+      cids.map(c => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join('');
     if (cidAnt === 'TODAS' || cids.includes(cidAnt)) selCid.value = cidAnt;
 
     if (boxCid) {
@@ -2881,11 +3190,11 @@
 
       return `
         <tr>
-          <td><strong>${titulo}</strong></td>
-          <td>${empresa}</td>
-          <td>${foco}</td>
+          <td><strong>${escaparHtml(titulo)}</strong></td>
+          <td>${escaparHtml(empresa)}</td>
+          <td>${escaparHtml(foco)}</td>
           <td>${jardiTag}</td>
-          <td>${cidadeUf}</td>
+          <td>${escaparHtml(cidadeUf)}</td>
         </tr>
       `;
     }).join('');
@@ -3012,15 +3321,17 @@
     document.getElementById('boxCredenciais').classList.add('hidden');
   }
 
-  function salvarFiltroPalavras() {
+  async function salvarFiltroPalavras() {
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     config.palavrasBloqueadas = document.getElementById('listaPalavrasBloqueadas').value;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    espelharConfigSistemaLocal(config);
+    await sincronizarConfigNoSupabase(config);
     anunciarNvda('Lista de termos bloqueados salva.');
     alert('Lista de termos bloqueados salva com sucesso!');
   }
 
-  function salvarDiretrizesJardi() {
+  async function salvarDiretrizesJardi() {
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     config.diretrizesJardiModos = {
       curriculo: document.getElementById('diretrizesJardiCurriculo').value,
@@ -3030,24 +3341,39 @@
     config.diretrizesJardi = config.diretrizesJardiModos.curriculo;
     config.statusJardi = document.getElementById('statusJardi').value;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    espelharConfigSistemaLocal(config);
+    await sincronizarConfigNoSupabase(config);
     anunciarNvda('Comandos da Jardi salvos.');
     alert('Comandos da Jardi atualizados com sucesso!');
   }
 
-  function salvarLinksPagamento(e) {
+  async function salvarLinksPagamento(e) {
     e.preventDefault();
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
     CAMPOS_CONFIG.forEach(id => {
       const el = document.getElementById(id);
       if (el) config[id] = el.value.trim();
     });
+
+    config.linkBaseRecorrente = config.linkBasePos12Meses || config.linkBase || '';
+    config.linkIntermediarioRecorrente = config.linkIntermediarioPos12Meses || config.linkIntermediario || '';
+    config.linkAvancadoRecorrente = config.linkAvancadoPos12Meses || config.linkAvancado || '';
+    config.linkVipRecorrente = config.linkVipPos12Meses || config.linkVip || '';
+    config.linkPlanoRecorrente = config.linkBaseRecorrente || config.linkIntermediarioRecorrente || config.linkAvancadoRecorrente || config.linkVipRecorrente || '';
+    config.linkMercadoPagoJardi = config.linkJardiCandidato || '';
+    config.linkMercadoPago = config.linkBase || config.linkAvulso || '';
+
     config.passosCandidatoTexto = document.getElementById('passosCandidatoTexto').value;
     config.jardiLiberadaAvulso = jardiLiberadaAvulso;
     config.jardiLiberada499 = jardiLiberada499;
+
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
+    espelharConfigSistemaLocal(config);
+    await sincronizarConfigNoSupabase(config);
+
     anunciarNvda('Todos os valores, links e cadeados foram salvos.');
     alert('Todos os valores, links e configurações foram salvos com sucesso!');
-    sincronizarDados();
+    await sincronizarDados();
   }
 </script>
 

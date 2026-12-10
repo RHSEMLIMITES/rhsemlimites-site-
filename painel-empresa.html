@@ -335,6 +335,7 @@
       display: none !important;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -519,10 +520,9 @@
     </div>
   </section>
 
-  <!-- PAINEL FORA DA PUBLICAÇÃO: VAGAS EFETUADAS (60 DIAS AVULSO / 90 DIAS RECORRENTE) -->
+  <!-- PAINEL FORA DA PUBLICAÇÃO: VAGAS EFETUADAS -->
   <section class="section-card" id="secaoVagasPublicadas">
     <h2>Vagas Publicadas pela Empresa (<span id="contadorVagasEmpresa">0</span>)</h2>
-    <p style="font-size: 0.92rem; color: #555;">Validade automática: <strong>60 dias</strong> na vaga avulsa (1 publicação única) e <strong>90 dias</strong> no plano recorrente (após o prazo, a vaga expira e é removida automaticamente).</p>
     <div id="listaVagasEmpresa">
       <p id="msgSemVagas" style="font-style: italic; color: #777;">Nenhuma vaga publicada no momento.</p>
     </div>
@@ -905,6 +905,193 @@
 </div>
 
 <script>
+  const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
+  const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+
+  let supabaseClientPainelEmpresa = null;
+
+  function obterClienteSupabasePainelEmpresa() {
+    if (supabaseClientPainelEmpresa) return supabaseClientPainelEmpresa;
+    let url = SUPABASE_URL_PADRAO;
+    let key = SUPABASE_ANON_KEY_PADRAO;
+    try {
+      const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || 'null');
+      if (cfg && typeof cfg.supabaseUrl === 'string' && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+      if (cfg && typeof cfg.supabaseAnonKey === 'string' && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+    } catch (e) {}
+    if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
+      supabaseClientPainelEmpresa = window.supabase.createClient(url, key);
+    }
+    return supabaseClientPainelEmpresa;
+  }
+
+  async function sincronizarVagaSupabase(objetoVaga) {
+    const client = obterClienteSupabasePainelEmpresa();
+    if (!client || !objetoVaga) return false;
+    try {
+      const ufSigla = String(objetoVaga.uf || objetoVaga.estado || '').toUpperCase();
+      const cnpjLimpo = String(objetoVaga.empresaCnpj || '').replace(/\D/g, '');
+      const registroBanco = {
+        id: objetoVaga.id,
+        titulo: objetoVaga.titulo,
+        cargo: objetoVaga.cargo || objetoVaga.titulo,
+        empresa: objetoVaga.empresa,
+        empresa_cnpj: cnpjLimpo,
+        cidade: objetoVaga.cidade,
+        estado: ufSigla,
+        uf: ufSigla,
+        status: objetoVaga.status || 'ativa',
+        dados_json: objetoVaga
+      };
+      const { error } = await client
+        .from('vagas')
+        .upsert(registroBanco, { onConflict: 'id' });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function excluirVagaSupabase(vagaId) {
+    const client = obterClienteSupabasePainelEmpresa();
+    if (!client || !vagaId) return false;
+    try {
+      const { error } = await client
+        .from('vagas')
+        .delete()
+        .eq('id', vagaId);
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function sincronizarEmpresaPlanoSupabase() {
+    const client = obterClienteSupabasePainelEmpresa();
+    if (!client || !empresaAtiva) return false;
+    try {
+      const cnpjLimpo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+      if (!cnpjLimpo) return false;
+      const empresaAtualizada = {
+        ...empresaAtiva,
+        estadoPlano: { ...estadoEmpresa },
+        statusFinanceiro: estadoEmpresa.pagamentoConfirmado ? 'ativo' : (empresaAtiva.statusFinanceiro || 'pendente'),
+        atualizadoEm: new Date().toISOString()
+      };
+      empresaAtiva = empresaAtualizada;
+      localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(empresaAtualizada));
+      const { error } = await client
+        .from('empresas')
+        .upsert({
+          id: empresaAtualizada.id || ('emp_' + cnpjLimpo),
+          cnpj: cnpjLimpo,
+          razao_social: empresaAtualizada.razaoSocial || '',
+          nome_fantasia: empresaAtualizada.nomeFantasia || '',
+          email: empresaAtualizada.email || '',
+          whatsapp: empresaAtualizada.whatsapp || '',
+          cidade: empresaAtualizada.cidade || '',
+          estado: String(empresaAtualizada.uf || empresaAtualizada.estado || '').toUpperCase(),
+          uf: String(empresaAtualizada.uf || empresaAtualizada.estado || '').toUpperCase(),
+          dados_json: empresaAtualizada
+        }, { onConflict: 'cnpj' });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function excluirEmpresaSupabase(cnpjDigitos) {
+    const client = obterClienteSupabasePainelEmpresa();
+    if (!client || !cnpjDigitos) return false;
+    try {
+      const { error } = await client
+        .from('empresas')
+        .delete()
+        .eq('cnpj', cnpjDigitos);
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function sincronizarPainelEmpresaComSupabase() {
+    const client = obterClienteSupabasePainelEmpresa();
+    if (!client) return;
+
+    try {
+      const { data: cfgRows } = await client.from('config_sistema').select('*').limit(1);
+      if (Array.isArray(cfgRows) && cfgRows.length > 0) {
+        const row = cfgRows[0];
+        const cfgNuvem = (row.dados_json && typeof row.dados_json === 'object') ? row.dados_json : row;
+        if (cfgNuvem && typeof cfgNuvem === 'object') {
+          const atualMaster = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+          localStorage.setItem('rhSemLimites_configMaster', JSON.stringify({ ...atualMaster, ...cfgNuvem }));
+          aplicarConfiguracoesMaster();
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const cnpjAtivo = empresaAtiva
+        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
+        : '';
+      if (cnpjAtivo) {
+        const { data: empRows } = await client.from('empresas').select('*').eq('cnpj', cnpjAtivo).limit(1);
+        if (Array.isArray(empRows) && empRows.length > 0) {
+          const empNuvem = (empRows[0].dados_json && typeof empRows[0].dados_json === 'object')
+            ? empRows[0].dados_json
+            : empRows[0];
+          empresaAtiva = { ...empresaAtiva, ...empNuvem };
+          localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(empresaAtiva));
+          if (empNuvem.estadoPlano && typeof empNuvem.estadoPlano === 'object') {
+            estadoEmpresa = { ...estadoEmpresa, ...empNuvem.estadoPlano };
+            localStorage.setItem(`rhSemLimites_estadoPlano_${cnpjAtivo}`, JSON.stringify(estadoEmpresa));
+            localStorage.setItem('rhSemLimites_estadoPlanoEmpresa', JSON.stringify(estadoEmpresa));
+          }
+          const nomeExibicao = empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira';
+          document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${nomeExibicao}!`;
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const { data: vagasRows } = await client.from('vagas').select('*');
+      if (Array.isArray(vagasRows) && vagasRows.length > 0) {
+        const vagasNuvem = vagasRows.map(r => (r && r.dados_json && typeof r.dados_json === 'object') ? r.dados_json : r);
+        const locais = obterTodasVagasGlobais();
+        const mapa = new Map();
+        locais.forEach(v => { if (v && v.id) mapa.set(v.id, v); });
+        vagasNuvem.forEach(v => { if (v && v.id) mapa.set(v.id, { ...(mapa.get(v.id) || {}), ...v }); });
+        salvarTodasVagasGlobais(Array.from(mapa.values()));
+      }
+    } catch (e) {}
+
+    try {
+      const { data: candRows } = await client.from('candidatos').select('*');
+      if (Array.isArray(candRows) && candRows.length > 0) {
+        const candsNuvem = candRows.map(r => (r && r.dados_json && typeof r.dados_json === 'object') ? r.dados_json : r);
+        const locais = obterBaseCandidatos();
+        const mapa = new Map();
+        locais.forEach((c, idx) => {
+          const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `local_${idx}`);
+          mapa.set(chave, c);
+        });
+        candsNuvem.forEach((c, idx) => {
+          const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `nuvem_${idx}`);
+          mapa.set(chave, { ...(mapa.get(chave) || {}), ...c });
+        });
+        localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(Array.from(mapa.values())));
+      }
+    } catch (e) {}
+
+    limparVagasExpiradasAutomaticamente();
+    sincronizarMetricasGeograficasInvisiveis();
+    atualizarContadorAnualPlano();
+    verificarRenovacaoCiclo90Dias();
+    atualizarBadgeEControlesPublicacao();
+    renderizarListaVagasEmpresa();
+  }
+
   const CATALOGO_PLANOS = {
     base: { codigo: 'base', nome: 'Plano Base', limiteTrimestre: 3, valorMensal: 'R$ 49,90', valorExcedente: 'R$ 17,00', proximoPlano: 'intermediario', proximoPlanoNome: 'Plano Intermediário' },
     intermediario: { codigo: 'intermediario', nome: 'Plano Intermediário', limiteTrimestre: 10, valorMensal: 'R$ 69,90', valorExcedente: 'R$ 16,00', proximoPlano: 'avancado', proximoPlanoNome: 'Plano Avançado' },
@@ -1401,6 +1588,7 @@
     salvarEstadoPlano();
     atualizarBadgeEControlesPublicacao();
     renderizarListaVagasEmpresa();
+    sincronizarPainelEmpresaComSupabase();
   });
 
   function salvarEstadoPlano() {
@@ -1412,6 +1600,7 @@
     } catch (e) {}
     sincronizarStatusFinanceiroInvisivel();
     atualizarBadgeEControlesPublicacao();
+    sincronizarEmpresaPlanoSupabase();
   }
 
   function temVagaAvulsaDisponivel() {
@@ -1805,7 +1994,7 @@
     return 60;
   }
 
-  function salvarVagaEmpresa(e) {
+  async function salvarVagaEmpresa(e) {
     e.preventDefault();
     const idEdicao = document.getElementById('vagaEditandoId').value.trim();
     const ehEdicao = Boolean(idEdicao);
@@ -1908,6 +2097,7 @@
     }
 
     salvarTodasVagasGlobais(todasVagas);
+    await sincronizarVagaSupabase(objetoVaga);
     sincronizarMetricasGeograficasInvisiveis(estado, cidade, vagaId, titulo, normalizarTipoVagaInvisivel(objetoVaga));
     renderizarListaVagasEmpresa();
 
@@ -2030,7 +2220,7 @@
     document.getElementById('vagaTitulo').focus();
   }
 
-  function prorrogarVaga(id) {
+  async function prorrogarVaga(id) {
     const todas = obterTodasVagasGlobais();
     const idx = todas.findIndex(v => v.id === id);
     if (idx >= 0) {
@@ -2039,27 +2229,30 @@
       todas[idx].expiraEm = new Date(Date.now() + prazo * 24 * 60 * 60 * 1000).toISOString();
       todas[idx].atualizadaEm = new Date().toISOString();
       salvarTodasVagasGlobais(todas);
+      await sincronizarVagaSupabase(todas[idx]);
       renderizarListaVagasEmpresa();
       alert(`Vaga prolongada por mais ${prazo} dias com sucesso!`);
     }
   }
 
-  function concluirVaga(id) {
+  async function concluirVaga(id) {
     const todas = obterTodasVagasGlobais();
     const idx = todas.findIndex(v => v.id === id);
     if (idx >= 0) {
       todas[idx].status = 'preenchida';
       todas[idx].atualizadaEm = new Date().toISOString();
       salvarTodasVagasGlobais(todas);
+      await sincronizarVagaSupabase(todas[idx]);
     }
     renderizarListaVagasEmpresa();
     alert('Vaga marcada como PREENCHIDA!');
   }
 
-  function pausarExcluirVaga(id) {
+  async function pausarExcluirVaga(id) {
     if (confirm('Deseja realmente excluir esta vaga?')) {
       const restantes = obterTodasVagasGlobais().filter(v => v.id !== id);
       salvarTodasVagasGlobais(restantes);
+      await excluirVagaSupabase(id);
       renderizarListaVagasEmpresa();
       alert('Vaga removida com sucesso.');
     }
@@ -2426,7 +2619,7 @@
     window.location.href = 'empresa.html?editar=1';
   }
 
-  function excluirContaEmpresa() {
+  async function excluirContaEmpresa() {
     if (confirm('Deseja realmente excluir sua conta? Esta ação é irreversível.')) {
       if (empresaAtiva && empresaAtiva.cnpjNormalizado) {
         try {
@@ -2438,6 +2631,7 @@
           const uFiltrados = usuarios.filter(u => String(u.documentoDigitos || u.documento || '').replace(/\D/g, '') !== empresaAtiva.cnpjNormalizado);
           localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(uFiltrados));
         } catch (err) {}
+        await excluirEmpresaSupabase(empresaAtiva.cnpjNormalizado);
         localStorage.removeItem(`rhSemLimites_estadoPlano_${empresaAtiva.cnpjNormalizado}`);
       }
       localStorage.removeItem('rhSemLimites_empresaAtiva');

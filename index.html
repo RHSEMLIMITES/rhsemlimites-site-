@@ -203,6 +203,22 @@
       font-weight: bold;
     }
 
+    .box-canais-recuperacao {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 6px;
+      background-color: #f4f8fc;
+      border: 1px solid #c5d9ed;
+      font-size: 0.9rem;
+    }
+
+    .acoes-canais {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
     footer {
       margin-top: auto;
       padding: 16px;
@@ -264,14 +280,14 @@
   <div id="boxLogin" class="box-opcao hidden" role="region" aria-label="Formulário de Login">
     <h3>Acesse sua conta</h3>
     <div class="radios-tipo">
-      <label><input type="radio" name="tipoLogin" value="candidato" checked onchange="mudarFormLogin('candidato')"> Candidato</label>
+      <label><input type="radio" name="tipoLogin" value="candidato" checked onchange="mudarFormLogin('candidato')"> Candidato (CPF)</label>
       <label><input type="radio" name="tipoLogin" value="empresa" onchange="mudarFormLogin('empresa')"> Empresa (CNPJ)</label>
     </div>
 
     <form id="formLogin" onsubmit="acaoLogin(event)">
       <div class="form-group" id="groupUsuario">
-        <label for="campoUsuario" id="labelUsuario">E-mail ou CPF do Candidato *</label>
-        <input type="text" id="campoUsuario" placeholder="000.000.000-00 ou seuemail@exemplo.com" required aria-required="true" oninput="formatarCampoLogin(this)">
+        <label for="campoUsuario" id="labelUsuario">CPF do Candidato *</label>
+        <input type="text" id="campoUsuario" placeholder="000.000.000-00" required aria-required="true" oninput="formatarCampoLogin(this)">
       </div>
 
       <div class="form-group">
@@ -285,10 +301,13 @@
 
       <button type="submit" id="btnEntrarLogin" class="btn">Entrar</button>
       <p id="msgErroLogin" class="aviso-erro-login hidden" role="alert"></p>
+      <div id="atalhoCadastroLogin" class="hidden" style="margin-top: 10px; text-align: center;">
+        <button type="button" class="link-sub" onclick="irParaPrimeiroAcessoComDocumento()">Ir para Primeiro Acesso / Cadastre-se</button>
+      </div>
     </form>
   </div>
 
-  <!-- PAINEL DE PRIMEIRO ACESSO -->
+  <!-- PAINEL DE PRIMEIRO ACESSO (SOMENTE CPF OU CNPJ + SENHA) -->
   <div id="boxPrimeiroAcesso" class="box-opcao hidden" role="region" aria-label="Opções de Cadastro">
     <h3>1º Escolha o tipo de cadastro:</h3>
     <div class="radios-tipo">
@@ -298,16 +317,11 @@
 
     <!-- ABRE SOMENTE APÓS CLICAR EM CPF OU CNPJ -->
     <div id="blocoCredenciaisPrimeiroAcesso" class="hidden">
-      <h3 id="tituloCredenciaisCadastro">2º Defina seu e-mail, documento e senha:</h3>
+      <h3 id="tituloCredenciaisCadastro">2º Defina seu documento e senha:</h3>
       <form id="formPrimeiroAcessoCredenciais" onsubmit="salvarCredenciaisPrimeiroAcesso(event)">
         <div class="form-group">
           <label for="cadDocumento" id="labelCadDocumento">CPF *</label>
           <input type="text" id="cadDocumento" placeholder="000.000.000-00" oninput="formatarDocumentoCadastro(this)" required>
-        </div>
-
-        <div class="form-group">
-          <label for="cadEmail">E-mail *</label>
-          <input type="email" id="cadEmail" placeholder="seuemail@exemplo.com" required>
         </div>
 
         <div class="form-group">
@@ -363,26 +377,30 @@
 </div>
 
 <!-- MODAL RECUPERAÇÃO DE SENHA -->
-<div id="modalRecuperarSenha" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloRecuperarSenha" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+<div id="modalRecuperarSenha" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloRecuperarSenha" style="position: fixed; top: 10%; left: 5%; right: 5%; max-width: 430px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-height: 82vh; overflow-y: auto;">
   <h3 id="tituloRecuperarSenha">Recuperar Acesso / Senha</h3>
-  <p style="font-size: 0.9rem; color: #555;">Digite seu e-mail cadastrado, CNPJ/CPF ou usuário para receber ou redefinir o acesso:</p>
+  <p id="instrucaoRecuperacao" style="font-size: 0.9rem; color: #555;">Digite seu <strong>CPF</strong> ou <strong>CNPJ</strong> para localizarmos seu e-mail ou WhatsApp cadastrado e redefinir sua senha:</p>
   <form onsubmit="enviarRecuperacaoSenha(event)">
     <div class="form-group">
-      <label for="dadoRecuperacao">E-mail, CPF, CNPJ ou Usuário *</label>
-      <input type="text" id="dadoRecuperacao" placeholder="Digite aqui..." required>
+      <label for="dadoRecuperacao" id="labelDadoRecuperacao">CPF ou CNPJ *</label>
+      <input type="text" id="dadoRecuperacao" placeholder="000.000.000-00 ou 00.000.000/0000-00" oninput="formatarCampoRecuperacao(this)" required>
     </div>
 
-    <div id="blocoRedefinirAdmin" class="hidden">
-      <div class="form-group">
-        <label for="novaSenhaAdminIndex">Nova Senha ADM *</label>
-        <input type="password" id="novaSenhaAdminIndex" placeholder="Digite a nova senha">
-        <div class="senha-acoes">
-          <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('novaSenhaAdminIndex', this)">👁️ Mostrar Senha</button>
-        </div>
+    <div id="blocoContatoEncontrado" class="box-canais-recuperacao hidden">
+      <p id="resumoContatoUsuario" style="margin: 0 0 6px 0; font-weight: bold; color: var(--primary-dark);"></p>
+      <p id="detalhesCanaisUsuario" style="margin: 0; font-size: 0.86rem; color: #333;"></p>
+      <div id="botoesCanaisUsuario" class="acoes-canais"></div>
+    </div>
+
+    <div id="blocoRedefinirSenhaUsuario" class="form-group" style="margin-top: 10px;">
+      <label for="novaSenhaUsuario">Nova Senha *</label>
+      <input type="password" id="novaSenhaUsuario" placeholder="Digite sua nova senha" required>
+      <div class="senha-acoes">
+        <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('novaSenhaUsuario', this)">👁️ Mostrar Senha</button>
       </div>
     </div>
 
-    <button type="submit" class="btn" style="background-color: var(--accent);">Enviar / Redefinir</button>
+    <button type="submit" id="btnSalvarRecuperacao" class="btn" style="background-color: var(--accent);">Buscar e Redefinir Senha</button>
     <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharRecuperarSenha()">Cancelar</button>
   </form>
 </div>
@@ -413,6 +431,8 @@
 <script>
   const SUPABASE_URL_PADRAO = 'https://desahpmpvmvulacvjcsl.supabase.co';
   const SUPABASE_ANON_KEY_PADRAO = 'sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7';
+  const WHATSAPP_SUPORTE_PADRAO = '5549999208261';
+  const EMAIL_SUPORTE_PADRAO = 'rhsemlimites2024@gmail.com';
 
   const CREDENCIAIS_MASTER_PADRAO = {
     usuario: 'adm-odacir',
@@ -421,6 +441,7 @@
 
   let categoriaCadastroSelecionada = null;
   let supabaseClientInstance = null;
+  let modoRecuperacaoAdmin = false;
 
   function obterConfigSupabase() {
     let url = SUPABASE_URL_PADRAO;
@@ -457,11 +478,15 @@
     }, 35);
   }
 
-  function exibirErroLogin(mensagem) {
+  function exibirErroLogin(mensagem, mostrarAtalhoCadastro) {
     const el = document.getElementById('msgErroLogin');
+    const atalho = document.getElementById('atalhoCadastroLogin');
     if (el) {
       el.textContent = mensagem;
       el.classList.remove('hidden');
+    }
+    if (atalho) {
+      atalho.classList.toggle('hidden', !mostrarAtalhoCadastro);
     }
     falarIndex(mensagem);
     alert(mensagem);
@@ -469,9 +494,13 @@
 
   function limparErroLogin() {
     const el = document.getElementById('msgErroLogin');
+    const atalho = document.getElementById('atalhoCadastroLogin');
     if (el) {
       el.textContent = '';
       el.classList.add('hidden');
+    }
+    if (atalho) {
+      atalho.classList.add('hidden');
     }
   }
 
@@ -503,55 +532,87 @@
   function formatarCampoLogin(input) {
     limparErroLogin();
     const tipo = document.querySelector('input[name="tipoLogin"]:checked')?.value || 'candidato';
-    const valor = input.value;
-    if (/[a-zA-Z@]/.test(valor)) {
-      return;
-    }
-    const digitos = valor.replace(/\D/g, '');
+    const digitos = String(input.value || '').replace(/\D/g, '');
     if (!digitos) {
       input.value = '';
       return;
     }
-    if (tipo === 'empresa' || digitos.length > 11) {
+    if (tipo === 'empresa') {
       input.value = formatarCNPJ(digitos);
     } else {
       input.value = formatarCPF(digitos);
     }
   }
 
+  function formatarCampoRecuperacao(input) {
+    if (modoRecuperacaoAdmin) return;
+    const digitos = String(input.value || '').replace(/\D/g, '');
+    if (!digitos) {
+      input.value = '';
+      return;
+    }
+    if (digitos.length > 11) {
+      input.value = formatarCNPJ(digitos);
+    } else {
+      input.value = formatarCPF(digitos);
+    }
+  }
+
+  function extrairEmailUsuario(item) {
+    if (!item || typeof item !== 'object') return '';
+    const dados = (item.dados_json && typeof item.dados_json === 'object') ? item.dados_json : {};
+    return String(
+      item.email || item.emailNormalizado || dados.email || dados.emailContato || ''
+    ).trim().toLowerCase();
+  }
+
+  function extrairWhatsappUsuario(item) {
+    if (!item || typeof item !== 'object') return '';
+    const dados = (item.dados_json && typeof item.dados_json === 'object') ? item.dados_json : {};
+    return String(
+      item.whatsapp || item.telefone || item.celular || item.fone ||
+      dados.whatsapp || dados.telefone || dados.celular || dados.fone || ''
+    ).replace(/\D/g, '');
+  }
+
   function normalizarRegistroUsuario(item, tipoPadrao) {
     if (!item || typeof item !== 'object') return null;
-    const tipo = item.tipo || tipoPadrao || 'candidato';
+    const dados = (item.dados_json && typeof item.dados_json === 'object') ? item.dados_json : {};
+    const tipo = item.tipo || dados.tipo || tipoPadrao || 'candidato';
     const docDigitos = String(
-      item.documentoDigitos || item.documento || item.cpf || item.cnpj || ''
+      item.documentoDigitos || item.documento || item.cpf || item.cnpj ||
+      dados.documentoDigitos || dados.documento || dados.cpf || dados.cnpj || ''
     ).replace(/\D/g, '');
-    const emailNorm = String(item.email || item.emailNormalizado || '').trim().toLowerCase();
-    if (!docDigitos && !emailNorm) return null;
+    if (!docDigitos) return null;
 
+    const emailNorm = extrairEmailUsuario(item);
+    const whatsDigitos = extrairWhatsappUsuario(item);
+    const senhaLimpa = String(item.senha || dados.senha || '').trim();
     const documentoFormatado = item.documento ||
       (tipo === 'empresa' ? formatarCNPJ(docDigitos) : formatarCPF(docDigitos));
 
     return {
+      ...dados,
       ...item,
       tipo,
-      nome: item.nome || item.razao_social || item.razaoSocial || '',
+      nome: item.nome || item.nomeCompleto || item.nomeFantasia || item.razao_social || item.razaoSocial || dados.nome || '',
       documento: documentoFormatado,
       documentoDigitos: docDigitos,
-      cpf: tipo === 'candidato' ? documentoFormatado : (item.cpf || ''),
-      cnpj: tipo === 'empresa' ? documentoFormatado : (item.cnpj || ''),
+      cpf: tipo === 'candidato' ? documentoFormatado : (item.cpf || dados.cpf || ''),
+      cnpj: tipo === 'empresa' ? documentoFormatado : (item.cnpj || dados.cnpj || ''),
       email: emailNorm,
-      senha: String(item.senha || '').trim()
+      whatsapp: whatsDigitos,
+      senha: senhaLimpa
     };
   }
 
   function salvarUsuarioLocal(usuarioNormalizado) {
-    if (!usuarioNormalizado) return;
+    if (!usuarioNormalizado || !usuarioNormalizado.documentoDigitos) return;
     localStorage.setItem('rhSemLimites_primeiroAcesso', JSON.stringify(usuarioNormalizado));
 
     const usuarios = obterUsuariosCadastradosLocal();
     const idx = usuarios.findIndex(function (u) {
-      return (usuarioNormalizado.documentoDigitos && u.documentoDigitos === usuarioNormalizado.documentoDigitos) ||
-        (usuarioNormalizado.email && u.email === usuarioNormalizado.email);
+      return u.documentoDigitos === usuarioNormalizado.documentoDigitos;
     });
     if (idx >= 0) {
       usuarios[idx] = { ...usuarios[idx], ...usuarioNormalizado };
@@ -566,12 +627,19 @@
 
     function adicionar(item, tipoPadrao) {
       const normalizado = normalizarRegistroUsuario(item, tipoPadrao);
-      if (!normalizado) return;
-      const jaExiste = combinados.some(function (u) {
-        return (normalizado.documentoDigitos && u.documentoDigitos === normalizado.documentoDigitos) ||
-          (normalizado.email && u.email === normalizado.email);
+      if (!normalizado || !normalizado.documentoDigitos) return;
+      const idxExistente = combinados.findIndex(function (u) {
+        return u.documentoDigitos === normalizado.documentoDigitos;
       });
-      if (!jaExiste) {
+      if (idxExistente >= 0) {
+        combinados[idxExistente] = {
+          ...combinados[idxExistente],
+          ...normalizado,
+          email: normalizado.email || combinados[idxExistente].email || '',
+          whatsapp: normalizado.whatsapp || combinados[idxExistente].whatsapp || '',
+          senha: normalizado.senha || combinados[idxExistente].senha || ''
+        };
+      } else {
         combinados.push(normalizado);
       }
     }
@@ -603,45 +671,32 @@
     return combinados;
   }
 
-  async function buscarUsuarioNoSupabase(identificadorLower, digitos, tipoPreferencial) {
+  async function buscarUsuarioPorDocumentoNoSupabase(digitos, tipoPreferencial) {
     const client = obterClienteSupabase();
-    if (!client) return null;
+    if (!client || !digitos) return null;
 
     const buscas = [];
-    if (tipoPreferencial === 'empresa') {
-      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj' });
-      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf' });
+    if (tipoPreferencial === 'empresa' || digitos.length > 11) {
+      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj', tipo: 'empresa' });
+      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf', tipo: 'candidato' });
     } else {
-      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf' });
-      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj' });
+      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf', tipo: 'candidato' });
+      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj', tipo: 'empresa' });
     }
 
     for (const alvo of buscas) {
       try {
-        if (identificadorLower && identificadorLower.includes('@')) {
-          const { data, error } = await client
-            .from(alvo.tabela)
-            .select('*')
-            .ilike('email', identificadorLower)
-            .limit(1);
-          if (!error && Array.isArray(data) && data.length > 0) {
-            return normalizarRegistroUsuario(data[0], alvo.tabela === 'empresas' ? 'empresa' : 'candidato');
-          }
-        }
-
-        if (digitos) {
-          const { data, error } = await client
-            .from(alvo.tabela)
-            .select('*')
-            .limit(50);
-          if (!error && Array.isArray(data)) {
-            const match = data.find(function (row) {
-              const docRow = String(row[alvo.campoDoc] || row.documento || '').replace(/\D/g, '');
-              return docRow && docRow === digitos;
-            });
-            if (match) {
-              return normalizarRegistroUsuario(match, alvo.tabela === 'empresas' ? 'empresa' : 'candidato');
-            }
+        const { data, error } = await client
+          .from(alvo.tabela)
+          .select('*')
+          .limit(100);
+        if (!error && Array.isArray(data)) {
+          const match = data.find(function (row) {
+            const docRow = String(row[alvo.campoDoc] || row.documento || '').replace(/\D/g, '');
+            return docRow && docRow === digitos;
+          });
+          if (match) {
+            return normalizarRegistroUsuario(match, alvo.tipo);
           }
         }
       } catch (e) {}
@@ -650,17 +705,18 @@
     return null;
   }
 
-  async function sincronizarPrimeiroAcessoSupabase(registro) {
+  async function sincronizarCredenciaisUsuarioSupabase(registro) {
     const client = obterClienteSupabase();
-    if (!client || !registro) return { ok: false };
+    if (!client || !registro || !registro.documentoDigitos) return { ok: false };
 
     try {
       if (registro.tipo === 'empresa') {
         const payloadEmpresa = {
           cnpj: registro.documento,
-          email: registro.email,
           senha: registro.senha
         };
+        if (registro.email) payloadEmpresa.email = registro.email;
+        if (registro.whatsapp) payloadEmpresa.whatsapp = registro.whatsapp;
         const { error } = await client
           .from('empresas')
           .upsert(payloadEmpresa, { onConflict: 'cnpj' });
@@ -668,9 +724,10 @@
       } else {
         const payloadCandidato = {
           cpf: registro.documento,
-          email: registro.email,
           senha: registro.senha
         };
+        if (registro.email) payloadCandidato.email = registro.email;
+        if (registro.whatsapp) payloadCandidato.whatsapp = registro.whatsapp;
         const { error } = await client
           .from('candidatos')
           .upsert(payloadCandidato, { onConflict: 'cpf' });
@@ -715,15 +772,33 @@
     document.getElementById('btnLogin').setAttribute('aria-expanded', 'true');
     document.getElementById('btnPrimeiroAcesso').setAttribute('aria-expanded', 'false');
     document.getElementById('campoUsuario').focus();
-    falarIndex('Formulário de login aberto.');
+    falarIndex('Formulário de login aberto. Informe seu CPF ou CNPJ e sua senha.');
   }
 
-  function mostrarPrimeiroAcesso() {
+  function mostrarPrimeiroAcesso(tipoPreSelecionado, docPrePreenchido) {
     document.getElementById('boxPrimeiroAcesso').classList.remove('hidden');
     document.getElementById('boxLogin').classList.add('hidden');
     document.getElementById('btnPrimeiroAcesso').setAttribute('aria-expanded', 'true');
     document.getElementById('btnLogin').setAttribute('aria-expanded', 'false');
-    falarIndex('Opções de primeiro acesso e cadastro abertas. Escolha CPF para candidato ou CNPJ para empresa.');
+
+    if (tipoPreSelecionado === 'empresa' || tipoPreSelecionado === 'candidato') {
+      const radio = document.querySelector(`input[name="tipoCadastro"][value="${tipoPreSelecionado}"]`);
+      if (radio) radio.checked = true;
+      escolherCategoriaCadastro(tipoPreSelecionado);
+      if (docPrePreenchido) {
+        document.getElementById('cadDocumento').value = tipoPreSelecionado === 'empresa'
+          ? formatarCNPJ(docPrePreenchido)
+          : formatarCPF(docPrePreenchido);
+      }
+    } else {
+      falarIndex('Opções de primeiro acesso e cadastro abertas. Escolha CPF para candidato ou CNPJ para empresa.');
+    }
+  }
+
+  function irParaPrimeiroAcessoComDocumento() {
+    const tipoLogin = document.querySelector('input[name="tipoLogin"]:checked')?.value || 'candidato';
+    const docAtual = document.getElementById('campoUsuario').value.trim();
+    mostrarPrimeiroAcesso(tipoLogin, docAtual);
   }
 
   function escolherCategoriaCadastro(tipo) {
@@ -738,14 +813,14 @@
       inputDoc.value = formatarCNPJ(inputDoc.value);
       linkProsseguir.href = 'empresa.html';
       linkProsseguir.textContent = 'Continuar para o Cadastro da Empresa';
-      falarIndex('Cadastro de empresa selecionado. Informe o CNPJ.');
+      falarIndex('Cadastro de empresa selecionado. Informe o CNPJ e crie sua senha.');
     } else {
       labelDoc.textContent = 'CPF *';
       inputDoc.placeholder = '000.000.000-00';
       inputDoc.value = formatarCPF(inputDoc.value);
       linkProsseguir.href = 'candidato.html';
       linkProsseguir.textContent = 'Continuar para o Cadastro do Candidato';
-      falarIndex('Cadastro de candidato selecionado. Informe o CPF.');
+      falarIndex('Cadastro de candidato selecionado. Informe o CPF e crie sua senha.');
     }
 
     document.getElementById('msgRegistroPrimeiroAcesso').classList.add('hidden');
@@ -766,7 +841,6 @@
       ? formatarCNPJ(documentoBruto)
       : formatarCPF(documentoBruto);
     const documentoDigitos = documento.replace(/\D/g, '');
-    const email = document.getElementById('cadEmail').value.trim().toLowerCase();
     const senha = document.getElementById('cadSenha').value.trim();
 
     if (categoriaCadastroSelecionada === 'candidato' && documentoDigitos.length !== 11) {
@@ -786,26 +860,24 @@
       tipo: categoriaCadastroSelecionada,
       documento,
       documentoDigitos,
-      email,
       senha,
       registradoEm: new Date().toISOString()
     }, categoriaCadastroSelecionada);
 
     salvarUsuarioLocal(registro);
-    const resSupa = await sincronizarPrimeiroAcessoSupabase(registro);
+    const resSupa = await sincronizarCredenciaisUsuarioSupabase(registro);
 
     const baseHref = categoriaCadastroSelecionada === 'empresa' ? 'empresa.html' : 'candidato.html';
     const params = new URLSearchParams({
       tipo: categoriaCadastroSelecionada,
-      documento,
-      email
+      documento
     });
     document.getElementById('linkProsseguirCadastro').href = `${baseHref}?${params.toString()}`;
 
     const msg = document.getElementById('msgRegistroPrimeiroAcesso');
     msg.textContent = resSupa.ok
-      ? 'Acesso registrado no sistema e sincronizado com o banco Supabase!'
-      : 'Acesso registrado localmente! Você já pode continuar para o formulário completo.';
+      ? 'Acesso registrado e sincronizado com o banco Supabase! Você já pode continuar para o formulário completo.'
+      : 'Acesso registrado com sucesso! Você já pode continuar para o formulário completo.';
     msg.classList.remove('hidden');
     falarIndex(msg.textContent);
 
@@ -821,15 +893,11 @@
     if (tipo === 'empresa') {
       labelUsuario.innerText = 'CNPJ da Empresa *';
       campoUsuario.placeholder = '00.000.000/0000-00';
-      if (campoUsuario.value && !/[a-zA-Z@]/.test(campoUsuario.value)) {
-        campoUsuario.value = formatarCNPJ(campoUsuario.value);
-      }
+      campoUsuario.value = formatarCNPJ(campoUsuario.value);
     } else {
-      labelUsuario.innerText = 'E-mail ou CPF do Candidato *';
-      campoUsuario.placeholder = '000.000.000-00 ou seuemail@exemplo.com';
-      if (campoUsuario.value && !/[a-zA-Z@]/.test(campoUsuario.value)) {
-        campoUsuario.value = formatarCPF(campoUsuario.value);
-      }
+      labelUsuario.innerText = 'CPF do Candidato *';
+      campoUsuario.placeholder = '000.000.000-00';
+      campoUsuario.value = formatarCPF(campoUsuario.value);
     }
   }
 
@@ -839,13 +907,20 @@
 
     const radioSelecionado = document.querySelector('input[name="tipoLogin"]:checked');
     const tipoMarcado = radioSelecionado ? radioSelecionado.value : 'candidato';
-    const usuarioDigitado = document.getElementById('campoUsuario').value.trim();
-    const usuarioLower = usuarioDigitado.toLowerCase();
-    const usuarioDigitos = usuarioDigitado.replace(/\D/g, '');
+    const documentoDigitado = document.getElementById('campoUsuario').value.trim();
+    const usuarioDigitos = documentoDigitado.replace(/\D/g, '');
     const senhaDigitada = document.getElementById('campoSenha').value.trim();
 
-    if (!usuarioDigitado || !senhaDigitada) {
-      exibirErroLogin('Preencha o usuário/documento e a senha para entrar.');
+    if (tipoMarcado === 'empresa' && usuarioDigitos.length !== 14) {
+      exibirErroLogin('Erro de CNPJ: informe um CNPJ válido com 14 dígitos para acessar o painel da empresa.', false);
+      return;
+    }
+    if (tipoMarcado === 'candidato' && usuarioDigitos.length !== 11) {
+      exibirErroLogin('Erro de CPF: informe um CPF válido com 11 dígitos para acessar o painel do candidato.', false);
+      return;
+    }
+    if (!senhaDigitada) {
+      exibirErroLogin('Erro de senha: digite a sua senha cadastrada para prosseguir.', false);
       return;
     }
 
@@ -855,46 +930,53 @@
     try {
       const usuariosLocais = obterUsuariosCadastradosLocal();
       let contaEncontrada = usuariosLocais.find(function (u) {
-        const emailMatch = u.email && String(u.email).toLowerCase() === usuarioLower;
-        const docMatch = usuarioDigitos && String(u.documento || u.documentoDigitos || '').replace(/\D/g, '') === usuarioDigitos;
-        return emailMatch || docMatch;
+        return u.documentoDigitos === usuarioDigitos && (!u.tipo || u.tipo === tipoMarcado);
+      }) || usuariosLocais.find(function (u) {
+        return u.documentoDigitos === usuarioDigitos;
       });
 
-      const contaSupa = await buscarUsuarioNoSupabase(usuarioLower, usuarioDigitos, tipoMarcado);
+      const contaSupa = await buscarUsuarioPorDocumentoNoSupabase(usuarioDigitos, tipoMarcado);
       if (contaSupa) {
         contaEncontrada = { ...(contaEncontrada || {}), ...contaSupa };
         salvarUsuarioLocal(contaEncontrada);
       }
 
       if (!contaEncontrada) {
-        exibirErroLogin('Cadastro não encontrado. Use "Primeiro Acesso / Cadastre-se" para criar sua conta antes de entrar.');
+        const rotuloDoc = tipoMarcado === 'empresa' ? 'CNPJ' : 'CPF';
+        exibirErroLogin(
+          `Erro de cadastro: não encontramos nenhum ${rotuloDoc} registrado com esse número. Faça seu cadastro em "Primeiro Acesso / Cadastre-se" antes de entrar no painel.`,
+          true
+        );
         return;
       }
 
-      if (contaEncontrada.senha && senhaDigitada !== contaEncontrada.senha) {
-        exibirErroLogin('Senha não confere com a cadastrada.');
+      if (!contaEncontrada.senha || senhaDigitada !== contaEncontrada.senha) {
+        const rotuloDoc = tipoMarcado === 'empresa' ? 'CNPJ' : 'CPF';
+        exibirErroLogin(
+          `Erro de senha: a senha informada não confere com a senha registrada para este ${rotuloDoc}. Confira a digitação ou use "Esqueci a senha" para redefinir.`,
+          false
+        );
         return;
       }
 
       const tipoDestino = contaEncontrada.tipo || tipoMarcado;
-      const docFinalDigitos = usuarioDigitos || String(contaEncontrada.documentoDigitos || '').replace(/\D/g, '');
       const sessaoObj = {
         ...contaEncontrada,
         tipo: tipoDestino,
-        cpfNormalizado: tipoDestino === 'candidato' ? docFinalDigitos : '',
-        cnpjNormalizado: tipoDestino === 'empresa' ? docFinalDigitos : ''
+        cpfNormalizado: tipoDestino === 'candidato' ? usuarioDigitos : '',
+        cnpjNormalizado: tipoDestino === 'empresa' ? usuarioDigitos : ''
       };
 
       localStorage.setItem('rhSemLimites_usuarioLogado', JSON.stringify(contaEncontrada));
       localStorage.setItem('rhSemLimites_sessaoAtiva', JSON.stringify(sessaoObj));
 
-      falarIndex('Login efetuado com sucesso. Redirecionando...');
+      falarIndex('CPF ou CNPJ e senha validados com sucesso. Redirecionando para o painel...');
       alert('Login efetuado com sucesso!');
 
       if (tipoDestino === 'empresa') {
         window.location.href = 'painel-empresa.html';
       } else {
-        window.location.href = docFinalDigitos ? ('painel-candidato.html?cpf=' + docFinalDigitos) : 'painel-candidato.html';
+        window.location.href = 'painel-candidato.html?cpf=' + usuarioDigitos;
       }
     } finally {
       if (btnEntrar) btnEntrar.disabled = false;
@@ -913,80 +995,184 @@
   }
 
   function abrirRecuperarSenha() {
-    document.getElementById('blocoRedefinirAdmin').classList.add('hidden');
-    document.getElementById('novaSenhaAdminIndex').required = false;
+    modoRecuperacaoAdmin = false;
+    document.getElementById('tituloRecuperarSenha').textContent = 'Recuperar Acesso / Senha';
+    document.getElementById('instrucaoRecuperacao').innerHTML =
+      'Digite seu <strong>CPF</strong> ou <strong>CNPJ</strong> para localizarmos seu e-mail ou WhatsApp cadastrado e redefinir sua senha:';
+    document.getElementById('labelDadoRecuperacao').textContent = 'CPF ou CNPJ *';
+    const campoDado = document.getElementById('dadoRecuperacao');
+    campoDado.placeholder = '000.000.000-00 ou 00.000.000/0000-00';
+    const docLogin = document.getElementById('campoUsuario')?.value.trim() || '';
+    campoDado.value = docLogin;
+    document.getElementById('novaSenhaUsuario').value = '';
+    document.getElementById('novaSenhaUsuario').required = true;
+    document.getElementById('blocoRedefinirSenhaUsuario').classList.remove('hidden');
+    document.getElementById('blocoContatoEncontrado').classList.add('hidden');
+    document.getElementById('botoesCanaisUsuario').innerHTML = '';
+    document.getElementById('btnSalvarRecuperacao').textContent = 'Buscar e Redefinir Senha';
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
-    document.getElementById('dadoRecuperacao').focus();
-    falarIndex('Janela de recuperação de senha aberta.');
+    campoDado.focus();
+    falarIndex('Janela de recuperação de senha aberta. Digite seu CPF ou CNPJ.');
   }
 
   function abrirRecuperarSenhaAdmin() {
     const cred = obterCredenciaisMaster();
+    modoRecuperacaoAdmin = true;
     fecharAdmin();
-    document.getElementById('dadoRecuperacao').value = cred.usuario;
-    document.getElementById('blocoRedefinirAdmin').classList.remove('hidden');
-    document.getElementById('novaSenhaAdminIndex').required = true;
+    document.getElementById('tituloRecuperarSenha').textContent = 'Redefinir Senha do Administrador';
+    document.getElementById('instrucaoRecuperacao').textContent =
+      'Informe o usuário do diretor e defina a nova senha de acesso administrativo:';
+    document.getElementById('labelDadoRecuperacao').textContent = 'Usuário do Diretor *';
+    const campoDado = document.getElementById('dadoRecuperacao');
+    campoDado.placeholder = 'Digite o usuário do diretor';
+    campoDado.value = cred.usuario;
+    document.getElementById('novaSenhaUsuario').value = '';
+    document.getElementById('novaSenhaUsuario').required = true;
+    document.getElementById('blocoRedefinirSenhaUsuario').classList.remove('hidden');
+    document.getElementById('blocoContatoEncontrado').classList.add('hidden');
+    document.getElementById('botoesCanaisUsuario').innerHTML = '';
+    document.getElementById('btnSalvarRecuperacao').textContent = 'Salvar Nova Senha ADM';
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
-    document.getElementById('novaSenhaAdminIndex').focus();
+    document.getElementById('novaSenhaUsuario').focus();
     falarIndex('Janela de redefinição de senha do administrador aberta.');
   }
 
   function fecharRecuperarSenha() {
+    modoRecuperacaoAdmin = false;
     document.getElementById('modalRecuperarSenha').classList.add('hidden');
     document.getElementById('dadoRecuperacao').value = '';
-    document.getElementById('novaSenhaAdminIndex').value = '';
-    document.getElementById('blocoRedefinirAdmin').classList.add('hidden');
+    document.getElementById('novaSenhaUsuario').value = '';
+    document.getElementById('blocoContatoEncontrado').classList.add('hidden');
+    document.getElementById('botoesCanaisUsuario').innerHTML = '';
     falarIndex('Janela de recuperação fechada.');
+  }
+
+  function montarCanaisRecuperacaoHtml(usuario, digitosDoc, novaSenha) {
+    const emailUsuario = usuario.email || '';
+    const whatsUsuario = usuario.whatsapp || '';
+    const nomeExibicao = usuario.nome || (usuario.tipo === 'empresa' ? 'Empresa' : 'Candidato');
+    const docFormatado = usuario.documento || (digitosDoc.length > 11 ? formatarCNPJ(digitosDoc) : formatarCPF(digitosDoc));
+
+    const resumoEl = document.getElementById('resumoContatoUsuario');
+    const detalhesEl = document.getElementById('detalhesCanaisUsuario');
+    const botoesEl = document.getElementById('botoesCanaisUsuario');
+
+    resumoEl.textContent = `Cadastro localizado: ${nomeExibicao} (${docFormatado})`;
+    detalhesEl.innerHTML =
+      `<strong>E-mail cadastrado:</strong> ${emailUsuario || 'Não informado no cadastro'}<br>` +
+      `<strong>WhatsApp cadastrado:</strong> ${whatsUsuario ? formatarTelefoneExibicao(whatsUsuario) : 'Não informado no cadastro'}`;
+
+    const textoMensagem = `Olá! Recuperação de senha da RH Sem Limites para ${nomeExibicao} (${docFormatado}). Nova senha definida: ${novaSenha}`;
+    const acoesHtml = [];
+
+    if (whatsUsuario) {
+      const numeroWa = whatsUsuario.startsWith('55') ? whatsUsuario : '55' + whatsUsuario;
+      acoesHtml.push(
+        `<a href="https://wa.me/${numeroWa}?text=${encodeURIComponent(textoMensagem)}" target="_blank" rel="noopener noreferrer" class="btn" style="background-color: #25d366; padding: 10px; font-size: 0.92rem;">💬 Enviar / Abrir WhatsApp (${formatarTelefoneExibicao(whatsUsuario)})</a>`
+      );
+    }
+
+    if (emailUsuario) {
+      acoesHtml.push(
+        `<a href="mailto:${encodeURIComponent(emailUsuario)}?subject=${encodeURIComponent('Recuperação de Senha - RH Sem Limites')}&body=${encodeURIComponent(textoMensagem)}" class="btn" style="background-color: var(--primary); padding: 10px; font-size: 0.92rem;">✉️ Abrir E-mail (${emailUsuario})</a>`
+      );
+    }
+
+    if (!whatsUsuario && !emailUsuario) {
+      acoesHtml.push(
+        `<a href="https://wa.me/${WHATSAPP_SUPORTE_PADRAO}?text=${encodeURIComponent(textoMensagem)}" target="_blank" rel="noopener noreferrer" class="btn" style="background-color: #25d366; padding: 10px; font-size: 0.92rem;">💬 Solicitar Suporte no WhatsApp da RH Sem Limites</a>`,
+        `<a href="mailto:${EMAIL_SUPORTE_PADRAO}?subject=${encodeURIComponent('Recuperação de Senha - RH Sem Limites')}&body=${encodeURIComponent(textoMensagem)}" class="btn" style="background-color: var(--primary); padding: 10px; font-size: 0.92rem;">✉️ Abrir E-mail da RH Sem Limites</a>`
+      );
+    }
+
+    botoesEl.innerHTML = acoesHtml.join('');
+    document.getElementById('blocoContatoEncontrado').classList.remove('hidden');
+  }
+
+  function formatarTelefoneExibicao(digitos) {
+    const limpo = String(digitos || '').replace(/\D/g, '');
+    if (limpo.length === 11) {
+      return `(${limpo.slice(0, 2)}) ${limpo.slice(2, 7)}-${limpo.slice(7)}`;
+    }
+    if (limpo.length === 10) {
+      return `(${limpo.slice(0, 2)}) ${limpo.slice(2, 6)}-${limpo.slice(6)}`;
+    }
+    return limpo;
   }
 
   async function enviarRecuperacaoSenha(e) {
     e.preventDefault();
     const dado = document.getElementById('dadoRecuperacao').value.trim();
-    const dadoLower = dado.toLowerCase();
-    const dadoDigitos = dado.replace(/\D/g, '');
-    const novaSenhaAdmin = document.getElementById('novaSenhaAdminIndex').value.trim();
+    const novaSenha = document.getElementById('novaSenhaUsuario').value.trim();
     const cred = obterCredenciaisMaster();
 
-    if (!document.getElementById('blocoRedefinirAdmin').classList.contains('hidden')) {
-      if (!novaSenhaAdmin) {
-        alert('Digite uma nova senha para o administrador.');
-        return;
-      }
+    if (!novaSenha) {
+      alert('Digite a nova senha para concluir a recuperação.');
+      return;
+    }
+
+    if (modoRecuperacaoAdmin) {
       const atualSalvo = JSON.parse(localStorage.getItem('rhSemLimites_credenciaisMaster') || '{}');
       localStorage.setItem('rhSemLimites_credenciaisMaster', JSON.stringify({
         ...atualSalvo,
         usuario: dado || cred.usuario,
-        senha: novaSenhaAdmin
+        senha: novaSenha
       }));
-      alert('Nova senha do administrador salva! Agora você já pode entrar com ela.');
+      alert('Nova senha do administrador salva com sucesso! Agora você já pode entrar no ADM.');
       fecharRecuperarSenha();
       abrirAdmin();
       return;
     }
 
+    const digitosDoc = dado.replace(/\D/g, '');
+    if (digitosDoc.length !== 11 && digitosDoc.length !== 14) {
+      alert('Digite um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para buscar o cadastro.');
+      return;
+    }
+
+    const tipoProvavel = digitosDoc.length === 14 ? 'empresa' : 'candidato';
     const usuarios = obterUsuariosCadastradosLocal();
-    const usuarioEncontrado = usuarios.find(function (u) {
-      const emailMatch = u.email && String(u.email).toLowerCase() === dadoLower;
-      const docMatch = dadoDigitos && String(u.documento || u.documentoDigitos || '').replace(/\D/g, '') === dadoDigitos;
-      return emailMatch || docMatch;
+    let usuarioEncontrado = usuarios.find(function (u) {
+      return u.documentoDigitos === digitosDoc;
     });
 
-    const client = obterClienteSupabase();
-    if (client && dadoLower.includes('@') && typeof client.auth?.resetPasswordForEmail === 'function') {
-      try {
-        await client.auth.resetPasswordForEmail(dadoLower, {
-          redirectTo: window.location.origin + '/index.html'
-        });
-      } catch (err) {}
+    const usuarioSupa = await buscarUsuarioPorDocumentoNoSupabase(digitosDoc, tipoProvavel);
+    if (usuarioSupa) {
+      usuarioEncontrado = { ...(usuarioEncontrado || {}), ...usuarioSupa };
     }
 
-    if (usuarioEncontrado) {
-      const destinoMsg = usuarioEncontrado.email ? ` para ${usuarioEncontrado.email}` : '';
-      alert(`Solicitação de recuperação registrada${destinoMsg}. Se a sua senha local foi definida no primeiro acesso, você também pode entrar com ela ou concluir seu cadastro.`);
-    } else {
-      alert('Não encontramos um cadastro ativo com esse dado neste dispositivo. Caso ainda não tenha concluído o cadastro, use "Primeiro Acesso / Cadastre-se".');
+    if (!usuarioEncontrado) {
+      alert('CPF ou CNPJ não encontrado no cadastro. Utilize "Primeiro Acesso / Cadastre-se" para criar seu acesso.');
+      return;
     }
-    fecharRecuperarSenha();
+
+    const atualizado = normalizarRegistroUsuario({
+      ...usuarioEncontrado,
+      tipo: usuarioEncontrado.tipo || tipoProvavel,
+      documentoDigitos: digitosDoc,
+      senha: novaSenha,
+      senhaRedefinidaEm: new Date().toISOString()
+    }, usuarioEncontrado.tipo || tipoProvavel);
+
+    salvarUsuarioLocal(atualizado);
+    await sincronizarCredenciaisUsuarioSupabase(atualizado);
+
+    montarCanaisRecuperacaoHtml(atualizado, digitosDoc, novaSenha);
+
+    const campoLogin = document.getElementById('campoUsuario');
+    if (campoLogin) {
+      campoLogin.value = atualizado.documento;
+    }
+
+    const canalInfo = [];
+    if (atualizado.email) canalInfo.push(`e-mail ${atualizado.email}`);
+    if (atualizado.whatsapp) canalInfo.push(`WhatsApp ${formatarTelefoneExibicao(atualizado.whatsapp)}`);
+    const textoCanal = canalInfo.length > 0
+      ? `Contato localizado (${canalInfo.join(' e ')}) e nova senha salva com sucesso!`
+      : 'Cadastro localizado e nova senha salva com sucesso! Use os canais exibidos se precisar de suporte.';
+
+    falarIndex(textoCanal);
+    alert(textoCanal);
   }
 
   function abrirAdmin() {

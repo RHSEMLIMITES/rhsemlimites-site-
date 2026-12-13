@@ -568,6 +568,7 @@
       display: none !important;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- BLOCO BLINDADO DE FUNÇÕES DE CONTROLE IMEDIATO -->
   <script>
@@ -1185,6 +1186,10 @@
 </div>
 
 <script>
+  const SUPABASE_URL_PADRAO_CAND = "https://desahpmpvmvulacvjcsl.supabase.co";
+  const SUPABASE_ANON_KEY_PADRAO_CAND = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+  const CHAVE_SOLICITACOES_MENSAGENS_CAND = "rhSemLimites_solicitacoesMensagens";
+
   const ESTADOS_BRASIL = [
     { uf: 'AC', nome: 'Acre' }, { uf: 'AL', nome: 'Alagoas' }, { uf: 'AP', nome: 'Amapá' },
     { uf: 'AM', nome: 'Amazonas' }, { uf: 'BA', nome: 'Bahia' }, { uf: 'CE', nome: 'Ceará' },
@@ -1244,6 +1249,78 @@
   let filtroCombinaCargo = false;
   let filtroSomentePcd = false;
   let filtroTodasDisponiveis = false;
+  let clienteSupabasePainelCand = null;
+
+  function obterClienteSupabasePainelCand() {
+    if (clienteSupabasePainelCand) return clienteSupabasePainelCand;
+    let url = SUPABASE_URL_PADRAO_CAND;
+    let key = SUPABASE_ANON_KEY_PADRAO_CAND;
+    try {
+      const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || 'null');
+      if (cfg && typeof cfg.supabaseUrl === 'string' && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+      if (cfg && typeof cfg.supabaseAnonKey === 'string' && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+    } catch (e) {}
+    if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
+      clienteSupabasePainelCand = window.supabase.createClient(url, key);
+    }
+    return clienteSupabasePainelCand;
+  }
+
+  function lerSolicitacoesLocaisCand() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CHAVE_SOLICITACOES_MENSAGENS_CAND) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function salvarSolicitacoesLocaisCand(lista) {
+    try {
+      localStorage.setItem(CHAVE_SOLICITACOES_MENSAGENS_CAND, JSON.stringify(lista));
+    } catch (e) {}
+  }
+
+  async function registrarSolicitacaoAdmCandidato(dados) {
+    const base = dadosCandidatoAtual || {};
+    const nomeAutor = dados.autorNome || String(base.nome || '').trim() || 'Candidato(a)';
+    const contatoAutor = dados.autorContato || String(base.email || base.telefone || '').trim() || '';
+    const cpfAutor = limparDigitos(dados.autorIdentificador || base.cpfNormalizado || base.cpf || base.documento || '');
+
+    const registro = {
+      id: dados.id || ('msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+      tipo: dados.tipo || 'solicitacao_candidato',
+      origem: 'candidato',
+      autor_nome: nomeAutor,
+      autor_contato: contatoAutor,
+      autor_identificador: cpfAutor,
+      assunto: dados.assunto || 'Solicitação do Candidato',
+      mensagem: String(dados.mensagem || '').trim(),
+      destinatario_email: dados.destinatarioEmail || '',
+      detalhes_json: dados.detalhes || {},
+      status: 'pendente',
+      criado_em: new Date().toISOString()
+    };
+
+    const atual = lerSolicitacoesLocaisCand();
+    atual.unshift(registro);
+    salvarSolicitacoesLocaisCand(atual);
+
+    const client = obterClienteSupabasePainelCand();
+    let gravouSupabase = false;
+    if (client) {
+      try {
+        const { error } = await client
+          .from('solicitacoes_mensagens')
+          .upsert(registro, { onConflict: 'id' });
+        gravouSupabase = !error;
+      } catch (e) {
+        gravouSupabase = false;
+      }
+    }
+
+    return { ok: true, gravouSupabase, registro };
+  }
 
   function normalizarTexto(txt) {
     return String(txt || '')
@@ -2378,24 +2455,57 @@
     abrirLinkRedeSocial(window.configADM.urlYoutube || window.configADM.urlYoutubeLives || '', 'YouTube');
   }
 
-  function enviarCadastroMentor(e) {
+  async function enviarCadastroMentor(e) {
     e.preventDefault();
+    const campoPortfolio = document.getElementById('portfolioMentor');
+    const textoPortfolio = campoPortfolio ? campoPortfolio.value.trim() : '';
+    await registrarSolicitacaoAdmCandidato({
+      tipo: 'seja_mentor',
+      assunto: 'Candidato — Seja Mentor / Parceiro Anjo',
+      mensagem: textoPortfolio,
+      detalhes: {
+        interesseMentor: true,
+        portfolio: textoPortfolio
+      }
+    });
     alert('Obrigado! Seus dados e portfólio foram recebidos com sucesso.');
-    document.getElementById('portfolioMentor').value = '';
-    document.getElementById('checkMentor').checked = false;
-    document.getElementById('boxFormMentor').classList.add('hidden');
+    if (campoPortfolio) campoPortfolio.value = '';
+    const checkMentor = document.getElementById('checkMentor');
+    const boxMentor = document.getElementById('boxFormMentor');
+    if (checkMentor) checkMentor.checked = false;
+    if (boxMentor) boxMentor.classList.add('hidden');
   }
 
-  function solicitarMentoria(e) {
+  async function solicitarMentoria(e) {
     e.preventDefault();
+    const campoMentoria = document.getElementById('necessidadeMentoria');
+    const textoMentoria = campoMentoria ? campoMentoria.value.trim() : '';
+    await registrarSolicitacaoAdmCandidato({
+      tipo: 'solicitacao_mentoria',
+      assunto: 'Candidato — Solicitação de Mentoria',
+      mensagem: textoMentoria,
+      detalhes: {
+        necessidade: textoMentoria
+      }
+    });
     alert('Sua solicitação de mentoria foi enviada com sucesso!');
-    document.getElementById('necessidadeMentoria').value = '';
+    if (campoMentoria) campoMentoria.value = '';
   }
 
-  function enviarFeedback(e) {
+  async function enviarFeedback(e) {
     e.preventDefault();
+    const campoFeedback = document.getElementById('textoFeedback');
+    const textoFeedback = campoFeedback ? campoFeedback.value.trim() : '';
+    await registrarSolicitacaoAdmCandidato({
+      tipo: 'avaliacao_plataforma',
+      assunto: 'Candidato — Avaliação da Plataforma',
+      mensagem: textoFeedback,
+      detalhes: {
+        feedback: textoFeedback
+      }
+    });
     alert('Obrigado pelo seu feedback! Sua mensagem foi registrada.');
-    document.getElementById('textoFeedback').value = '';
+    if (campoFeedback) campoFeedback.value = '';
   }
 
   function editarCadastroCandidato() {

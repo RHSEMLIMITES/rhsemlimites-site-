@@ -251,6 +251,32 @@
       margin-top: 12px;
     }
 
+    .tema-lista-interativa {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 14px 0;
+    }
+
+    .tema-item-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .tema-item-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
     .aviso-bloqueio-box {
       background-color: #fff8e1;
       border: 1.5px solid #f39c12;
@@ -392,7 +418,7 @@
 
         <div id="boxAssistenciaJardi" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #2e7d32;">
           <label for="textoLivreJardi"><strong>Descreva a vaga que você deseja publicar e a Jardi preencherá os campos automaticamente:</strong></label>
-          <textarea id="textoLivreJardi" rows="3" placeholder="Ex: Vaga para auxiliar administrativo em Chapecó, turno comercial, salário a combinar..."></textarea>
+          <textarea id="textoLivreJardi" rows="3" placeholder="Ex: Vaga para auxiliar administrativo, turno comercial, salário a combinar..."></textarea>
           <button type="button" class="btn-action btn-accent btn-small" onclick="gerarCamposComJardi()">
             ✨ Construir estrutura e preencher campos com a Jardi
           </button>
@@ -585,7 +611,7 @@
     <div id="msgAuxilioSim" class="sub-box hidden" style="border-color: #2e7d32; background-color: #e8f5e9;">
       <h3 style="color: #2e7d32; margin-top:0;">Suporte Direto com a RH Sem Limites</h3>
       <p>Nossa equipe está pronta para auxiliar no seu processo seletivo humanizado.</p>
-      <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20suporte%20para%20estruturar%20uma%20vaga" target="_blank" rel="noopener noreferrer" class="btn-action" style="background-color: #25d366;">
+      <a href="https://wa.me/5549999208261?text=Ol%C3%A1!%20Gostaria%20de%20suporte%20para%20estruturar%20uma%20vaga." target="_blank" rel="noopener noreferrer" class="btn-action" style="background-color: #25d366;">
         💬 Chamar no WhatsApp da Consultoria (49) 99920-8261
       </a>
     </div>
@@ -605,13 +631,13 @@
     <h2>3. O Método Profissional Anjo (Mentoria & Acompanhamento)</h2>
     <p>Conheça a estrutura de capacitação de líderes e integração humanizada com ciclo de 90 dias:</p>
 
-    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxMetodoAnjo" style="background-color: var(--primary);" onclick="alternarBloco('boxMetodoAnjo', this, 'Diretrizes do Método Profissional Anjo')">
+    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxMetodoAnjo" style="background-color: var(--primary);" onclick="abrirBlocoMetodoAnjo(this)">
       📘 Conhecer Diretrizes e Acompanhamento do Método Anjo
     </button>
     
     <div id="boxMetodoAnjo" class="sub-box hidden">
       <h3 style="color: var(--primary); margin-top:0;">Diretrizes do Método:</h3>
-      <ul style="margin: 0; padding-left: 20px;">
+      <ul style="margin: 0 0 14px 0; padding-left: 20px;">
         <li>Diagnóstico de Acessibilidade, Acesso e Tecnologias Assistivas.</li>
         <li>Diagnóstico estruturado de vagas e cargos.</li>
         <li>Divulgação acessível e inclusiva em múltiplos canais.</li>
@@ -621,13 +647,20 @@
         <li>Onboarding assistido e indicação formal do Profissional Anjo na empresa.</li>
         <li><strong>Feedback e Comunicação Assertiva para PcDs.</strong></li>
       </ul>
-      <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20solicitar%20o%20Método%20Profissional%20Anjo" target="_blank" rel="noopener noreferrer" class="btn-action btn-accent">
+
+      <label for="mensagemMetodoAnjo"><strong>Mensagem de solicitação (enviada ao Painel ADM, WhatsApp e E-mail):</strong></label>
+      <textarea id="mensagemMetodoAnjo" rows="3"></textarea>
+
+      <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn-action" style="background-color: var(--primary-dark);" onclick="registrarSolicitacaoMetodoAnjoNoAdm()">
+          📩 Enviar ao Painel do ADM
+        </button>
+        <button type="button" class="btn-action btn-accent" onclick="enviarMetodoAnjoWhatsApp()">
           💬 Solicitar via WhatsApp (49) 99920-8261
-        </a>
-        <a href="mailto:rhsemlimites2024@gmail.com?subject=Solicitacao%20do%20Metodo%20Profissional%20Anjo" class="btn-action" style="background-color: #004182;">
+        </button>
+        <button type="button" class="btn-action" style="background-color: #004182;" onclick="enviarMetodoAnjoEmail()">
           ✉️ Enviar E-mail para a Consultoria
-        </a>
+        </button>
       </div>
     </div>
   </section>
@@ -637,23 +670,48 @@
     <h2>4. Palestras Corporativas & Treinamentos</h2>
     <p>Capacite suas equipes com palestras focadas em inclusão, saúde e desenvolvimento humano.</p>
     
-    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxPalestras" style="background-color: #004182;" onclick="alternarBloco('boxPalestras', this, 'Palestras Corporativas')">
+    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxPalestras" style="background-color: #004182;" onclick="abrirBlocoPalestras(this)">
       🎤 Deseja Contratar Palestras? (Sanfona)
     </button>
 
     <div id="boxPalestras" class="sub-box hidden">
-      <h3>Temas Disponíveis para Palestras Corporativas:</h3>
-      <ul style="margin: 0; padding-left: 20px;">
-        <li>Diversidade e Inclusão na Prática Corporativa</li>
-        <li>Treinamento de Equipes sobre Inclusão de PcDs</li>
-        <li>Tecnologia, Inovação e Acessibilidade no Ambiente de Trabalho</li>
-        <li>Saúde Mental no Ambiente de Trabalho & Adaptação às Diretrizes da NR-1</li>
-        <li>Desenvolvimento Humano, Liderança e Empatia</li>
-      </ul>
-      <div style="margin-top: 15px;">
-        <a href="https://wa.me/5549999208261?text=Olá!%20Gostaria%20de%20solicitar%20um%20orçamento%20de%20Palestra" target="_blank" rel="noopener noreferrer" class="btn-action btn-accent">
-          💬 Solicitar Orçamento de Palestra via WhatsApp
-        </a>
+      <h3>Temas Disponíveis para Palestras Corporativas (clique para incluir na mensagem):</h3>
+      <div class="tema-lista-interativa" id="listaTemasPalestras">
+        <label class="tema-item-check">
+          <input type="checkbox" name="temaPalestra" value="Diversidade e Inclusão na Prática Corporativa" checked onchange="atualizarMensagemPalestrasComTemas()">
+          <span>Diversidade e Inclusão na Prática Corporativa</span>
+        </label>
+        <label class="tema-item-check">
+          <input type="checkbox" name="temaPalestra" value="Treinamento de Equipes sobre Inclusão de PcDs" onchange="atualizarMensagemPalestrasComTemas()">
+          <span>Treinamento de Equipes sobre Inclusão de PcDs</span>
+        </label>
+        <label class="tema-item-check">
+          <input type="checkbox" name="temaPalestra" value="Tecnologia, Inovação e Acessibilidade no Ambiente de Trabalho" onchange="atualizarMensagemPalestrasComTemas()">
+          <span>Tecnologia, Inovação e Acessibilidade no Ambiente de Trabalho</span>
+        </label>
+        <label class="tema-item-check">
+          <input type="checkbox" name="temaPalestra" value="Saúde Mental no Ambiente de Trabalho & Adaptação às Diretrizes da NR-1" onchange="atualizarMensagemPalestrasComTemas()">
+          <span>Saúde Mental no Ambiente de Trabalho & Adaptação às Diretrizes da NR-1</span>
+        </label>
+        <label class="tema-item-check">
+          <input type="checkbox" name="temaPalestra" value="Desenvolvimento Humano, Liderança e Empatia" onchange="atualizarMensagemPalestrasComTemas()">
+          <span>Desenvolvimento Humano, Liderança e Empatia</span>
+        </label>
+      </div>
+
+      <label for="mensagemPalestras"><strong>Mensagem sobre palestras (enviada ao Painel ADM, WhatsApp e E-mail):</strong></label>
+      <textarea id="mensagemPalestras" rows="3"></textarea>
+
+      <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn-action" style="background-color: var(--primary-dark);" onclick="registrarSolicitacaoPalestrasNoAdm()">
+          📩 Enviar ao Painel do ADM
+        </button>
+        <button type="button" class="btn-action btn-accent" onclick="enviarPalestrasWhatsApp()">
+          💬 Solicitar Orçamento via WhatsApp
+        </button>
+        <button type="button" class="btn-action" style="background-color: #004182;" onclick="enviarPalestrasEmail()">
+          ✉️ Solicitar via E-mail
+        </button>
       </div>
     </div>
   </section>
@@ -663,24 +721,35 @@
     <h2>5. Mentorias & Consultores Parceiros</h2>
     <p>Conecte sua empresa a soluções de consultoria em RH e recrutamento especializado.</p>
 
-    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxMentores" style="background-color: #7b1fa2;" onclick="alternarBloco('boxMentores', this, 'Mentorias e Consultores Parceiros')">
+    <button type="button" class="btn-action" aria-expanded="false" aria-controls="boxMentores" style="background-color: #7b1fa2;" onclick="abrirBlocoMentores(this)">
       🤝 Deseja Contratar Mentores e Consultores Parceiros? (Sanfona)
     </button>
 
     <div id="boxMentores" class="sub-box hidden" style="border-color: #7b1fa2; background-color: #fcf4ff;">
       <h3 style="color: #4a148c; margin-top:0;">Selecione o Serviço de Consultoria Desejado:</h3>
       <form onsubmit="solicitarConsultoriaParceira(event)">
-        <label><input type="checkbox" name="servico" value="Consultoria em RH"> Contratar Consultoria em RH</label><br>
-        <label><input type="checkbox" name="servico" value="Vagas Executivas"> Contratar Consultor para Vagas Executivas</label><br>
-        <label><input type="checkbox" name="servico" value="Mentor Parceiro"> Contratar Mentor Parceiro</label><br>
-        <label><input type="checkbox" name="servico" value="Vagas Operacionais"> Contratar Serviços de RH para Vagas Operacionais</label><br><br>
+        <label><input type="checkbox" name="servico" value="Consultoria em RH" onchange="atualizarMensagemConsultoriaParceira()"> Contratar Consultoria em RH</label><br>
+        <label><input type="checkbox" name="servico" value="Vagas Executivas" onchange="atualizarMensagemConsultoriaParceira()"> Contratar Consultor para Vagas Executivas</label><br>
+        <label><input type="checkbox" name="servico" value="Mentor Parceiro" onchange="atualizarMensagemConsultoriaParceira()"> Contratar Mentor Parceiro</label><br>
+        <label><input type="checkbox" name="servico" value="Vagas Operacionais" onchange="atualizarMensagemConsultoriaParceira()"> Contratar Serviços de RH para Vagas Operacionais</label><br><br>
 
-        <label for="outroServicoConsultoria"><strong>Outro (Descreva exatamente o que sua empresa precisa):</strong></label>
-        <textarea id="outroServicoConsultoria" rows="3"></textarea>
+        <label for="mensagemConsultoriaParceira"><strong>Mensagem de solicitação (enviada ao Painel ADM, WhatsApp e E-mail):</strong></label>
+        <textarea id="mensagemConsultoriaParceira" rows="3"></textarea>
 
-        <button type="submit" class="btn-action" style="background-color: #7b1fa2; margin-top: 10px;">
-          📩 Enviar Solicitação de Consultoria
-        </button>
+        <label for="outroServicoConsultoria"><strong>Outro / Detalhes adicionais (Descreva exatamente o que sua empresa precisa):</strong></label>
+        <textarea id="outroServicoConsultoria" rows="2"></textarea>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+          <button type="submit" class="btn-action" style="background-color: #7b1fa2;">
+            📩 Enviar Solicitação ao Painel do ADM
+          </button>
+          <button type="button" class="btn-action btn-accent" onclick="enviarConsultoriaWhatsApp()">
+            💬 Enviar via WhatsApp
+          </button>
+          <button type="button" class="btn-action" style="background-color: #004182;" onclick="enviarConsultoriaEmail()">
+            ✉️ Enviar via E-mail
+          </button>
+        </div>
       </form>
     </div>
   </section>
@@ -753,13 +822,20 @@
   <section class="section-card" style="border-color: #0a66c2; background-color: #f4f8fc;">
     <h2 style="color: #0a66c2;">7. Seja um Investidor Anjo</h2>
     <p>Acredita na inclusão humanizada e no impacto social? Entre em contato para apoiar e fortalecer a expansão da nossa tecnologia.</p>
-    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
-      <a href="https://wa.me/5549999208261?text=Olá!%20Tenho%20interesse%20em%20ser%20um%20Investidor%20Anjo%20da%20RH%20Sem%20Limites" target="_blank" rel="noopener noreferrer" class="btn-action" style="background-color: #25d366;">
+    <div style="margin-top: 10px;">
+      <label for="mensagemInvestidorAnjo"><strong>Escreva sua mensagem ou proposta de apoio / reunião:</strong></label>
+      <textarea id="mensagemInvestidorAnjo" rows="3"></textarea>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px;">
+      <button type="button" class="btn-action" style="background-color: var(--primary-dark);" onclick="registrarInvestidorAnjoNoAdm()">
+        📩 Enviar ao Painel do ADM
+      </button>
+      <button type="button" class="btn-action" style="background-color: #25d366;" onclick="enviarInvestidorAnjoWhatsApp()">
         💬 Falar com o Diretor pelo WhatsApp (49) 99920-8261
-      </a>
-      <a href="mailto:rhsemlimites2024@gmail.com?subject=Proposta%20de%20Investimento%20Anjo" class="btn-action" style="background-color: #004182;">
+      </button>
+      <button type="button" class="btn-action" style="background-color: #004182;" onclick="enviarInvestidorAnjoEmail()">
         ✉️ Enviar E-mail Institucional
-      </a>
+      </button>
     </div>
   </section>
 
@@ -814,12 +890,17 @@
 
   <div id="boxSuporteLiberacaoPagamento" class="sub-box hidden" style="border-color: #2e7d32; background-color: #f4fbf5; margin-bottom: 18px;">
     <h3 style="margin-top: 0; color: #1b5e20;">Suporte para Problema no Pagamento / Liberação Manual</h3>
-    <p style="margin-top: 0; font-size: 0.92rem;">Caso ocorra algum problema no pagamento e seja necessária liberação manual, edite a mensagem abaixo e envie ao suporte:</p>
+    <p style="margin-top: 0; font-size: 0.92rem;">Caso ocorra algum problema no pagamento e seja necessária liberação manual, edite a mensagem abaixo e envie ao suporte (também registrada no Painel ADM):</p>
     <label for="textoMensagemSuportePagamento"><strong>Mensagem para liberação manual:</strong></label>
     <textarea id="textoMensagemSuportePagamento" rows="4"></textarea>
-    <button type="button" class="btn-action btn-accent" onclick="enviarMensagemSuportePagamento()">
-      💬 Enviar Mensagem de Suporte no WhatsApp
-    </button>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button type="button" class="btn-action" style="background-color: var(--primary-dark);" onclick="registrarSuportePagamentoNoAdm()">
+        📩 Registrar no Painel do ADM
+      </button>
+      <button type="button" class="btn-action btn-accent" onclick="enviarMensagemSuportePagamento()">
+        💬 Enviar Mensagem de Suporte no WhatsApp
+      </button>
+    </div>
   </div>
 
   <section id="boxConhecendoRhRodape" class="section-card hidden" style="border-color: var(--primary); background-color: #f4f8fc;">
@@ -907,6 +988,14 @@
 <script>
   const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
   const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+  const CHAVE_SOLICITACOES_MENSAGENS_EMP = "rhSemLimites_solicitacoesMensagens";
+  const WHATSAPP_DIRETOR_CONSULTORIA = "5549999208261";
+  const EMAIL_CONSULTORIA_PADRAO = "rhsemlimites2024@gmail.com";
+
+  const MENSAGEM_PADRAO_METODO_ANJO = "Solicito mais informações sobre o Método Profissional Anjo com ciclo de 90 dias para estruturar minha equipe.";
+  const MENSAGEM_PADRAO_PALESTRAS = "Solicito informações sobre palestras sobre diversidade e inclusão";
+  const MENSAGEM_PADRAO_CONSULTORIA = "Solicito auxílio de mentores ou consultores para a minha empresa.";
+  const MENSAGEM_PADRAO_INVESTIDOR = "Desejo apoiar o projeto e ser um investidor anjo, vamos marcar uma reunião!";
 
   let supabaseClientPainelEmpresa = null;
 
@@ -923,6 +1012,335 @@
       supabaseClientPainelEmpresa = window.supabase.createClient(url, key);
     }
     return supabaseClientPainelEmpresa;
+  }
+
+  function lerSolicitacoesLocaisEmp() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CHAVE_SOLICITACOES_MENSAGENS_EMP) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function salvarSolicitacoesLocaisEmp(lista) {
+    try {
+      localStorage.setItem(CHAVE_SOLICITACOES_MENSAGENS_EMP, JSON.stringify(lista));
+    } catch (e) {}
+  }
+
+  async function registrarSolicitacaoAdmEmpresa(dados) {
+    const base = empresaAtiva || {};
+    const nomeAutor = dados.autorNome || String(base.nomeFantasia || base.razaoSocial || '').trim() || 'Empresa Parceira';
+    const contatoAutor = dados.autorContato || String(base.email || base.whatsapp || base.telefone || '').trim() || '';
+    const cnpjAutor = String(dados.autorIdentificador || base.cnpjNormalizado || base.cnpj || '').replace(/\D/g, '');
+
+    const registro = {
+      id: dados.id || ('msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+      tipo: dados.tipo || 'solicitacao_empresa',
+      origem: 'empresa',
+      autor_nome: nomeAutor,
+      autor_contato: contatoAutor,
+      autor_identificador: cnpjAutor,
+      assunto: dados.assunto || 'Solicitação da Empresa',
+      mensagem: String(dados.mensagem || '').trim(),
+      destinatario_email: dados.destinatarioEmail || EMAIL_CONSULTORIA_PADRAO,
+      detalhes_json: dados.detalhes || {},
+      status: 'pendente',
+      criado_em: new Date().toISOString()
+    };
+
+    const atual = lerSolicitacoesLocaisEmp();
+    atual.unshift(registro);
+    salvarSolicitacoesLocaisEmp(atual);
+
+    const client = obterClienteSupabasePainelEmpresa();
+    let gravouSupabase = false;
+    if (client) {
+      try {
+        const { error } = await client
+          .from('solicitacoes_mensagens')
+          .upsert(registro, { onConflict: 'id' });
+        gravouSupabase = !error;
+      } catch (e) {
+        gravouSupabase = false;
+      }
+    }
+
+    return { ok: true, gravouSupabase, registro };
+  }
+
+  function obterWhatsappDestino() {
+    const raw = String((configMasterCache && (configMasterCache.whatsappConsultoria || configMasterCache.whatsappDiretor)) || WHATSAPP_DIRETOR_CONSULTORIA).replace(/\D/g, '');
+    return raw || WHATSAPP_DIRETOR_CONSULTORIA;
+  }
+
+  function obterEmailDestino() {
+    const raw = String((configMasterCache && configMasterCache.emailConsultoria) || EMAIL_CONSULTORIA_PADRAO).trim();
+    return raw || EMAIL_CONSULTORIA_PADRAO;
+  }
+
+  function abrirWhatsAppComMensagem(mensagem) {
+    const numero = obterWhatsappDestino();
+    const url = `https://wa.me/${numero}?text=${encodeURIComponent(String(mensagem || '').trim())}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function abrirEmailComMensagem(assunto, corpo) {
+    const emailDestino = obterEmailDestino();
+    const nomeEmp = empresaAtiva ? (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira') : 'Empresa Parceira';
+    const cnpjEmp = empresaAtiva ? (empresaAtiva.cnpj || empresaAtiva.cnpjNormalizado || '') : '';
+    const rodape = `\n\n---\nEmpresa: ${nomeEmp}${cnpjEmp ? `\nCNPJ: ${cnpjEmp}` : ''}`;
+    const mailto = `mailto:${encodeURIComponent(emailDestino)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(String(corpo || '').trim() + rodape)}`;
+    window.location.href = mailto;
+  }
+
+  /* ---------------- 3. MÉTODO PROFISSIONAL ANJO ---------------- */
+  function abrirBlocoMetodoAnjo(btn) {
+    const campo = document.getElementById('mensagemMetodoAnjo');
+    if (campo && !campo.value.trim()) {
+      campo.value = MENSAGEM_PADRAO_METODO_ANJO;
+    }
+    alternarBloco('boxMetodoAnjo', btn, 'Diretrizes do Método Profissional Anjo');
+  }
+
+  function obterTextoMetodoAnjo() {
+    const campo = document.getElementById('mensagemMetodoAnjo');
+    const val = campo ? campo.value.trim() : '';
+    return val || MENSAGEM_PADRAO_METODO_ANJO;
+  }
+
+  async function registrarSolicitacaoMetodoAnjoNoAdm() {
+    const texto = obterTextoMetodoAnjo();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'metodo_profissional_anjo',
+      assunto: 'Empresa — Método Profissional Anjo (Ciclo de 90 dias)',
+      mensagem: texto,
+      detalhes: { cicloDias: 90, metodo: 'Método Profissional Anjo' }
+    });
+    alert('Solicitação do Método Profissional Anjo registrada no Painel do ADM!');
+  }
+
+  async function enviarMetodoAnjoWhatsApp() {
+    const texto = obterTextoMetodoAnjo();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'metodo_profissional_anjo',
+      assunto: 'Empresa — Método Profissional Anjo (WhatsApp)',
+      mensagem: texto,
+      detalhes: { cicloDias: 90, canal: 'whatsapp' }
+    });
+    abrirWhatsAppComMensagem(texto);
+  }
+
+  async function enviarMetodoAnjoEmail() {
+    const texto = obterTextoMetodoAnjo();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'metodo_profissional_anjo',
+      assunto: 'Empresa — Método Profissional Anjo (E-mail)',
+      mensagem: texto,
+      detalhes: { cicloDias: 90, canal: 'email' }
+    });
+    abrirEmailComMensagem('Solicitação — Método Profissional Anjo (Ciclo de 90 dias)', texto);
+  }
+
+  /* ---------------- 4. PALESTRAS CORPORATIVAS ---------------- */
+  function abrirBlocoPalestras(btn) {
+    const campo = document.getElementById('mensagemPalestras');
+    if (campo && !campo.value.trim()) {
+      atualizarMensagemPalestrasComTemas();
+    }
+    alternarBloco('boxPalestras', btn, 'Palestras Corporativas');
+  }
+
+  function obterTemasPalestrasSelecionados() {
+    return Array.from(document.querySelectorAll('input[name="temaPalestra"]:checked')).map(cb => cb.value);
+  }
+
+  function atualizarMensagemPalestrasComTemas() {
+    const campo = document.getElementById('mensagemPalestras');
+    if (!campo) return;
+    const temas = obterTemasPalestrasSelecionados();
+    if (temas.length > 0) {
+      campo.value = `${MENSAGEM_PADRAO_PALESTRAS} — Temas selecionados: ${temas.join('; ')}.`;
+    } else {
+      campo.value = `${MENSAGEM_PADRAO_PALESTRAS}.`;
+    }
+  }
+
+  function obterTextoPalestras() {
+    const campo = document.getElementById('mensagemPalestras');
+    const val = campo ? campo.value.trim() : '';
+    return val || `${MENSAGEM_PADRAO_PALESTRAS}.`;
+  }
+
+  async function registrarSolicitacaoPalestrasNoAdm() {
+    const texto = obterTextoPalestras();
+    const temas = obterTemasPalestrasSelecionados();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'contratar_palestras',
+      assunto: 'Empresa — Contratação de Palestras Corporativas',
+      mensagem: texto,
+      detalhes: { temasSelecionados: temas }
+    });
+    alert('Solicitação de palestras registrada no Painel do ADM!');
+  }
+
+  async function enviarPalestrasWhatsApp() {
+    const texto = obterTextoPalestras();
+    const temas = obterTemasPalestrasSelecionados();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'contratar_palestras',
+      assunto: 'Empresa — Contratação de Palestras (WhatsApp)',
+      mensagem: texto,
+      detalhes: { temasSelecionados: temas, canal: 'whatsapp' }
+    });
+    abrirWhatsAppComMensagem(texto);
+  }
+
+  async function enviarPalestrasEmail() {
+    const texto = obterTextoPalestras();
+    const temas = obterTemasPalestrasSelecionados();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'contratar_palestras',
+      assunto: 'Empresa — Contratação de Palestras (E-mail)',
+      mensagem: texto,
+      detalhes: { temasSelecionados: temas, canal: 'email' }
+    });
+    abrirEmailComMensagem('Solicitação de Orçamento — Palestras Corporativas', texto);
+  }
+
+  /* ---------------- 5. MENTORIAS & CONSULTORES PARCEIROS ---------------- */
+  function abrirBlocoMentores(btn) {
+    const campo = document.getElementById('mensagemConsultoriaParceira');
+    if (campo && !campo.value.trim()) {
+      campo.value = MENSAGEM_PADRAO_CONSULTORIA;
+    }
+    alternarBloco('boxMentores', btn, 'Mentorias e Consultores Parceiros');
+  }
+
+  function obterServicosConsultoriaSelecionados() {
+    return Array.from(document.querySelectorAll('input[name="servico"]:checked')).map(cb => cb.value);
+  }
+
+  function atualizarMensagemConsultoriaParceira() {
+    const campo = document.getElementById('mensagemConsultoriaParceira');
+    if (!campo) return;
+    const servicos = obterServicosConsultoriaSelecionados();
+    if (servicos.length > 0) {
+      campo.value = `Solicito auxílio de mentores ou consultores para: ${servicos.join(', ')}.`;
+    } else if (!campo.value.trim()) {
+      campo.value = MENSAGEM_PADRAO_CONSULTORIA;
+    }
+  }
+
+  function obterTextoConsultoriaCompleto() {
+    const campo = document.getElementById('mensagemConsultoriaParceira');
+    const outroEl = document.getElementById('outroServicoConsultoria');
+    const base = (campo && campo.value.trim()) ? campo.value.trim() : MENSAGEM_PADRAO_CONSULTORIA;
+    const outro = outroEl ? outroEl.value.trim() : '';
+    return outro ? `${base} Detalhes adicionais: ${outro}` : base;
+  }
+
+  async function solicitarConsultoriaParceira(e) {
+    e.preventDefault();
+    const texto = obterTextoConsultoriaCompleto();
+    const servicos = obterServicosConsultoriaSelecionados();
+    const outro = document.getElementById('outroServicoConsultoria').value.trim();
+
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'consultoria_mentores_parceiros',
+      assunto: 'Empresa — Consultoria / Mentores Parceiros',
+      mensagem: texto,
+      detalhes: { servicos: servicos, outro: outro }
+    });
+
+    alert('Solicitação de consultoria/mentoria enviada ao Painel do ADM com sucesso! Entraremos em contato.');
+    document.getElementById('outroServicoConsultoria').value = '';
+    document.getElementById('boxMentores').classList.add('hidden');
+  }
+
+  async function enviarConsultoriaWhatsApp() {
+    const texto = obterTextoConsultoriaCompleto();
+    const servicos = obterServicosConsultoriaSelecionados();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'consultoria_mentores_parceiros',
+      assunto: 'Empresa — Consultoria / Mentores Parceiros (WhatsApp)',
+      mensagem: texto,
+      detalhes: { servicos: servicos, canal: 'whatsapp' }
+    });
+    abrirWhatsAppComMensagem(texto);
+  }
+
+  async function enviarConsultoriaEmail() {
+    const texto = obterTextoConsultoriaCompleto();
+    const servicos = obterServicosConsultoriaSelecionados();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'consultoria_mentores_parceiros',
+      assunto: 'Empresa — Consultoria / Mentores Parceiros (E-mail)',
+      mensagem: texto,
+      detalhes: { servicos: servicos, canal: 'email' }
+    });
+    abrirEmailComMensagem('Solicitação — Mentorias e Consultores Parceiros', texto);
+  }
+
+  /* ---------------- 7. INVESTIDOR ANJO ---------------- */
+  function obterTextoInvestidorAnjo() {
+    const campo = document.getElementById('mensagemInvestidorAnjo');
+    const val = campo ? campo.value.trim() : '';
+    return val || MENSAGEM_PADRAO_INVESTIDOR;
+  }
+
+  async function registrarInvestidorAnjoNoAdm() {
+    const texto = obterTextoInvestidorAnjo();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'investidor_anjo',
+      assunto: 'Empresa — Proposta / Contato Investidor Anjo',
+      mensagem: texto,
+      detalhes: { interesse: 'Investidor Anjo' }
+    });
+    alert('Mensagem de Investidor Anjo enviada ao Painel do ADM com sucesso!');
+  }
+
+  async function enviarInvestidorAnjoWhatsApp() {
+    const texto = obterTextoInvestidorAnjo();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'investidor_anjo',
+      assunto: 'Empresa — Investidor Anjo (WhatsApp)',
+      mensagem: texto,
+      detalhes: { interesse: 'Investidor Anjo', canal: 'whatsapp' }
+    });
+    abrirWhatsAppComMensagem(texto);
+  }
+
+  async function enviarInvestidorAnjoEmail() {
+    const texto = obterTextoInvestidorAnjo();
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'investidor_anjo',
+      assunto: 'Empresa — Investidor Anjo (E-mail)',
+      mensagem: texto,
+      detalhes: { interesse: 'Investidor Anjo', canal: 'email' }
+    });
+    abrirEmailComMensagem('Proposta de Apoio / Investidor Anjo — RH Sem Limites', texto);
+  }
+
+  /* ---------------- SUPORTE DE PAGAMENTO / LIBERAÇÃO ---------------- */
+  async function registrarSuportePagamentoNoAdm() {
+    const campo = document.getElementById('textoMensagemSuportePagamento');
+    const msg = campo ? campo.value.trim() : '';
+    if (!msg) {
+      alert('Digite a mensagem para o suporte antes de registrar.');
+      return;
+    }
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'suporte_pagamento_liberacao',
+      assunto: 'Empresa — Suporte de Pagamento / Liberação Manual',
+      mensagem: msg,
+      detalhes: {
+        planoCodigo: estadoEmpresa.planoCodigo,
+        ultimoCheckout: estadoEmpresa.ultimoCheckoutIniciado || null
+      }
+    });
+    alert('Solicitação de suporte de pagamento/liberação registrada no Painel do ADM!');
   }
 
   async function sincronizarVagaSupabase(objetoVaga) {
@@ -1136,7 +1554,6 @@
     }, 35);
   }
 
-  /* ---------------- CONTADOR INVISÍVEL POR VAGA, CARGO, TIPO, ESTADO E CIDADE ---------------- */
   function normalizarCargoInvisivel(cargoBruto) {
     const limpo = String(cargoBruto || '').trim().replace(/\s+/g, ' ');
     if (!limpo) return '';
@@ -1283,7 +1700,6 @@
   }
   window.obterResumoGeograficoInvisivel = obterResumoGeograficoInvisivel;
 
-  /* ---------------- BASE FINANCEIRA INVISÍVEL PARA O PAINEL DO ADMINISTRADOR ---------------- */
   function sincronizarStatusFinanceiroInvisivel() {
     try {
       const cnpjChave = empresaAtiva
@@ -1369,7 +1785,6 @@
   }
   window.obterStatusFinanceiroEmpresasInvisivel = obterStatusFinanceiroEmpresasInvisivel;
 
-  /* ---------------- CONTADOR ANUAL DE 12 MESES E TRANSIÇÃO PARA RECORRENTE ---------------- */
   function atualizarContadorAnualPlano() {
     const inicioAnual = estadoEmpresa.inicioPlanoPromocionalAnual
       ? new Date(estadoEmpresa.inicioPlanoPromocionalAnual).getTime()
@@ -1553,10 +1968,8 @@
     if (empresaAtiva) {
       const nomeExibicao = empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira';
       document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${nomeExibicao}!`;
-      if (empresaAtiva.cidade && (empresaAtiva.uf || empresaAtiva.estado)) {
-        document.getElementById('subtituloEmpresaHeader').innerHTML =
-          `Painel Administrativo Corporativo na <strong>RH Sem Limites</strong> • ${empresaAtiva.cidade}/${empresaAtiva.uf || empresaAtiva.estado}`;
-      }
+      document.getElementById('subtituloEmpresaHeader').innerHTML =
+        `Painel Administrativo Corporativo na <strong>RH Sem Limites</strong>.`;
       if (empresaAtiva.uf || empresaAtiva.estado) {
         document.getElementById('vagaEstado').value = (empresaAtiva.uf || empresaAtiva.estado).toUpperCase();
       }
@@ -1804,11 +2217,6 @@
     const substituicoes = [
       [/\bproud[çc][ãa]o\b/gi, 'produção'],
       [/\btrablhar\b/gi, 'trabalhar'],
-      [/\bguatamb[ée]u\b/gi, 'Guatambu'],
-      [/\bguatambu\b/gi, 'Guatambu'],
-      [/\bchapeco\b/gi, 'Chapecó'],
-      [/\bxanxere\b/gi, 'Xanxerê'],
-      [/\bconcordia\b/gi, 'Concórdia'],
       [/\bvlae\b/gi, 'vale'],
       [/\btranpsoete\b/gi, 'transporte'],
       [/\bauxlio\b/gi, 'auxílio'],
@@ -1885,29 +2293,20 @@
       document.getElementById('vagaModelo').value = 'presencial';
     }
 
-    const cidadesSC = ['Chapecó', 'Guatambu', 'Xaxim', 'Xanxerê', 'Pinhalzinho', 'Maravilha', 'São Miguel do Oeste', 'Concórdia', 'Joaçaba', 'Florianópolis', 'Joinville', 'Blumenau', 'Itajaí', 'Criciúma', 'Lages'];
-    let cidadeEncontrada = '';
-    let estadoEncontrado = '';
-
-    for (const cid of cidadesSC) {
-      if (lower.includes(cid.toLowerCase())) {
-        cidadeEncontrada = cid;
-        estadoEncontrado = 'SC';
-        break;
-      }
-    }
-
+    let estadoEncontrado = (empresaAtiva && (empresaAtiva.uf || empresaAtiva.estado))
+      ? (empresaAtiva.uf || empresaAtiva.estado).toUpperCase()
+      : '';
     if (!estadoEncontrado) {
-      if (/\bpr\b|paraná|curitiba|cascavel|pato branco/.test(lower)) estadoEncontrado = 'PR';
-      else if (/\brs\b|rio grande do sul|porto alegre|passo fundo|erechim/.test(lower)) estadoEncontrado = 'RS';
-      else if (/\bsp\b|são paulo|campinas/.test(lower)) estadoEncontrado = 'SP';
-      else estadoEncontrado = (empresaAtiva && (empresaAtiva.uf || empresaAtiva.estado)) ? (empresaAtiva.uf || empresaAtiva.estado).toUpperCase() : 'SC';
+      if (/\bpr\b|paraná/.test(lower)) estadoEncontrado = 'PR';
+      else if (/\brs\b|rio grande do sul/.test(lower)) estadoEncontrado = 'RS';
+      else if (/\bsp\b|são paulo/.test(lower)) estadoEncontrado = 'SP';
+      else if (/\bsc\b|santa catarina/.test(lower)) estadoEncontrado = 'SC';
     }
 
-    document.getElementById('vagaEstado').value = estadoEncontrado;
-    if (cidadeEncontrada) {
-      document.getElementById('vagaCidade').value = cidadeEncontrada;
-    } else if (empresaAtiva && empresaAtiva.cidade) {
+    if (estadoEncontrado) {
+      document.getElementById('vagaEstado').value = estadoEncontrado;
+    }
+    if (!document.getElementById('vagaCidade').value && empresaAtiva && empresaAtiva.cidade) {
       document.getElementById('vagaCidade').value = empresaAtiva.cidade;
     }
 
@@ -1915,7 +2314,7 @@
     if (matchUnidade) {
       document.getElementById('vagaBairro').value = matchUnidade[0].trim();
     } else if (!document.getElementById('vagaBairro').value) {
-      document.getElementById('vagaBairro').value = `Unidade ${document.getElementById('vagaCidade').value || estadoEncontrado}`;
+      document.getElementById('vagaBairro').value = `Unidade ${document.getElementById('vagaCidade').value || estadoEncontrado || 'Principal'}`;
     }
 
     if (temAprendiz) document.getElementById('vagaContratacao').value = 'Jovem Aprendiz';
@@ -1943,10 +2342,10 @@
       ? `${salarioBase} | Benefícios: ${beneficiosLista.join(', ')}`
       : salarioBase;
 
-    const cidadeFinal = document.getElementById('vagaCidade').value || estadoEncontrado;
+    const cidadeFinal = document.getElementById('vagaCidade').value || estadoEncontrado || 'A definir';
     const bairroFinal = document.getElementById('vagaBairro').value || cidadeFinal;
     document.getElementById('vagaDescricao').value =
-      `Cargo: ${cargoDetectado}. Local: ${bairroFinal} (${cidadeFinal} - ${estadoEncontrado}). ` +
+      `Cargo: ${cargoDetectado}. Local: ${bairroFinal} (${cidadeFinal}${estadoEncontrado ? ' - ' + estadoEncontrado : ''}). ` +
       `Jornada: ${jornadaTexto}. Contratação: ${document.getElementById('vagaContratacao').value}. ` +
       `Remuneração e benefícios: ${document.getElementById('vagaSalario').value}. ` +
       `Habilidades: comprometimento, organização, comunicação e trabalho em equipe.`;
@@ -1982,8 +2381,14 @@
     document.getElementById('msgAuxilioSim').classList.add('hidden');
   }
 
-  function registrarTermoAutomatico() {
-    alert('Termo de responsabilidade operacional registrado com sucesso.');
+  async function registrarTermoAutomatico() {
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'termo_responsabilidade_operacional',
+      assunto: 'Empresa — Termo de Responsabilidade Operacional (Gestão Interna)',
+      mensagem: 'A empresa optou por gerenciar o processo seletivo internamente e registrou o Termo de Responsabilidade Operacional.',
+      detalhes: { gestaoInterna: true }
+    });
+    alert('Termo de responsabilidade operacional registrado no sistema e no Painel do ADM com sucesso.');
     document.getElementById('msgAuxilioNao').classList.add('hidden');
   }
 
@@ -2270,7 +2675,6 @@
     alert('Texto copiado com sucesso!');
   }
 
-  /* ---------------- TRIAGEM DE CANDIDATOS & MENSAGEM AOS SELECIONADOS ---------------- */
   function atualizarSeletorTriagem(vagas) {
     const sel = document.getElementById('seletorVagaTriagem');
     const valorAtual = sel.value;
@@ -2603,15 +3007,17 @@
     `;
   }
 
-  function solicitarConsultoriaParceira(e) {
+  async function enviarFeedbackEmpresa(e) {
     e.preventDefault();
-    alert('Solicitação de consultoria/mentoria enviada com sucesso! Entraremos em contato.');
-    document.getElementById('boxMentores').classList.add('hidden');
-  }
-
-  function enviarFeedbackEmpresa(e) {
-    e.preventDefault();
-    alert('Agradecemos seu feedback!');
+    const campo = document.getElementById('textoFeedbackEmpresa');
+    const texto = campo ? campo.value.trim() : '';
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'avaliacao_empresa',
+      assunto: 'Empresa — Avaliação de Serviço e Feedback',
+      mensagem: texto,
+      detalhes: { feedback: texto }
+    });
+    alert('Agradecemos seu feedback! Sua mensagem foi registrada no Painel do ADM.');
     e.target.reset();
   }
 
@@ -2658,14 +3064,24 @@
     }
   }
 
-  function enviarMensagemSuportePagamento() {
+  async function enviarMensagemSuportePagamento() {
     const msg = document.getElementById('textoMensagemSuportePagamento').value.trim();
     if (!msg) {
       alert('Digite a mensagem para o suporte antes de enviar.');
       return;
     }
-    window.open(`https://wa.me/5549999208261?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-    falarPainelEmpresa('Mensagem de suporte aberta no WhatsApp.');
+    await registrarSolicitacaoAdmEmpresa({
+      tipo: 'suporte_pagamento_liberacao',
+      assunto: 'Empresa — Suporte de Pagamento / Liberação Manual (WhatsApp)',
+      mensagem: msg,
+      detalhes: {
+        planoCodigo: estadoEmpresa.planoCodigo,
+        ultimoCheckout: estadoEmpresa.ultimoCheckoutIniciado || null,
+        canal: 'whatsapp'
+      }
+    });
+    abrirWhatsAppComMensagem(msg);
+    falarPainelEmpresa('Mensagem de suporte registrada e aberta no WhatsApp.');
   }
 
   function abrirModalPagamentoMercadoPago(codigoSelecao, nomeItem, valorTexto) {

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Painel de Controle Master — RH Sem Limites</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #0a66c2;
@@ -434,6 +435,70 @@
       <div class="metric-card"><span>501 A 1000 FUNC. (4%)</span><strong id="c501a1000">0</strong></div>
       <div class="metric-card"><span>ACIMA DE 1000 FUNC. (5%)</span><strong id="cAcima1000">0</strong></div>
       <div class="metric-card"><span>FILANTRÓPICAS / 3º SETOR</span><strong id="cFilantropicasCotas">0</strong></div>
+    </div>
+
+    <div id="boxBuscaCnpjEmpresa" class="sub-box" style="background: #f8fafc; margin-top: 12px; margin-bottom: 12px;">
+      <div class="box-header-flex" style="margin-bottom: 6px;">
+        <strong>🔎 Localizar Empresa por CNPJ (Desbloqueio / Suporte por Modalidade)</strong>
+        <span id="statusBuscaCnpjEmpresa" style="font-size: 0.85rem; color: #475569;">Digite o CNPJ para consultar</span>
+      </div>
+
+      <div class="plan-grid" style="align-items: end; gap: 10px;">
+        <div>
+          <label for="inputBuscaCnpjEmpresa"><strong>CNPJ da Empresa:</strong></label>
+          <input type="text" id="inputBuscaCnpjEmpresa" placeholder="Ex.: 00.000.000/0001-00 ou somente números" oninput="buscarEmpresaPorCnpjAdm()">
+        </div>
+        <div class="filter-bar" style="margin-top: 0; margin-bottom: 8px;">
+          <button type="button" class="btn-mini btn-ok" onclick="buscarEmpresaPorCnpjAdm(true)">🔍 Buscar CNPJ</button>
+          <button type="button" class="btn-mini" onclick="limparBuscaCnpjEmpresa()">↩️ Limpar</button>
+        </div>
+      </div>
+
+      <div id="resultadoBuscaCnpjEmpresa" class="sub-box hidden" style="background: #ffffff; margin-top: 8px;">
+        <div class="box-header-flex">
+          <strong id="cnpjEmpNomeFantasia">Empresa</strong>
+          <span id="cnpjEmpDocumento" style="font-size: 0.88rem; font-weight: bold; color: var(--primary-dark);"></span>
+        </div>
+
+        <div class="plan-grid" style="margin-top: 4px; gap: 8px;">
+          <div><strong>IE:</strong> <span id="cnpjEmpIe">—</span></div>
+          <div><strong>Responsável:</strong> <span id="cnpjEmpResponsavel">—</span></div>
+          <div><strong>E-mail:</strong> <span id="cnpjEmpEmail">—</span></div>
+          <div><strong>WhatsApp:</strong> <span id="cnpjEmpZap">—</span></div>
+          <div style="grid-column: 1 / -1;"><strong>Endereço:</strong> <span id="cnpjEmpEndereco">—</span></div>
+        </div>
+
+        <div class="sub-box" style="background: #f8fafc; margin-top: 10px;">
+          <button type="button" id="btnSanfonaFluxoEmpresa" class="btn-mini" aria-expanded="false" aria-controls="sanfonaFluxoEmpresa" onclick="alternarSanfonaFluxoEmpresa()">
+            📂 Escolher Modalidade / Fluxo de Pagamento ou Suporte
+          </button>
+
+          <div id="sanfonaFluxoEmpresa" class="hidden" style="margin-top: 10px;">
+            <label for="selectFluxoPagamentoEmpresa"><strong>Modalidade / Fluxo que a empresa está tentando utilizar:</strong></label>
+            <select id="selectFluxoPagamentoEmpresa" onchange="atualizarResumoFluxoEmpresa()">
+              <option value="">Selecione o fluxo...</option>
+              <option value="avulso">Plano Avulso (1 Vaga)</option>
+              <option value="basico">Plano Básico / Base (Até 3 Vagas)</option>
+              <option value="intermediario">Plano Intermediário (Até 10 Vagas)</option>
+              <option value="avancado">Plano Avançado (Até 20 Vagas)</option>
+              <option value="vip">Plano VIP Corporativo</option>
+              <option value="avulso_basico">Vaga Avulsa / Excedente — Básico (R$ 17,00)</option>
+              <option value="avulso_intermediario">Vaga Avulsa / Excedente — Intermediário (R$ 16,00)</option>
+              <option value="avulso_avancado">Vaga Avulsa / Excedente — Avançado (R$ 15,00)</option>
+              <option value="suporte_pagamento">Suporte / Regularização de Pagamento</option>
+            </select>
+
+            <p id="resumoStatusFluxoEmpresa" style="margin: 6px 0 10px; font-size: 0.9rem; font-weight: bold;">
+              Selecione uma modalidade para ver o status e liberar ou bloquear.
+            </p>
+
+            <div class="avulso-controls" style="margin-top: 4px;">
+              <button type="button" class="btn-mini btn-ok" onclick="alterarFluxoEmpresaCnpj(true)">🔓 Desbloquear Fluxo</button>
+              <button type="button" class="btn-mini btn-block" onclick="alterarFluxoEmpresaCnpj(false)">🔒 Bloquear Fluxo</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="plan-grid" style="margin-top: 12px;">
@@ -1263,6 +1328,7 @@
   let filtroListaJardi = 'todos';
   let jardiLiberadaAvulso = false;
   let jardiLiberada499 = true;
+  let empresaSelecionadaCnpjIdx = -1;
 
   function escaparHtml(valor) {
     return String(valor || '')
@@ -1362,7 +1428,9 @@
 
   async function sincronizarConfigNoSupabase(configObj) {
     const { client } = obterConexaoSupabase();
-    if (!client || !configObj) return false;
+    if (!client || !configObj) {
+      return { ok: false, motivo: 'Cliente do Supabase não inicializado (verifique o SDK ou URL/Chave).' };
+    }
     try {
       const payload = {
         id: 'master_config',
@@ -1375,9 +1443,32 @@
       const { error } = await client
         .from('config_sistema')
         .upsert(payload, { onConflict: 'id' });
-      return !error;
+      if (error) {
+        return { ok: false, motivo: error.message || 'Erro ao gravar em config_sistema.' };
+      }
+      return { ok: true };
     } catch (e) {
-      return false;
+      return { ok: false, motivo: (e && e.message) || 'Falha de rede ao conectar ao Supabase.' };
+    }
+  }
+
+  async function carregarConfigDoSupabase() {
+    const { client } = obterConexaoSupabase();
+    if (!client) return null;
+    try {
+      const { data, error } = await client
+        .from('config_sistema')
+        .select('*')
+        .eq('id', 'master_config')
+        .maybeSingle();
+      if (error || !data || !data.dados_json || typeof data.dados_json !== 'object') return null;
+      return {
+        ...data.dados_json,
+        supabaseUrl: data.supabase_url || data.dados_json.supabaseUrl || SUPABASE_URL_PADRAO,
+        supabaseAnonKey: data.supabase_anon_key || data.dados_json.supabaseAnonKey || SUPABASE_ANON_KEY_PADRAO
+      };
+    } catch (e) {
+      return null;
     }
   }
 
@@ -1433,7 +1524,7 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
     let configSalva = {};
     try {
       configSalva = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
@@ -1446,6 +1537,15 @@
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(configSalva));
     espelharConfigSistemaLocal(configSalva);
     aplicarConfigNaTela(configSalva);
+
+    const configRemota = await carregarConfigDoSupabase();
+    if (configRemota) {
+      configSalva = { ...configSalva, ...configRemota };
+      localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(configSalva));
+      espelharConfigSistemaLocal(configSalva);
+      aplicarConfigNaTela(configSalva);
+    }
+
     purgarLixeira90Dias();
     sincronizarTudoAdm(false);
   });
@@ -1518,11 +1618,15 @@
     config.sobreRhSemLimites = rh;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
     espelharConfigSistemaLocal(config);
-    await sincronizarConfigNoSupabase(config);
+    const resSupa = await sincronizarConfigNoSupabase(config);
     preencherResumoConhecendoRh(rh);
     document.getElementById('camposConhecendoRhEdit').classList.add('hidden');
     document.getElementById('resumoConhecendoRh').classList.remove('hidden');
-    alert('Informações da RH Sem Limites salvas!');
+    if (resSupa.ok) {
+      alert('Informações da RH Sem Limites salvas e sincronizadas com o Supabase!');
+    } else {
+      alert('Informações salvas no navegador, mas o Supabase retornou: ' + resSupa.motivo);
+    }
   }
 
   function editarConhecendoRh() {
@@ -2043,6 +2147,235 @@
           }).join('')
         : '<p class="empty-state">Nenhum candidato PcD cadastrado.</p>';
     }
+  }
+
+  function obterCnpjEmpresa(emp) {
+    if (!emp || typeof emp !== 'object') return '';
+    return somenteDigitos(emp.cnpj || emp.cnpjNormalizado || emp.documento || emp.cpfCnpj || '');
+  }
+
+  function formatarCnpjDisplay(digitos) {
+    const d = somenteDigitos(digitos);
+    if (d.length !== 14) return digitos || '—';
+    return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+  }
+
+  function obterIeEmpresa(emp) {
+    if (!emp || typeof emp !== 'object') return '—';
+    const ie = emp.ie || emp.inscricaoEstadual || emp.inscricao_estadual || '';
+    return String(ie).trim() || '—';
+  }
+
+  function obterResponsavelEmpresa(emp) {
+    if (!emp || typeof emp !== 'object') return '—';
+    const resp =
+      emp.responsavel ||
+      emp.contatoNome ||
+      emp.nomeResponsavel ||
+      emp.responsavelNome ||
+      emp.contato_nome ||
+      '';
+    return String(resp).trim() || '—';
+  }
+
+  function obterEnderecoCompletoEmpresa(emp) {
+    if (!emp || typeof emp !== 'object') return '—';
+    const end = (emp.endereco && typeof emp.endereco === 'object') ? emp.endereco : {};
+    if (typeof emp.endereco === 'string' && emp.endereco.trim()) {
+      const cidUf = extrairCidadeUf(emp);
+      return cidUf && !emp.endereco.includes(cidUf) ? `${emp.endereco.trim()} — ${cidUf}` : emp.endereco.trim();
+    }
+    const partes = [
+      end.logradouro || end.rua || emp.logradouro || emp.rua || '',
+      end.numero || emp.numero || '',
+      end.complemento || emp.complemento || '',
+      end.bairro || emp.bairro || '',
+      extrairCidadeUf(emp)
+    ].map(p => String(p || '').trim()).filter(Boolean);
+    return partes.length ? partes.join(', ') : '—';
+  }
+
+  function obterDescricaoFluxoDetalhada(fluxo) {
+    const mapaPadrao = {
+      avulso: 'Plano Avulso (1 Vaga)',
+      basico: 'Plano Básico / Base (Até 3 Vagas)',
+      intermediario: 'Plano Intermediário (Até 10 Vagas)',
+      avancado: 'Plano Avançado (Até 20 Vagas)',
+      vip: 'Plano VIP Corporativo',
+      avulso_basico: 'Vaga Avulsa / Excedente — Básico (R$ 17,00)',
+      avulso_intermediario: 'Vaga Avulsa / Excedente — Intermediário (R$ 16,00)',
+      avulso_avancado: 'Vaga Avulsa / Excedente — Avançado (R$ 15,00)',
+      suporte_pagamento: 'Suporte / Regularização de Pagamento'
+    };
+
+    try {
+      const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}') || {};
+      const vBas = (cfg.valorExcedenteBase || document.getElementById('valorExcedenteBase')?.value || '17,00').trim();
+      const vInt = (cfg.valorExcedenteIntermediario || document.getElementById('valorExcedenteIntermediario')?.value || '16,00').trim();
+      const vAva = (cfg.valorExcedenteAvancado || document.getElementById('valorExcedenteAvancado')?.value || '15,00').trim();
+      mapaPadrao.avulso_basico = `Vaga Avulsa / Excedente — Básico (R$ ${vBas})`;
+      mapaPadrao.avulso_intermediario = `Vaga Avulsa / Excedente — Intermediário (R$ ${vInt})`;
+      mapaPadrao.avulso_avancado = `Vaga Avulsa / Excedente — Avançado (R$ ${vAva})`;
+    } catch (e) {}
+
+    return mapaPadrao[fluxo] || fluxo;
+  }
+
+  function exibirEmpresaCnpjNaTela(emp, idx) {
+    empresaSelecionadaCnpjIdx = idx;
+    const boxRes = document.getElementById('resultadoBuscaCnpjEmpresa');
+    const statusEl = document.getElementById('statusBuscaCnpjEmpresa');
+    if (!boxRes || !emp) return;
+
+    const cnpjDig = obterCnpjEmpresa(emp);
+    const fantasia = emp.nomeFantasia || emp.razaoSocial || emp.nome || 'Empresa sem nome';
+    const email = emp.email || emp.contatoEmail || '—';
+    const zap = emp.whatsapp || emp.telefone || emp.celular || '—';
+
+    document.getElementById('cnpjEmpNomeFantasia').textContent = fantasia;
+    document.getElementById('cnpjEmpDocumento').textContent = `CNPJ: ${formatarCnpjDisplay(cnpjDig)}`;
+    document.getElementById('cnpjEmpIe').textContent = obterIeEmpresa(emp);
+    document.getElementById('cnpjEmpResponsavel').textContent = obterResponsavelEmpresa(emp);
+    document.getElementById('cnpjEmpEmail').textContent = email;
+    document.getElementById('cnpjEmpZap').textContent = zap;
+    document.getElementById('cnpjEmpEndereco').textContent = obterEnderecoCompletoEmpresa(emp);
+
+    boxRes.classList.remove('hidden');
+    if (statusEl) statusEl.textContent = `Empresa encontrada: ${fantasia}`;
+    atualizarResumoFluxoEmpresa();
+  }
+
+  async function buscarEmpresaPorCnpjAdm(forcarSupabase) {
+    const input = document.getElementById('inputBuscaCnpjEmpresa');
+    const boxRes = document.getElementById('resultadoBuscaCnpjEmpresa');
+    const statusEl = document.getElementById('statusBuscaCnpjEmpresa');
+    const digitos = somenteDigitos(input ? input.value : '');
+
+    if (!digitos) {
+      empresaSelecionadaCnpjIdx = -1;
+      if (boxRes) boxRes.classList.add('hidden');
+      if (statusEl) statusEl.textContent = 'Digite o CNPJ para consultar';
+      return;
+    }
+
+    let idx = empresasCache.findIndex(e => obterCnpjEmpresa(e) === digitos);
+    if (idx === -1 && digitos.length >= 8) {
+      idx = empresasCache.findIndex(e => obterCnpjEmpresa(e).includes(digitos));
+    }
+
+    if (idx === -1 && (forcarSupabase || digitos.length === 14)) {
+      const { client } = obterConexaoSupabase();
+      if (client) {
+        try {
+          const { data, error } = await client
+            .from('empresas')
+            .select('*')
+            .ilike('cnpj', `%${digitos}%`)
+            .limit(1);
+
+          if (!error && Array.isArray(data) && data.length > 0) {
+            const empRemota = (data[0].dados_json && typeof data[0].dados_json === 'object')
+              ? { ...data[0].dados_json, ...data[0] }
+              : data[0];
+            empresasCache.unshift(empRemota);
+            localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresasCache));
+            idx = 0;
+          }
+        } catch (e) {}
+      }
+    }
+
+    if (idx !== -1 && empresasCache[idx]) {
+      exibirEmpresaCnpjNaTela(empresasCache[idx], idx);
+    } else {
+      empresaSelecionadaCnpjIdx = -1;
+      if (boxRes) boxRes.classList.add('hidden');
+      if (statusEl) {
+        statusEl.textContent = digitos.length < 14
+          ? `Digitando CNPJ (${digitos.length}/14 dígitos)...`
+          : 'Nenhuma empresa encontrada com este CNPJ.';
+      }
+    }
+  }
+
+  function limparBuscaCnpjEmpresa() {
+    const input = document.getElementById('inputBuscaCnpjEmpresa');
+    const boxRes = document.getElementById('resultadoBuscaCnpjEmpresa');
+    const statusEl = document.getElementById('statusBuscaCnpjEmpresa');
+    empresaSelecionadaCnpjIdx = -1;
+    if (input) input.value = '';
+    if (boxRes) boxRes.classList.add('hidden');
+    if (statusEl) statusEl.textContent = 'Digite o CNPJ para consultar';
+  }
+
+  function alternarSanfonaFluxoEmpresa() {
+    const btn = document.getElementById('btnSanfonaFluxoEmpresa');
+    alternarBloco('sanfonaFluxoEmpresa', btn, 'selectFluxoPagamentoEmpresa', 'Modalidade e Fluxo da Empresa');
+  }
+
+  function atualizarResumoFluxoEmpresa() {
+    const sel = document.getElementById('selectFluxoPagamentoEmpresa');
+    const resumo = document.getElementById('resumoStatusFluxoEmpresa');
+    if (!sel || !resumo) return;
+
+    const emp = empresasCache[empresaSelecionadaCnpjIdx];
+    const fluxo = sel.value;
+    if (!emp) {
+      resumo.textContent = 'Localize uma empresa pelo CNPJ primeiro.';
+      return;
+    }
+    if (!fluxo) {
+      resumo.textContent = 'Selecione uma modalidade para ver o status e liberar ou bloquear.';
+      return;
+    }
+
+    const fluxos = (emp.fluxosLiberados && typeof emp.fluxosLiberados === 'object') ? emp.fluxosLiberados : {};
+    const liberado = Boolean(fluxos[fluxo]);
+    const rotuloFluxo = obterDescricaoFluxoDetalhada(fluxo);
+    resumo.textContent = `Fluxo "${rotuloFluxo}": ${liberado ? '🔓 DESBLOQUEADO' : '🔒 BLOQUEADO'}`;
+  }
+
+  async function alterarFluxoEmpresaCnpj(desbloquear) {
+    const emp = empresasCache[empresaSelecionadaCnpjIdx];
+    const sel = document.getElementById('selectFluxoPagamentoEmpresa');
+    const fluxo = sel ? sel.value : '';
+
+    if (!emp) return alert('Localize primeiro uma empresa pelo CNPJ.');
+    if (!fluxo) return alert('Escolha na sanfona qual modalidade/fluxo deseja desbloquear ou bloquear.');
+
+    if (!emp.fluxosLiberados || typeof emp.fluxosLiberados !== 'object') {
+      emp.fluxosLiberados = {};
+    }
+    emp.fluxosLiberados[fluxo] = Boolean(desbloquear);
+    emp.ultimoFluxoAtualizado = {
+      fluxo,
+      desbloqueado: Boolean(desbloquear),
+      atualizadoEm: new Date().toISOString()
+    };
+    if (desbloquear) {
+      emp.publicacaoLiberada = true;
+    }
+
+    localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresasCache));
+
+    const { client } = obterConexaoSupabase();
+    if (client && emp.id) {
+      try {
+        await client
+          .from('empresas')
+          .update({
+            fluxos_liberados: emp.fluxosLiberados,
+            publicacao_liberada: Boolean(emp.publicacaoLiberada)
+          })
+          .eq('id', emp.id);
+      } catch (e) {}
+    }
+
+    atualizarResumoFluxoEmpresa();
+    renderizarEmpresasCotas();
+    const rotuloFluxo = obterDescricaoFluxoDetalhada(fluxo);
+    anunciarNvda(`${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} para ${emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
+    alert(`${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} com sucesso para esta empresa!`);
   }
 
   function classificarPorteEmpresa(e) {
@@ -2650,6 +2983,10 @@
     renderizarListaJardiDanos();
     renderizarLeadsSuporte();
 
+    if (empresaSelecionadaCnpjIdx !== -1 && empresasCache[empresaSelecionadaCnpjIdx]) {
+      exibirEmpresaCnpjNaTela(empresasCache[empresaSelecionadaCnpjIdx], empresaSelecionadaCnpjIdx);
+    }
+
     if (anunciar) {
       falarSolicitacoesAdm(`Painel atualizado. ${vagasCache.filter(ehVagaAtiva).length} vaga(s) ativa(s) e ${solicitacoesCache.length + leadsCache.length} registro(s).`);
     }
@@ -2660,8 +2997,12 @@
     config.palavrasBloqueadas = document.getElementById('listaPalavrasBloqueadas').value;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
     espelharConfigSistemaLocal(config);
-    await sincronizarConfigNoSupabase(config);
-    alert('Lista de termos bloqueados salva com sucesso!');
+    const resSupa = await sincronizarConfigNoSupabase(config);
+    if (resSupa.ok) {
+      alert('Lista de termos bloqueados salva e sincronizada com o Supabase!');
+    } else {
+      alert('Lista salva localmente, mas o Supabase retornou: ' + resSupa.motivo);
+    }
   }
 
   async function salvarDiretrizesJardi() {
@@ -2669,8 +3010,12 @@
     config.statusJardi = document.getElementById('statusJardi').value;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
     espelharConfigSistemaLocal(config);
-    await sincronizarConfigNoSupabase(config);
-    alert('Comandos da Jardi atualizados com sucesso!');
+    const resSupa = await sincronizarConfigNoSupabase(config);
+    if (resSupa.ok) {
+      alert('Comandos da Jardi atualizados e sincronizados com o Supabase!');
+    } else {
+      alert('Comandos salvos localmente, mas o Supabase retornou: ' + resSupa.motivo);
+    }
   }
 
   async function salvarLinksPagamento(e) {
@@ -2686,8 +3031,12 @@
     config.jardiLiberada499 = jardiLiberada499;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
     espelharConfigSistemaLocal(config);
-    await sincronizarConfigNoSupabase(config);
-    alert('Todos os valores, links e configurações foram salvos com sucesso!');
+    const resSupa = await sincronizarConfigNoSupabase(config);
+    if (resSupa.ok) {
+      alert('Todos os valores, links e configurações foram salvos e sincronizados com o Supabase!');
+    } else {
+      alert('Configurações salvas no navegador, mas o Supabase retornou: ' + resSupa.motivo);
+    }
   }
 </script>
 </body>

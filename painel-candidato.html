@@ -14,30 +14,30 @@
       --bg-color: #f3f2ef;
       --card-bg: #ffffff;
       --text-color: #191919;
+      --muted-text: #4b5563;
+      --surface-soft: #f8f9fa;
       --border-color: #e0e0e0;
       --focus-outline: #0a66c2;
       --status-pending: #c62828;
       --status-done: #2e7d32;
     }
 
+    * {
+      box-sizing: border-box;
+    }
+
     body.high-contrast {
       --bg-color: #000000;
       --card-bg: #121212;
       --text-color: #ffeb3b;
+      --muted-text: #fff176;
+      --surface-soft: #1a1a1a;
       --primary: #ffeb3b;
       --primary-dark: #fbc02d;
       --border-color: #ffeb3b;
       --accent: #00e676;
       --jardi-color: #ffeb3b;
-    }
-    body.high-contrast a,
-    body.high-contrast h1,
-    body.high-contrast h2,
-    body.high-contrast h3,
-    body.high-contrast label,
-    body.high-contrast p,
-    body.high-contrast span {
-      color: #ffeb3b !important;
+      --focus-outline: #ffeb3b;
     }
     body.high-contrast .sub-box,
     body.high-contrast .vaga-card,
@@ -49,9 +49,11 @@
     body.high-contrast .box-busca-cidade,
     body.high-contrast .btn-sugestao-cidade,
     body.high-contrast .nvda-jardi-painel,
-    body.high-contrast .apoio-sanfona-panel {
-      background-color: #1a1a1a !important;
-      border-color: #ffeb3b !important;
+    body.high-contrast .apoio-sanfona-panel,
+    body.high-contrast .btn-acess {
+      background-color: var(--surface-soft);
+      color: var(--text-color);
+      border-color: var(--border-color);
     }
 
     body {
@@ -85,8 +87,8 @@
     }
 
     .btn-acess {
-      background: #f8f9fa;
-      color: #333;
+      background: var(--surface-soft);
+      color: var(--text-color);
       border: 1px solid #ccc;
       padding: 6px 12px;
       border-radius: 4px;
@@ -190,7 +192,7 @@
     .nvda-jardi-painel {
       margin-top: 14px;
       padding: 14px;
-      background: #ffffff;
+      background: var(--card-bg);
       border: 2px solid var(--jardi-color);
       border-radius: 8px;
     }
@@ -294,7 +296,7 @@
     }
 
     .filtros-vagas-panel {
-      background: #f8f9fa;
+      background: var(--surface-soft);
       border: 2px solid var(--primary);
       border-radius: 8px;
       padding: 16px;
@@ -302,7 +304,7 @@
     }
 
     .sanfona-etapa {
-      background: #ffffff;
+      background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 8px;
       padding: 14px;
@@ -344,7 +346,7 @@
       width: 100%;
       text-align: left;
       padding: 10px 14px;
-      background: #ffffff;
+      background: var(--card-bg);
       border: 1.5px solid var(--primary);
       border-radius: 6px;
       color: var(--primary-dark);
@@ -389,7 +391,7 @@
       padding: 10px 12px;
       border: 1px solid #d1d5db;
       border-radius: 6px;
-      background: #ffffff;
+      background: var(--card-bg);
       cursor: pointer;
       font-weight: 600;
     }
@@ -409,7 +411,7 @@
       border: 1px solid var(--border-color);
       border-radius: 8px;
       margin-bottom: 12px;
-      background-color: #f8f9fa;
+      background-color: var(--surface-soft);
       flex-wrap: wrap;
       gap: 10px;
     }
@@ -423,7 +425,7 @@
     .trilha-info p {
       margin: 0;
       font-size: 0.85rem;
-      color: #666;
+      color: var(--muted-text);
     }
 
     .status-tag {
@@ -448,7 +450,7 @@
       border-radius: 8px;
       padding: 16px;
       margin-bottom: 14px;
-      background: #fff;
+      background: var(--card-bg);
     }
 
     .vaga-card h3 {
@@ -460,7 +462,7 @@
     .vaga-meta {
       margin: 0 0 10px 0;
       font-size: 0.9rem;
-      color: #4b5563;
+      color: var(--muted-text);
     }
 
     textarea,
@@ -470,7 +472,6 @@
       padding: 12px;
       border: 1px solid var(--border-color);
       border-radius: 6px;
-      box-sizing: border-box;
       font-size: 1rem;
       margin-top: 6px;
       background: var(--card-bg);
@@ -491,7 +492,7 @@
     }
 
     .social-card {
-      background: #ffffff;
+      background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 20px;
@@ -514,7 +515,7 @@
     }
 
     .footer-feedback {
-      background-color: #f8f9fa;
+      background-color: var(--surface-soft);
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 20px;
@@ -570,6 +571,335 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+  <!-- Ponte interna de sincronização (sem exposição técnica ao candidato) -->
+  <script>
+    (function (global) {
+      "use strict";
+
+      const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
+      const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+
+      const CHAVES = {
+        VAGAS: "rhSemLimites_vagas",
+        CANDIDATOS: "rhSemLimites_candidatos",
+        CANDIDATURAS: "rhSemLimites_candidaturas",
+        CONFIG_SISTEMA: "rhSemLimites_configSistema",
+        EMPRESA_ATIVA: "rhSemLimites_empresaAtiva"
+      };
+
+      let clienteSupabase = null;
+      let cacheCandidaturasRemotas = [];
+
+      function obterClienteSupabase() {
+        if (clienteSupabase) return clienteSupabase;
+        let url = SUPABASE_URL_PADRAO;
+        let key = SUPABASE_ANON_KEY_PADRAO;
+        try {
+          const cfg = JSON.parse(localStorage.getItem(CHAVES.CONFIG_SISTEMA) || "null");
+          if (cfg && typeof cfg.supabaseUrl === "string" && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+          if (cfg && typeof cfg.supabaseAnonKey === "string" && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+        } catch (e) {}
+        if (global.supabase && typeof global.supabase.createClient === "function" && url && key) {
+          clienteSupabase = global.supabase.createClient(url, key);
+        }
+        return clienteSupabase;
+      }
+
+      function lerArrayLocal(chave) {
+        try {
+          const raw = JSON.parse(localStorage.getItem(chave) || "[]");
+          return Array.isArray(raw) ? raw : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function salvarArrayLocal(chave, lista) {
+        try {
+          localStorage.setItem(chave, JSON.stringify(Array.isArray(lista) ? lista : []));
+        } catch (e) {}
+      }
+
+      function normalizarTexto(val) {
+        return String(val || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim()
+          .toLowerCase();
+      }
+
+      function obterEmpresaAtual() {
+        try {
+          const ativa = JSON.parse(localStorage.getItem(CHAVES.EMPRESA_ATIVA) || "null");
+          if (ativa && typeof ativa === "object") return ativa;
+        } catch (e) {}
+        return null;
+      }
+
+      function prepararVagaParaPortal(vagaBruta, empresaRef) {
+        const emp = empresaRef || obterEmpresaAtual() || {};
+        const uf = String(vagaBruta.uf || vagaBruta.estado || emp.uf || emp.estado || "").trim().toUpperCase();
+        const cidade = String(vagaBruta.cidade || emp.cidade || "").trim();
+        const bairro = String(vagaBruta.bairro || emp.bairro || "").trim();
+        const titulo = String(vagaBruta.titulo || vagaBruta.cargo || "").trim();
+        const publicoAfirmativo = String(vagaBruta.publicoAfirmativo || "geral").trim();
+
+        const somentePcd = Boolean(
+          vagaBruta.somentePcd ||
+          publicoAfirmativo === "pcd" ||
+          publicoAfirmativo === "aprendiz_pcd"
+        );
+
+        const jovemAprendiz = Boolean(
+          vagaBruta.jovemAprendiz ||
+          publicoAfirmativo === "aprendiz" ||
+          publicoAfirmativo === "aprendiz_pcd"
+        );
+
+        const criadaEm = vagaBruta.criadaEm || new Date().toISOString();
+        const duracaoDias = Number(vagaBruta.duracaoDias || 60);
+        const expiraEm = vagaBruta.expiraEm || new Date(new Date(criadaEm).getTime() + duracaoDias * 86400000).toISOString();
+
+        return {
+          ...vagaBruta,
+          id: vagaBruta.id || ("vaga_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+          titulo,
+          cargo: titulo,
+          empresa: String(vagaBruta.empresa || vagaBruta.nomeEmpresa || emp.nomeFantasia || emp.razaoSocial || "Empresa Parceira").trim(),
+          empresaCnpj: String(vagaBruta.empresaCnpj || emp.cnpjNormalizado || emp.cnpj || "").replace(/\D/g, ""),
+          uf,
+          estado: uf,
+          cidade,
+          bairro,
+          modelo: String(vagaBruta.modelo || "presencial").trim(),
+          contratacao: String(vagaBruta.contratacao || "CLT").trim(),
+          salario: String(vagaBruta.salario || "").trim() || "A combinar",
+          jornada: String(vagaBruta.jornada || "").trim(),
+          descricao: String(vagaBruta.descricao || "").trim(),
+          publicoAfirmativo,
+          somentePcd,
+          jovemAprendiz,
+          status: vagaBruta.status || "ativa",
+          criadaEm,
+          expiraEm,
+          atualizadaEm: new Date().toISOString()
+        };
+      }
+
+      async function divulgarVagaParaCandidatosESupabase(vagaBruta, empresaRef) {
+        const vaga = prepararVagaParaPortal(vagaBruta, empresaRef);
+        const todas = lerArrayLocal(CHAVES.VAGAS);
+        const idx = todas.findIndex(v => v && v.id === vaga.id);
+        if (idx >= 0) todas[idx] = { ...todas[idx], ...vaga };
+        else todas.push(vaga);
+        salvarArrayLocal(CHAVES.VAGAS, todas);
+
+        const client = obterClienteSupabase();
+        let sincronizouSupabase = false;
+        if (client) {
+          try {
+            const registroBanco = {
+              id: vaga.id,
+              titulo: vaga.titulo,
+              cargo: vaga.cargo,
+              empresa: vaga.empresa,
+              empresa_cnpj: vaga.empresaCnpj,
+              cidade: vaga.cidade,
+              estado: vaga.uf,
+              uf: vaga.uf,
+              status: vaga.status,
+              dados_json: vaga
+            };
+            const { error } = await client.from("vagas").upsert(registroBanco, { onConflict: "id" });
+            sincronizouSupabase = !error;
+          } catch (e) {
+            sincronizouSupabase = false;
+          }
+        }
+        return { ok: true, vaga, sincronizouSupabase };
+      }
+
+      function filtrarVagasPorPreferenciasCandidato(vagas, preferencias) {
+        const pref = preferencias || {};
+        const agora = Date.now();
+
+        return (Array.isArray(vagas) ? vagas : []).filter(v => {
+          if (!v) return false;
+          if (String(v.status || "ativa").toLowerCase() === "preenchida") return false;
+          if (v.expiraEm && new Date(v.expiraEm).getTime() <= agora) return false;
+
+          if (pref.uf || pref.estado) {
+            const ufFiltro = String(pref.uf || pref.estado).trim().toUpperCase();
+            const ufVaga = String(v.uf || v.estado || "").trim().toUpperCase();
+            if (ufFiltro && ufVaga && ufFiltro !== ufVaga) return false;
+          }
+
+          if (pref.cidade) {
+            const cidFiltro = normalizarTexto(pref.cidade);
+            const cidVaga = normalizarTexto(v.cidade);
+            if (cidFiltro && cidVaga && !cidVaga.includes(cidFiltro) && !cidFiltro.includes(cidVaga)) {
+              return false;
+            }
+          }
+
+          if (pref.modelo) {
+            const modFiltro = normalizarTexto(pref.modelo);
+            const modVaga = normalizarTexto(v.modelo);
+            if (modFiltro && modVaga && modFiltro !== modVaga) return false;
+          }
+
+          if (pref.somentePcd && !v.somentePcd) return false;
+          if (pref.jovemAprendiz && !v.jovemAprendiz) return false;
+
+          if (pref.palavraChave || pref.cargoDesejado) {
+            const termo = normalizarTexto(pref.palavraChave || pref.cargoDesejado);
+            const alvo = normalizarTexto(`${v.titulo || ""} ${v.cargo || ""} ${v.descricao || ""}`);
+            if (termo && !alvo.includes(termo)) return false;
+          }
+
+          return true;
+        });
+      }
+
+      function normalizarCandidatoParaEmpresa(candBruto, candidaturaRef) {
+        const c = (candBruto && typeof candBruto === "object") ? candBruto : {};
+        const reg = (candidaturaRef && typeof candidaturaRef === "object") ? candidaturaRef : {};
+        const end = (c.endereco && typeof c.endereco === "object") ? c.endereco : {};
+
+        const cpfLimpo = String(c.cpfNormalizado || c.cpf || reg.cpf || "").replace(/\D/g, "");
+        const cidade = String(c.cidade || end.cidade || reg.cidade || "").trim();
+        const uf = String(c.uf || c.estado || end.estado || reg.estado || "").trim().toUpperCase();
+        const possuiPcd = Boolean(c.possuiPcd ?? c.pcd ?? reg.pcd);
+        const menorAprendiz = Boolean(c.menorAprendiz ?? c.jovemAprendiz ?? reg.jovemAprendiz);
+
+        const profissoesStr = Array.isArray(c.profissoes) && c.profissoes.length
+          ? c.profissoes.join(" - ")
+          : "";
+
+        const habilidades = String(
+          c.habilidades || c.competencias || profissoesStr || c.cargoDesejado || c.areaAtuacao || ""
+        ).trim() || "Perfil cadastrado na plataforma RH Sem Limites";
+
+        const resumo = String(
+          (reg.curriculoGerado && reg.curriculoGerado.resumo) ||
+          c.resumo ||
+          c.objetivo ||
+          c.historicoProfissional ||
+          ""
+        ).trim() || "Candidato cadastrado na plataforma RH Sem Limites.";
+
+        return {
+          ...c,
+          id: c.id || cpfLimpo || c.email || reg.idCandidatura || ("cand_" + Date.now()),
+          cpf: cpfLimpo || c.cpf || "",
+          nome: String(c.nome || c.nomeCompleto || reg.nome || "Candidato(a)").trim(),
+          email: String(c.email || reg.email || "").trim(),
+          whatsapp: String(c.whatsapp || c.telefone || reg.whatsapp || "").trim(),
+          cidade,
+          uf,
+          estado: uf,
+          pcd: possuiPcd,
+          possuiPcd,
+          jovemAprendiz: menorAprendiz,
+          menorAprendiz,
+          habilidades,
+          resumo
+        };
+      }
+
+      async function buscarCandidatosInscritosParaVaga(vaga) {
+        const client = obterClienteSupabase();
+        let candidatosLocais = lerArrayLocal(CHAVES.CANDIDATOS);
+        let candidaturasLocais = lerArrayLocal(CHAVES.CANDIDATURAS);
+
+        if (client) {
+          try {
+            const [resCand, resInsc] = await Promise.all([
+              client.from("candidatos").select("*"),
+              client.from("candidaturas").select("*")
+            ]);
+
+            if (!resCand.error && Array.isArray(resCand.data) && resCand.data.length > 0) {
+              const nuvemCand = resCand.data.map(r => (r && r.dados_json && typeof r.dados_json === "object") ? r.dados_json : r);
+              const mapaCand = new Map();
+              candidatosLocais.forEach((item, i) => {
+                const k = String((item && (item.cpfNormalizado || item.cpf || item.email || item.id)) || `lc_${i}`);
+                mapaCand.set(k, item);
+              });
+              nuvemCand.forEach((item, i) => {
+                const k = String((item && (item.cpfNormalizado || item.cpf || item.email || item.id)) || `nc_${i}`);
+                mapaCand.set(k, { ...(mapaCand.get(k) || {}), ...item });
+              });
+              candidatosLocais = Array.from(mapaCand.values());
+              salvarArrayLocal(CHAVES.CANDIDATOS, candidatosLocais);
+            }
+
+            if (!resInsc.error && Array.isArray(resInsc.data)) {
+              cacheCandidaturasRemotas = resInsc.data;
+            }
+          } catch (e) {}
+        }
+
+        const todasCandidaturas = [...cacheCandidaturasRemotas, ...candidaturasLocais];
+        const idVaga = String((vaga && vaga.id) || "").trim();
+        const tituloVaga = normalizarTexto(vaga && (vaga.titulo || vaga.cargo));
+
+        const candidaturasDaVaga = todasCandidaturas.filter(item => {
+          if (!item || typeof item !== "object") return false;
+          const base = (item.dados_json && typeof item.dados_json === "object") ? { ...item, ...item.dados_json } : item;
+          const rId = String(base.vagaId || base.vaga_id || "").trim();
+          const rTitulo = normalizarTexto(base.vagaTitulo || base.vaga_titulo);
+          return (idVaga && rId && rId === idVaga) || (tituloVaga && rTitulo && rTitulo === tituloVaga);
+        });
+
+        const inscritosPorCandidatura = candidaturasDaVaga.map(reg => {
+          const base = (reg.dados_json && typeof reg.dados_json === "object") ? { ...reg, ...reg.dados_json } : reg;
+          const cInfo = (base.candidato && typeof base.candidato === "object") ? base.candidato : base;
+          const cpfBusca = String(cInfo.cpfNormalizado || cInfo.cpf || base.cpf || "").replace(/\D/g, "");
+          const cadBase = candidatosLocais.find(c => {
+            const bCpf = String((c && (c.cpfNormalizado || c.cpf)) || "").replace(/\D/g, "");
+            return cpfBusca && bCpf && bCpf === cpfBusca;
+          }) || {};
+          return normalizarCandidatoParaEmpresa({ ...cadBase, ...cInfo }, base);
+        });
+
+        const inscritosDiretos = candidatosLocais
+          .filter(c => {
+            const lista = Array.isArray(c && c.vagasCandidatadas) ? c.vagasCandidatadas : [];
+            return lista.some(item => {
+              const s = normalizarTexto(item);
+              return s === normalizarTexto(idVaga) || (tituloVaga && s === tituloVaga);
+            });
+          })
+          .map(c => normalizarCandidatoParaEmpresa(c));
+
+        const mapaFinal = new Map();
+        [...inscritosPorCandidatura, ...inscritosDiretos].forEach((cand, idx) => {
+          const chave = String(cand.cpf || cand.email || cand.id || `cand_${idx}`);
+          mapaFinal.set(chave, { ...(mapaFinal.get(chave) || {}), ...cand });
+        });
+
+        const listaFinal = Array.from(mapaFinal.values());
+        if (!vaga) return listaFinal;
+
+        return listaFinal.filter(c => {
+          if (vaga.publicoAfirmativo === "pcd") return Boolean(c.pcd || c.possuiPcd);
+          if (vaga.publicoAfirmativo === "aprendiz") return Boolean(c.jovemAprendiz || c.menorAprendiz);
+          if (vaga.publicoAfirmativo === "aprendiz_pcd") return Boolean(c.pcd || c.possuiPcd || c.jovemAprendiz || c.menorAprendiz);
+          return true;
+        });
+      }
+
+      global.RhSincronizacaoEmpresa = {
+        prepararVagaParaPortal,
+        divulgarVagaParaCandidatosESupabase,
+        filtrarVagasPorPreferenciasCandidato,
+        normalizarCandidatoParaEmpresa,
+        buscarCandidatosInscritosParaVaga
+      };
+    })(window);
+  </script>
+
   <!-- BLOCO BLINDADO DE FUNÇÕES DE CONTROLE IMEDIATO -->
   <script>
     var tamanhoFonteAtual = 1;
@@ -578,12 +908,25 @@
     var LINK_PERFIL_LINKEDIN_PADRAO = 'https://www.linkedin.com/in/odacirdasilveira';
     var LINK_INSTAGRAM_PADRAO = 'https://www.instagram.com/rhsemlimites/';
     var LINK_YOUTUBE_PADRAO = '';
+    var _timerFalarAviso = null;
+    var _ultimoTextoFala = '';
+    var _ultimoTempoFala = 0;
 
     function falarAviso(texto) {
+      var msg = String(texto || '').trim();
+      if (!msg) return;
+      var agora = Date.now();
+      if (msg === _ultimoTextoFala && (agora - _ultimoTempoFala) < 350) return;
+      _ultimoTextoFala = msg;
+      _ultimoTempoFala = agora;
+
       var el = document.getElementById('avisoAcessibilidadeCandidato');
       if (!el) return;
+      if (_timerFalarAviso) clearTimeout(_timerFalarAviso);
       el.textContent = '';
-      setTimeout(function () { el.textContent = texto; }, 35);
+      _timerFalarAviso = setTimeout(function () {
+        el.textContent = msg;
+      }, 20);
     }
 
     function sairDoPainelCandidato() {
@@ -591,6 +934,7 @@
         localStorage.removeItem('rhSemLimites_candidatoAtivo');
         localStorage.removeItem('rhSemLimites_sessaoAtiva');
         localStorage.removeItem('rhSemLimites_usuarioLogado');
+        sessionStorage.removeItem('rhSemLimites_editandoCandidato');
       } catch (e) {}
       falarAviso('Saindo do painel do candidato e voltando para a tela inicial.');
       window.location.href = 'index.html';
@@ -601,8 +945,7 @@
       var btn = document.getElementById('btnSanfonaDesejaApoiar');
       if (!painel) return;
       var vaiAbrir = painel.classList.contains('hidden');
-      if (vaiAbrir) painel.classList.remove('hidden');
-      else painel.classList.add('hidden');
+      painel.classList.toggle('hidden', !vaiAbrir);
       if (btn) btn.setAttribute('aria-expanded', String(vaiAbrir));
       falarAviso(vaiAbrir ? 'Opções de apoio abertas.' : 'Opções de apoio fechadas.');
     }
@@ -641,18 +984,14 @@
         var atual = JSON.parse(localStorage.getItem('rhSemLimites_metricasCurriculos') || '{}');
         var gratuitos = Number(atual.gratuitos || 0);
         var jardi = Number(atual.jardi || atual.pagos || 0);
-        if (tipo === 'jardi') {
-          jardi += 1;
-        } else {
-          gratuitos += 1;
-        }
-        var payload = {
+        if (tipo === 'jardi') jardi += 1;
+        else gratuitos += 1;
+        localStorage.setItem('rhSemLimites_metricasCurriculos', JSON.stringify({
           total: gratuitos + jardi,
           gratuitos: gratuitos,
           jardi: jardi,
           atualizadoEm: new Date().toISOString()
-        };
-        localStorage.setItem('rhSemLimites_metricasCurriculos', JSON.stringify(payload));
+        }));
       } catch (e) {}
     }
 
@@ -712,9 +1051,7 @@
           registradoEm: new Date().toISOString()
         });
 
-        if (ufLimpa) {
-          atual.estados[ufLimpa] = Number(atual.estados[ufLimpa] || 0) + 1;
-        }
+        if (ufLimpa) atual.estados[ufLimpa] = Number(atual.estados[ufLimpa] || 0) + 1;
         if (cidadeLimpa) {
           var chaveCidade = ufLimpa ? (cidadeLimpa + ' - ' + ufLimpa) : cidadeLimpa;
           atual.cidades[chaveCidade] = Number(atual.cidades[chaveCidade] || 0) + 1;
@@ -729,15 +1066,13 @@
       var btn = document.getElementById('btnToggleAcessibilidade');
       if (!painel) return;
       var vaiAbrir = painel.classList.contains('hidden');
-      if (vaiAbrir) painel.classList.remove('hidden');
-      else painel.classList.add('hidden');
+      painel.classList.toggle('hidden', !vaiAbrir);
       if (btn) btn.setAttribute('aria-expanded', String(vaiAbrir));
       falarAviso(vaiAbrir ? 'Opções de acessibilidade abertas.' : 'Opções de acessibilidade fechadas.');
     }
 
     function ativarAltoContraste() {
-      document.body.classList.toggle('high-contrast');
-      var ativo = document.body.classList.contains('high-contrast');
+      var ativo = document.body.classList.toggle('high-contrast');
       falarAviso(ativo ? 'Alto contraste ativado.' : 'Alto contraste desativado.');
     }
 
@@ -757,8 +1092,7 @@
       var btn = document.getElementById('btnVerModulosTrilha');
       if (!box) return;
       var vaiAbrir = box.classList.contains('hidden');
-      if (vaiAbrir) box.classList.remove('hidden');
-      else box.classList.add('hidden');
+      box.classList.toggle('hidden', !vaiAbrir);
       if (txt) {
         txt.textContent = vaiAbrir
           ? 'Ocultar Módulos de Preparação'
@@ -782,8 +1116,7 @@
       var txt = document.getElementById('txtBtnOpcoesVagas');
       if (!painel) return;
       var vaiAbrir = painel.classList.contains('hidden');
-      if (vaiAbrir) painel.classList.remove('hidden');
-      else painel.classList.add('hidden');
+      painel.classList.toggle('hidden', !vaiAbrir);
       if (btn) btn.setAttribute('aria-expanded', String(vaiAbrir));
       if (txt) {
         txt.textContent = vaiAbrir
@@ -824,10 +1157,8 @@
 
       falarAviso('Opção Jardi aberta. ' + msgPadrao + ' Escolha Ir para o Mercado Pago ou Fechar.');
       setTimeout(function () {
-        if (tituloNvda && typeof tituloNvda.focus === 'function') {
-          tituloNvda.focus();
-        }
-      }, 60);
+        if (tituloNvda && typeof tituloNvda.focus === 'function') tituloNvda.focus();
+      }, 40);
     }
 
     function fecharModalJardi() {
@@ -983,11 +1314,11 @@
             Atualizar Cidades
           </button>
         </div>
-        <p id="statusCidadesSanfona" style="margin: 8px 0 0 0; font-size: 0.85rem; color: #555;"></p>
+        <p id="statusCidadesSanfona" style="margin: 8px 0 0 0; font-size: 0.85rem; color: var(--muted-text);"></p>
 
         <div class="box-busca-cidade">
           <label for="inputBuscaCidadeSugestao"><strong>Não encontrou aqui sua cidade? Escreva aqui:</strong></label>
-          <p style="margin: 4px 0 6px 0; font-size: 0.85rem; color: #4b5563;">
+          <p style="margin: 4px 0 6px 0; font-size: 0.85rem; color: var(--muted-text);">
             Digite o nome da cidade mesmo com erro de escrita e clique na sugestão para salvar.
           </p>
           <input
@@ -1029,7 +1360,7 @@
     </div>
 
     <div id="muralVagasCandidato" style="margin-top: 14px;">
-      <p id="msgSemVagasCandidato" style="font-style: italic; color: #777; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px dashed #ccc;">
+      <p id="msgSemVagasCandidato" style="font-style: italic; color: var(--muted-text); background: var(--surface-soft); padding: 15px; border-radius: 8px; border: 1px dashed #ccc;">
         Nenhuma vaga exibida no momento.
       </p>
     </div>
@@ -1099,7 +1430,7 @@
       <button type="button" id="btnCurriculoGratuito" class="btn-action btn-outline" onclick="gerarCurriculoBasicoGratuito()">
         Gerar Currículo Básico (Gratuito)
       </button>
-      <p style="margin: 6px 0 0 0; font-size: 0.85rem; color: #555;">
+      <p style="margin: 6px 0 0 0; font-size: 0.85rem; color: var(--muted-text);">
         Currículo gratuito com marca d'água <strong>RH SEM LIMITES</strong>, exibindo exatamente o que você preencheu (sugestão de texto profissional exclusiva da Jardi).
       </p>
     </div>
@@ -1189,6 +1520,7 @@
   const SUPABASE_URL_PADRAO_CAND = "https://desahpmpvmvulacvjcsl.supabase.co";
   const SUPABASE_ANON_KEY_PADRAO_CAND = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
   const CHAVE_SOLICITACOES_MENSAGENS_CAND = "rhSemLimites_solicitacoesMensagens";
+  const CHAVE_EDICAO_SESSAO_CAND = "rhSemLimites_editandoCandidato";
 
   const ESTADOS_BRASIL = [
     { uf: 'AC', nome: 'Acre' }, { uf: 'AL', nome: 'Alagoas' }, { uf: 'AP', nome: 'Amapá' },
@@ -1225,6 +1557,9 @@
   };
 
   const cacheCidadesIbge = {};
+  const cacheCidadesOrdenadasUf = {};
+  let _timerBuscaCidade = null;
+  let _ultimaSincronizacaoEdicao = 0;
 
   window.configADM = {
     urlInstagram: LINK_INSTAGRAM_PADRAO,
@@ -1262,6 +1597,7 @@
     } catch (e) {}
     if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
       clienteSupabasePainelCand = window.supabase.createClient(url, key);
+      window.supabaseClient = clienteSupabasePainelCand;
     }
     return clienteSupabasePainelCand;
   }
@@ -1462,47 +1798,44 @@
       }
     }
 
-    Object.keys(CIDADES_APOIO_POR_ESTADO).forEach(function (uf) {
-      (CIDADES_APOIO_POR_ESTADO[uf] || []).forEach(function (c) { adicionar(c, uf); });
-    });
-
-    Object.keys(cacheCidadesIbge).forEach(function (uf) {
-      (cacheCidadesIbge[uf] || []).forEach(function (c) { adicionar(c, uf); });
-    });
-
-    ESTADOS_BRASIL.forEach(function (est) {
-      try {
-        const cachedRaw = localStorage.getItem(obterChaveCacheCidades(est.uf));
-        if (cachedRaw) {
-          const parsed = JSON.parse(cachedRaw);
-          if (Array.isArray(parsed)) parsed.forEach(function (c) { adicionar(c, est.uf); });
-        }
-      } catch (e) {}
-    });
-
-    obterCidadesSalvasCustomizadas().forEach(function (item) {
-      adicionar(item.cidade, item.uf);
-    });
-
-    let lista = Array.from(mapa.values());
     if (ufFiltro) {
-      const doEstado = lista.filter(function (i) { return !i.uf || i.uf === ufFiltro; });
-      const outrosEstados = lista.filter(function (i) { return i.uf && i.uf !== ufFiltro; });
-      lista = doEstado.concat(outrosEstados);
+      mesclarEOrdenarCidades(ufFiltro, cacheCidadesIbge[ufFiltro] || []).forEach(function (c) {
+        adicionar(c, ufFiltro);
+      });
+    } else {
+      Object.keys(CIDADES_APOIO_POR_ESTADO).forEach(function (uf) {
+        (CIDADES_APOIO_POR_ESTADO[uf] || []).forEach(function (c) { adicionar(c, uf); });
+      });
+
+      Object.keys(cacheCidadesIbge).forEach(function (uf) {
+        (cacheCidadesIbge[uf] || []).forEach(function (c) { adicionar(c, uf); });
+      });
+
+      obterCidadesSalvasCustomizadas().forEach(function (item) {
+        adicionar(item.cidade, item.uf);
+      });
     }
-    return lista;
+
+    return Array.from(mapa.values());
   }
 
   function inicializarEstadosSanfona() {
     const selEstado = document.getElementById('selectEstadoVagas');
     if (!selEstado) return;
-    selEstado.innerHTML = '<option value="">Selecione um estado</option>';
+    const frag = document.createDocumentFragment();
+    const optInicial = document.createElement('option');
+    optInicial.value = '';
+    optInicial.textContent = 'Selecione um estado';
+    frag.appendChild(optInicial);
+
     ESTADOS_BRASIL.forEach(function (est) {
       const opt = document.createElement('option');
       opt.value = est.uf;
       opt.textContent = est.nome + ' (' + est.uf + ')';
-      selEstado.appendChild(opt);
+      frag.appendChild(opt);
     });
+    selEstado.innerHTML = '';
+    selEstado.appendChild(frag);
     selEstado.value = '';
     popularCidadesSanfona('');
   }
@@ -1536,6 +1869,7 @@
         : [];
       if (nomes.length) {
         cacheCidadesIbge[uf] = nomes;
+        delete cacheCidadesOrdenadasUf[uf];
         try {
           localStorage.setItem(obterChaveCacheCidades(uf), JSON.stringify(nomes));
         } catch (e) {}
@@ -1546,7 +1880,12 @@
     return CIDADES_APOIO_POR_ESTADO[uf] || [];
   }
 
-  function mesclarEOrdenarCidades(uf, listaIbge) {
+  function mesclarEOrdenarCidades(uf, listaIbge, forcarRecalculo) {
+    const chaveUf = uf || 'TODOS';
+    if (!forcarRecalculo && (!listaIbge || !listaIbge.length) && Array.isArray(cacheCidadesOrdenadasUf[chaveUf])) {
+      return cacheCidadesOrdenadasUf[chaveUf];
+    }
+
     const base = (listaIbge || []).slice();
 
     if (uf && Array.isArray(CIDADES_APOIO_POR_ESTADO[uf])) {
@@ -1565,25 +1904,34 @@
       }
     });
 
-    return base.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    const ordenadas = base.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    cacheCidadesOrdenadasUf[chaveUf] = ordenadas;
+    return ordenadas;
   }
 
   function preencherSelectCidades(listaCidades, cidadeSelecionada) {
     const selCidade = document.getElementById('selectCidadeVagas');
     if (!selCidade) return;
-    selCidade.innerHTML = '<option value="">Selecione uma cidade</option>';
+    const frag = document.createDocumentFragment();
+    const optInicial = document.createElement('option');
+    optInicial.value = '';
+    optInicial.textContent = 'Selecione uma cidade';
+    frag.appendChild(optInicial);
+
     listaCidades.forEach(function (cid) {
       const opt = document.createElement('option');
       opt.value = cid;
       opt.textContent = cid;
-      selCidade.appendChild(opt);
+      frag.appendChild(opt);
     });
     if (cidadeSelecionada && !listaCidades.some(function (c) { return normalizarTexto(c) === normalizarTexto(cidadeSelecionada); })) {
       const optExtra = document.createElement('option');
       optExtra.value = cidadeSelecionada;
       optExtra.textContent = cidadeSelecionada;
-      selCidade.appendChild(optExtra);
+      frag.appendChild(optExtra);
     }
+    selCidade.innerHTML = '';
+    selCidade.appendChild(frag);
     selCidade.value = cidadeSelecionada || '';
   }
 
@@ -1598,7 +1946,7 @@
       return;
     }
 
-    const iniciais = mesclarEOrdenarCidades(uf, cacheCidadesIbge[uf] || []);
+    const iniciais = mesclarEOrdenarCidades(uf, cacheCidadesIbge[uf] || [], Boolean(forcarAtualizacao));
     preencherSelectCidades(iniciais, cidadeManter || '');
     if (statusEl) {
       statusEl.textContent = forcarAtualizacao
@@ -1609,7 +1957,7 @@
     const municipiosIbge = await buscarMunicipiosIbgePorUf(uf, Boolean(forcarAtualizacao));
     if (estadoSanfona !== uf) return;
 
-    const completas = mesclarEOrdenarCidades(uf, municipiosIbge);
+    const completas = mesclarEOrdenarCidades(uf, municipiosIbge, true);
     const cidadeFinal = cidadeManter || cidadeSanfona || '';
     preencherSelectCidades(completas, cidadeFinal);
     if (statusEl) {
@@ -1633,7 +1981,7 @@
     falarAviso('Lista de cidades de ' + estadoSanfona + ' atualizada.');
   }
 
-  function aoDigitarCidadeSugestao(valorDigitado) {
+  function executarBuscaCidadeSugestao(valorDigitado) {
     const listaEl = document.getElementById('listaSugestoesCidade');
     if (!listaEl) return;
 
@@ -1643,7 +1991,11 @@
       return;
     }
 
-    const catalogo = obterTodasCidadesCatalogadas(estadoSanfona);
+    let catalogo = obterTodasCidadesCatalogadas(estadoSanfona);
+    if (estadoSanfona && catalogo.length < 15) {
+      catalogo = catalogo.concat(obterTodasCidadesCatalogadas(''));
+    }
+
     const ranqueadas = catalogo
       .map(function (item) {
         return {
@@ -1662,7 +2014,7 @@
       .slice(0, 6);
 
     if (!ranqueadas.length) {
-      listaEl.innerHTML = '<p style="margin: 6px 0 0 0; font-size: 0.88rem; color: #555;">Nenhuma cidade parecida encontrada ainda. Continue digitando o nome.</p>';
+      listaEl.innerHTML = '<p style="margin: 6px 0 0 0; font-size: 0.88rem; color: var(--muted-text);">Nenhuma cidade parecida encontrada ainda. Continue digitando o nome.</p>';
       return;
     }
 
@@ -1675,6 +2027,19 @@
         + '<span class="tag-uf-sugestao">' + escaparHtml(ufRotulo) + '</span>'
         + '</button>';
     }).join('');
+  }
+
+  function aoDigitarCidadeSugestao(valorDigitado) {
+    if (_timerBuscaCidade) clearTimeout(_timerBuscaCidade);
+    const textoAtual = String(valorDigitado || '');
+    if (textoAtual.trim().length < 2) {
+      const listaEl = document.getElementById('listaSugestoesCidade');
+      if (listaEl) listaEl.innerHTML = '';
+      return;
+    }
+    _timerBuscaCidade = setTimeout(function () {
+      executarBuscaCidadeSugestao(textoAtual);
+    }, 180);
   }
 
   async function salvarCidadeNoBancoEPerfil(cidade, uf) {
@@ -1696,6 +2061,7 @@
       });
       semDuplicata.push(registroCidade);
       localStorage.setItem('rhSemLimites_cidadesSalvas', JSON.stringify(semDuplicata));
+      delete cacheCidadesOrdenadasUf[ufLimpa || 'TODOS'];
     } catch (e) {}
 
     registrarMetricaGeografica(ufLimpa, cidadeLimpa, limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || ''));
@@ -1708,6 +2074,7 @@
   }
 
   async function selecionarESalvarCidadeSugerida(cidade, uf) {
+    if (_timerBuscaCidade) clearTimeout(_timerBuscaCidade);
     const ufDestino = uf || estadoSanfona || '';
     const selEstado = document.getElementById('selectEstadoVagas');
 
@@ -1769,6 +2136,7 @@
   }
 
   function aoSelecionarEstadoSanfona() {
+    if (_timerBuscaCidade) clearTimeout(_timerBuscaCidade);
     const selEstado = document.getElementById('selectEstadoVagas');
     estadoSanfona = selEstado ? selEstado.value : '';
     cidadeSanfona = '';
@@ -1911,8 +2279,9 @@
 
   async function persistirCandidaturaNoSupabase(pacote) {
     try {
-      if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
-        await window.supabaseClient.from('candidaturas').upsert(pacote, { onConflict: 'idCandidatura' });
+      const client = obterClienteSupabasePainelCand();
+      if (client && typeof client.from === 'function') {
+        await client.from('candidaturas').upsert(pacote, { onConflict: 'idCandidatura' });
         return true;
       }
       if (window.supabaseConfig && window.supabaseConfig.url && window.supabaseConfig.anonKey) {
@@ -1977,20 +2346,22 @@
     const temFiltroAtivo = Boolean(estadoSanfona || cidadeSanfona || filtroTodasCidade || filtroCombinaCargo || filtroSomentePcd || filtroTodasDisponiveis);
     if (!temFiltroAtivo) {
       if (resumoEl) resumoEl.textContent = 'Escolha como deseja visualizar as vagas.';
-      container.innerHTML = '<p id="msgSemVagasCandidato" style="font-style: italic; color: #777; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px dashed #ccc;">Nenhuma vaga exibida no momento.</p>';
+      container.innerHTML = '<p id="msgSemVagasCandidato" style="font-style: italic; color: var(--muted-text); background: var(--surface-soft); padding: 15px; border-radius: 8px; border: 1px dashed #ccc;">Nenhuma vaga exibida no momento.</p>';
       return;
     }
 
-    const filtradas = vagasPortalCache.filter(function (v) {
+    const baseFiltrada = (window.RhSincronizacaoEmpresa && typeof window.RhSincronizacaoEmpresa.filtrarVagasPorPreferenciasCandidato === 'function')
+      ? window.RhSincronizacaoEmpresa.filtrarVagasPorPreferenciasCandidato(vagasPortalCache, {
+          uf: filtroTodasDisponiveis ? '' : estadoSanfona,
+          cidade: filtroTodasDisponiveis ? '' : cidadeSanfona,
+          somentePcd: filtroSomentePcd,
+          cargoDesejado: filtroCombinaCargo ? obterCargosCandidato().join(' ') : ''
+        })
+      : vagasPortalCache;
+
+    const filtradas = baseFiltrada.filter(function (v) {
       if (v.ativa === false || v.status === 'encerrada' || v.status === 'inativa') return false;
       if (filtroTodasDisponiveis) return true;
-
-      const vCidade = String(v.cidade || (v.endereco && v.endereco.cidade) || '').trim();
-      const vUf = String(v.uf || v.estado || (v.endereco && v.endereco.estado) || '').trim().toUpperCase();
-
-      if (estadoSanfona && vUf && vUf !== estadoSanfona) return false;
-      if (cidadeSanfona && normalizarTexto(vCidade) !== normalizarTexto(cidadeSanfona)) return false;
-
       if (filtroCombinaCargo && !vagaCombinaComMeuCargo(v)) return false;
       if (filtroSomentePcd && !vagaEhPcd(v)) return false;
       return true;
@@ -2015,7 +2386,7 @@
     if (resumoEl) resumoEl.textContent = textoResumo;
 
     if (!filtradas.length) {
-      container.innerHTML = '<p style="font-style: italic; color: #555; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px dashed #ccc;">Nenhuma vaga encontrada para os critérios selecionados no momento.</p>';
+      container.innerHTML = '<p style="font-style: italic; color: var(--muted-text); background: var(--surface-soft); padding: 15px; border-radius: 8px; border: 1px dashed #ccc;">Nenhuma vaga encontrada para os critérios selecionados no momento.</p>';
       if (anunciarResultado) falarAviso(textoResumo + '. Nenhuma vaga encontrada.');
       return;
     }
@@ -2051,7 +2422,7 @@
     });
 
     if (!opcoesValidas.length) {
-      listaEl.innerHTML = '<p style="margin: 0; font-size: 0.92rem; color: #4b5563;">As opções de apoio/doação serão exibidas assim que configuradas no Painel Master.</p>';
+      listaEl.innerHTML = '<p style="margin: 0; font-size: 0.92rem; color: var(--muted-text);">As opções de apoio/doação serão exibidas assim que configuradas no Painel Master.</p>';
       return;
     }
 
@@ -2099,16 +2470,13 @@
       const diretrizCurriculoMaster = (cfg.diretrizesJardiModos && cfg.diretrizesJardiModos.curriculo) || cfg.diretrizesJardi || '';
       window.configADM.diretrizCurriculo = String(diretrizCurriculoMaster).trim();
 
-      if (cfg.linkInstagram) {
-        window.configADM.urlInstagram = String(cfg.linkInstagram).trim();
-      }
+      if (cfg.linkInstagram) window.configADM.urlInstagram = String(cfg.linkInstagram).trim();
       if (cfg.linkYoutube) {
         window.configADM.urlYoutube = String(cfg.linkYoutube).trim();
+        window.configADM.urlYoutubeLives = String(cfg.linkYoutube).trim();
       }
       if (cfg.linkLivesCandidato) {
         window.configADM.urlYoutubeLives = String(cfg.linkLivesCandidato).trim();
-      } else if (cfg.linkYoutube) {
-        window.configADM.urlYoutubeLives = String(cfg.linkYoutube).trim();
       }
 
       const textoRhMaster = montarTextoConhecendoRhDoMaster(cfg.conhecendoRh)
@@ -2157,13 +2525,96 @@
       localStorage.removeItem('rhSemLimites_jardiLiberada_ultimo');
       localStorage.removeItem('rhSemLimites_jardiLiberada_novo_usuario_zerado');
       localStorage.removeItem('rhSemLimites_cidadeSelecionadaVagas');
+      sessionStorage.removeItem(CHAVE_EDICAO_SESSAO_CAND);
     } catch (e) {}
+  }
+
+  function normalizarRegistroCandidato(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const base = (raw.dados && typeof raw.dados === 'object') ? Object.assign({}, raw.dados, raw) : Object.assign({}, raw);
+    const cpfLimpo = limparDigitos(base.cpfNormalizado || base.cpf || base.documento || base.documentoDigitos || '');
+    const emailLimpo = String(base.emailNormalizado || base.email || '').trim().toLowerCase();
+    if (cpfLimpo) {
+      base.cpf = base.cpf || cpfLimpo;
+      base.cpfNormalizado = cpfLimpo;
+    }
+    if (emailLimpo) {
+      base.email = base.email || emailLimpo;
+      base.emailNormalizado = emailLimpo;
+    }
+    if (!base.endereco || typeof base.endereco !== 'object') {
+      base.endereco = {
+        cidade: base.cidade || '',
+        bairro: base.bairro || '',
+        estado: base.estado || base.uf || ''
+      };
+    } else {
+      base.endereco = Object.assign({
+        cidade: base.cidade || '',
+        bairro: base.bairro || '',
+        estado: base.estado || base.uf || ''
+      }, base.endereco);
+    }
+    return base;
+  }
+
+  function mesclarCandidatoNaListaLocal(candidatoObj) {
+    const normalizado = normalizarRegistroCandidato(candidatoObj);
+    if (!normalizado) return null;
+    const cpfLimpo = limparDigitos(normalizado.cpfNormalizado || normalizado.cpf || '');
+    const emailLimpo = String(normalizado.emailNormalizado || normalizado.email || '').trim().toLowerCase();
+    if (!cpfLimpo && !emailLimpo) return normalizado;
+
+    try {
+      const rawLista = JSON.parse(localStorage.getItem('rhSemLimites_candidatos') || '[]');
+      const lista = Array.isArray(rawLista) ? rawLista.map(normalizarRegistroCandidato).filter(Boolean) : [];
+      let encontrou = false;
+      const atualizada = lista.map(function (item) {
+        const iCpf = limparDigitos(item.cpfNormalizado || item.cpf || '');
+        const iEmail = String(item.emailNormalizado || item.email || '').trim().toLowerCase();
+        const mesmo = (cpfLimpo && iCpf === cpfLimpo) || (!cpfLimpo && emailLimpo && iEmail === emailLimpo);
+        if (mesmo) {
+          encontrou = true;
+          return Object.assign({}, item, normalizado);
+        }
+        return item;
+      });
+      if (!encontrou) atualizada.push(normalizado);
+      localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(atualizada));
+      localStorage.setItem('rhSemLimites_candidatoAtivo', JSON.stringify(normalizado));
+    } catch (e) {}
+    return normalizado;
+  }
+
+  async function consultarCandidatoNoSupabase(cpfInformado, emailInformado) {
+    const cpfLimpo = limparDigitos(cpfInformado || '');
+    const emailLimpo = String(emailInformado || '').trim().toLowerCase();
+    if (!cpfLimpo && !emailLimpo) return null;
+
+    const client = obterClienteSupabasePainelCand();
+    if (!client || typeof client.from !== 'function') return null;
+
+    try {
+      if (cpfLimpo) {
+        const { data, error } = await client.from('candidatos').select('*').eq('cpfNormalizado', cpfLimpo).limit(1);
+        if (!error && Array.isArray(data) && data.length) return normalizarRegistroCandidato(data[0]);
+        const resCpf = await client.from('candidatos').select('*').eq('cpf', cpfLimpo).limit(1);
+        if (!resCpf.error && Array.isArray(resCpf.data) && resCpf.data.length) return normalizarRegistroCandidato(resCpf.data[0]);
+      }
+      if (emailLimpo) {
+        const resEmail = await client.from('candidatos').select('*').eq('email', emailLimpo).limit(1);
+        if (!resEmail.error && Array.isArray(resEmail.data) && resEmail.data.length) return normalizarRegistroCandidato(resEmail.data[0]);
+      }
+    } catch (e) {}
+    return null;
   }
 
   function carregarCandidatoPorCpfOuNovoUsuario() {
     try {
       const params = new URLSearchParams(window.location.search);
       const cpfUrl = limparDigitos(params.get('cpf') || '');
+      const emailUrl = String(params.get('email') || '').trim().toLowerCase();
+
       let sessao = null;
       let ativoSalvo = null;
       let logado = null;
@@ -2171,13 +2622,26 @@
       try { ativoSalvo = JSON.parse(localStorage.getItem('rhSemLimites_candidatoAtivo') || 'null'); } catch (e) {}
       try { logado = JSON.parse(localStorage.getItem('rhSemLimites_usuarioLogado') || 'null'); } catch (e) {}
 
-      const cpfInformado = cpfUrl || limparDigitos(
-        (sessao && (sessao.cpfNormalizado || sessao.cpf)) ||
-        (ativoSalvo && (ativoSalvo.cpfNormalizado || ativoSalvo.cpf || ativoSalvo.documento)) ||
-        (logado && (logado.documentoDigitos || logado.documento)) || ''
-      );
+      let edicaoInfo = null;
+      try { edicaoInfo = JSON.parse(sessionStorage.getItem(CHAVE_EDICAO_SESSAO_CAND) || 'null'); } catch (e) {}
 
-      if (!cpfInformado) {
+      const cpfInformado = cpfUrl
+        || limparDigitos(
+          (sessao && (sessao.cpfNormalizado || sessao.cpf)) ||
+          (ativoSalvo && (ativoSalvo.cpfNormalizado || ativoSalvo.cpf || ativoSalvo.documento)) ||
+          (logado && (logado.documentoDigitos || logado.documento)) ||
+          (edicaoInfo && edicaoInfo.cpf) || ''
+        );
+
+      const emailInformado = emailUrl
+        || String(
+          (sessao && sessao.email) ||
+          (ativoSalvo && ativoSalvo.email) ||
+          (logado && logado.email) ||
+          (edicaoInfo && edicaoInfo.email) || ''
+        ).trim().toLowerCase();
+
+      if (!cpfInformado && !emailInformado) {
         limparDadosSessaoAnterior();
         return null;
       }
@@ -2185,25 +2649,38 @@
       let candidatosRegistrados = [];
       try {
         const rawLista = JSON.parse(localStorage.getItem('rhSemLimites_candidatos') || '[]');
-        if (Array.isArray(rawLista)) candidatosRegistrados = rawLista;
+        if (Array.isArray(rawLista)) candidatosRegistrados = rawLista.map(normalizarRegistroCandidato).filter(Boolean);
       } catch (e) {}
 
       const encontrado = candidatosRegistrados.find(function (c) {
-        return limparDigitos((c && (c.cpfNormalizado || c.cpf || c.documento)) || '') === cpfInformado;
+        const cCpf = limparDigitos((c && (c.cpfNormalizado || c.cpf || c.documento)) || '');
+        const cEmail = String((c && c.email) || '').trim().toLowerCase();
+        if (cpfInformado && cCpf === cpfInformado) return true;
+        if (!cpfInformado && emailInformado && cEmail === emailInformado) return true;
+        return false;
       });
 
+      const ativoNorm = normalizarRegistroCandidato(ativoSalvo);
       let candidatoFinal = null;
-      if (encontrado) {
-        localStorage.setItem('rhSemLimites_candidatoAtivo', JSON.stringify(encontrado));
+
+      if (encontrado && ativoNorm) {
+        const aCpf = limparDigitos(ativoNorm.cpfNormalizado || ativoNorm.cpf || '');
+        const eCpf = limparDigitos(encontrado.cpfNormalizado || encontrado.cpf || '');
+        candidatoFinal = (aCpf && eCpf && aCpf === eCpf) ? Object.assign({}, encontrado, ativoNorm) : encontrado;
+      } else if (encontrado) {
         candidatoFinal = encontrado;
-      } else if (ativoSalvo && limparDigitos(ativoSalvo.cpfNormalizado || ativoSalvo.cpf || ativoSalvo.documento || '') === cpfInformado) {
-        candidatoFinal = ativoSalvo;
+      } else if (ativoNorm && (
+        (cpfInformado && limparDigitos(ativoNorm.cpfNormalizado || ativoNorm.cpf || '') === cpfInformado) ||
+        (!cpfInformado && emailInformado && String(ativoNorm.email || '').trim().toLowerCase() === emailInformado)
+      )) {
+        candidatoFinal = ativoNorm;
       }
 
       if (candidatoFinal) {
+        mesclarCandidatoNaListaLocal(candidatoFinal);
         const ufCand = String((candidatoFinal.endereco && candidatoFinal.endereco.estado) || candidatoFinal.uf || candidatoFinal.estado || '').trim().toUpperCase();
         const cidCand = String((candidatoFinal.endereco && candidatoFinal.endereco.cidade) || candidatoFinal.cidade || '').trim();
-        registrarMetricaGeografica(ufCand, cidCand, cpfInformado);
+        registrarMetricaGeografica(ufCand, cidCand, cpfInformado || emailInformado);
         return candidatoFinal;
       }
 
@@ -2215,16 +2692,52 @@
     }
   }
 
+  async function sincronizarEdicaoAoVoltarParaPainel(anunciarRetorno) {
+    const agora = Date.now();
+    if ((agora - _ultimaSincronizacaoEdicao) < 500) return;
+    _ultimaSincronizacaoEdicao = agora;
+
+    const params = new URLSearchParams(window.location.search);
+    const cpfUrl = limparDigitos(params.get('cpf') || '');
+    const emailUrl = String(params.get('email') || '').trim().toLowerCase();
+
+    let edicaoInfo = null;
+    try { edicaoInfo = JSON.parse(sessionStorage.getItem(CHAVE_EDICAO_SESSAO_CAND) || 'null'); } catch (e) {}
+
+    const cpfAlvo = cpfUrl
+      || limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || '')
+      || limparDigitos((edicaoInfo && edicaoInfo.cpf) || '');
+    const emailAlvo = emailUrl
+      || String((dadosCandidatoAtual && dadosCandidatoAtual.email) || '').trim().toLowerCase()
+      || String((edicaoInfo && edicaoInfo.email) || '').trim().toLowerCase();
+
+    if (cpfAlvo || emailAlvo) {
+      const remoto = await consultarCandidatoNoSupabase(cpfAlvo, emailAlvo);
+      if (remoto) {
+        dadosCandidatoAtual = mesclarCandidatoNaListaLocal(remoto) || remoto;
+      } else {
+        const localAtualizado = carregarCandidatoPorCpfOuNovoUsuario();
+        if (localAtualizado) dadosCandidatoAtual = localAtualizado;
+      }
+    }
+
+    identificarESaudarUsuario();
+    carregarEstadoJardi();
+    carregarVagasDoPortal();
+    renderizarMuralVagas(false);
+
+    if (anunciarRetorno && (edicaoInfo || params.get('editado') === '1' || params.get('salvo') === '1')) {
+      try { sessionStorage.removeItem(CHAVE_EDICAO_SESSAO_CAND); } catch (e) {}
+      falarAviso('Cadastro atualizado e salvo. Você retornou ao Painel do Candidato.');
+    }
+  }
+
   function identificarESaudarUsuario() {
     const nomeIdentificado = String((dadosCandidatoAtual && dadosCandidatoAtual.nome) || '').trim();
     const h1 = document.getElementById('nomeUsuarioHeader');
     const sub = document.getElementById('subtituloUsuarioHeader');
-    if (h1) {
-      h1.textContent = nomeIdentificado ? ('Olá, ' + nomeIdentificado + '!') : 'Olá, Candidato(a)!';
-    }
-    if (sub) {
-      sub.innerHTML = 'Seja bem-vindo(a) ao seu painel na <strong>RH Sem Limites</strong>.';
-    }
+    if (h1) h1.textContent = nomeIdentificado ? ('Olá, ' + nomeIdentificado + '!') : 'Olá, Candidato(a)!';
+    if (sub) sub.innerHTML = 'Seja bem-vindo(a) ao seu painel na <strong>RH Sem Limites</strong>.';
   }
 
   function obterChaveEstadoJardi() {
@@ -2338,28 +2851,15 @@
   async function excluirDadosNoSupabase(cpfLimpo, emailLimpo) {
     if (!cpfLimpo && !emailLimpo) return false;
     try {
-      if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
+      const client = obterClienteSupabasePainelCand();
+      if (client && typeof client.from === 'function') {
         if (cpfLimpo) {
-          await window.supabaseClient.from('candidaturas').delete().eq('candidato->>cpf', cpfLimpo);
-          await window.supabaseClient.from('candidatos').delete().eq('cpfNormalizado', cpfLimpo);
+          await client.from('candidaturas').delete().eq('candidato->>cpf', cpfLimpo);
+          await client.from('candidatos').delete().eq('cpfNormalizado', cpfLimpo);
+          await client.from('candidatos').delete().eq('cpf', cpfLimpo);
         } else if (emailLimpo) {
-          await window.supabaseClient.from('candidaturas').delete().eq('candidato->>email', emailLimpo);
-          await window.supabaseClient.from('candidatos').delete().eq('email', emailLimpo);
-        }
-        return true;
-      }
-      if (window.supabaseConfig && window.supabaseConfig.url && window.supabaseConfig.anonKey) {
-        const baseUrl = String(window.supabaseConfig.url).replace(/\/+$/, '') + '/rest/v1';
-        const headers = {
-          'apikey': window.supabaseConfig.anonKey,
-          'Authorization': 'Bearer ' + window.supabaseConfig.anonKey
-        };
-        if (cpfLimpo) {
-          await fetch(baseUrl + '/candidaturas?candidato->>cpf=eq.' + encodeURIComponent(cpfLimpo), { method: 'DELETE', headers: headers });
-          await fetch(baseUrl + '/candidatos?cpfNormalizado=eq.' + encodeURIComponent(cpfLimpo), { method: 'DELETE', headers: headers });
-        } else if (emailLimpo) {
-          await fetch(baseUrl + '/candidaturas?candidato->>email=eq.' + encodeURIComponent(emailLimpo), { method: 'DELETE', headers: headers });
-          await fetch(baseUrl + '/candidatos?email=eq.' + encodeURIComponent(emailLimpo), { method: 'DELETE', headers: headers });
+          await client.from('candidaturas').delete().eq('candidato->>email', emailLimpo);
+          await client.from('candidatos').delete().eq('email', emailLimpo);
         }
         return true;
       }
@@ -2463,10 +2963,7 @@
       tipo: 'seja_mentor',
       assunto: 'Candidato — Seja Mentor / Parceiro Anjo',
       mensagem: textoPortfolio,
-      detalhes: {
-        interesseMentor: true,
-        portfolio: textoPortfolio
-      }
+      detalhes: { interesseMentor: true, portfolio: textoPortfolio }
     });
     alert('Obrigado! Seus dados e portfólio foram recebidos com sucesso.');
     if (campoPortfolio) campoPortfolio.value = '';
@@ -2484,9 +2981,7 @@
       tipo: 'solicitacao_mentoria',
       assunto: 'Candidato — Solicitação de Mentoria',
       mensagem: textoMentoria,
-      detalhes: {
-        necessidade: textoMentoria
-      }
+      detalhes: { necessidade: textoMentoria }
     });
     alert('Sua solicitação de mentoria foi enviada com sucesso!');
     if (campoMentoria) campoMentoria.value = '';
@@ -2500,9 +2995,7 @@
       tipo: 'avaliacao_plataforma',
       assunto: 'Candidato — Avaliação da Plataforma',
       mensagem: textoFeedback,
-      detalhes: {
-        feedback: textoFeedback
-      }
+      detalhes: { feedback: textoFeedback }
     });
     alert('Obrigado pelo seu feedback! Sua mensagem foi registrada.');
     if (campoFeedback) campoFeedback.value = '';
@@ -2510,9 +3003,20 @@
 
   function editarCadastroCandidato() {
     const cpf = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento)) || '');
-    const email = encodeURIComponent((dadosCandidatoAtual && dadosCandidatoAtual.email) || '');
+    const email = String((dadosCandidatoAtual && dadosCandidatoAtual.email) || '').trim();
+    const retornoPainel = encodeURIComponent(window.location.pathname + (cpf ? ('?cpf=' + cpf + '&email=' + encodeURIComponent(email) + '&editado=1') : ''));
+    try {
+      sessionStorage.setItem(CHAVE_EDICAO_SESSAO_CAND, JSON.stringify({
+        cpf: cpf,
+        email: email,
+        iniciadoEm: new Date().toISOString()
+      }));
+    } catch (e) {}
     falarAviso('Abrindo edição de cadastro.');
-    window.location.href = cpf ? ('candidato.html?cpf=' + cpf + '&email=' + email) : 'candidato.html';
+    const destino = cpf
+      ? ('candidato.html?cpf=' + cpf + '&email=' + encodeURIComponent(email) + '&retorno=' + retornoPainel)
+      : ('candidato.html?retorno=' + retornoPainel);
+    window.location.href = destino;
   }
 
   async function excluirContaCandidato() {
@@ -2547,18 +3051,14 @@
     const textoPadrao = 'A RH Sem Limites conecta talentos, profissionais, empresas e mentores com foco em inclusão, acessibilidade, orientação profissional e oportunidades reais no mercado de trabalho.';
     const textoFinal = (textoEl && textoEl.textContent && textoEl.textContent.trim()) ? textoEl.textContent.trim() : textoPadrao;
 
-    if (textoEl && !textoEl.textContent.trim()) {
-      textoEl.textContent = textoPadrao;
-    }
+    if (textoEl && !textoEl.textContent.trim()) textoEl.textContent = textoPadrao;
     if (modal) {
       modal.classList.remove('hidden');
       if (btn) btn.setAttribute('aria-expanded', 'true');
       falarAviso('Conhecendo a RH Sem Limites aberto. ' + textoFinal);
       setTimeout(function () {
-        if (tituloEl && typeof tituloEl.focus === 'function') {
-          tituloEl.focus();
-        }
-      }, 60);
+        if (tituloEl && typeof tituloEl.focus === 'function') tituloEl.focus();
+      }, 40);
     }
   }
 
@@ -2580,6 +3080,11 @@
       sexo: "",
       escolaridade: "",
       profissoes: [],
+      formacoes: [],
+      idiomas: [],
+      origemIdioma: "",
+      brasileiroFalaIdioma: "",
+      nivelSegundoIdiomaBrasileiro: "",
       historicoProfissional: "",
       primeiroEmprego: false,
       menorAprendiz: false,
@@ -2608,7 +3113,60 @@
   }
 
   function obterTextoExperienciaCurriculoGratuito(c) {
-    return String((c && c.historicoProfissional) || '').trim();
+    if (!c || typeof c !== 'object') return '';
+    if (c.primeiroEmprego) return '';
+    const exp = c.historicoProfissional ?? c.experienciasProfissionais ?? '';
+    return typeof exp === 'string' ? exp : '';
+  }
+
+  function montarListaIdiomasGratuito(c) {
+    if (!c || typeof c !== 'object') return [];
+    const origem = String(c.origemIdioma || '').trim();
+    const brasileiroFalaOutro = c.brasileiroFalaIdioma === 'Sim' || Boolean(c.nivelSegundoIdiomaBrasileiro);
+    const deveExibir = origem === 'Estrangeiro' || (origem === 'Brasileiro' && brasileiroFalaOutro);
+    if (!deveExibir) return [];
+
+    const lista = Array.isArray(c.idiomas)
+      ? c.idiomas.map(function (i) { return String(i || '').trim(); }).filter(Boolean)
+      : [];
+    const unicos = [];
+    const vistos = new Set();
+    lista.forEach(function (idioma) {
+      const k = idioma.toLowerCase();
+      if (!vistos.has(k)) {
+        vistos.add(k);
+        unicos.push(idioma);
+      }
+    });
+    return unicos;
+  }
+
+  function montarFormacoesGratuito(c) {
+    const itens = [];
+    if (Array.isArray(c.profissoes)) {
+      c.profissoes.forEach(function (p) { if (String(p || '').trim()) itens.push(String(p).trim()); });
+    }
+    if (Array.isArray(c.formacoes)) {
+      c.formacoes.forEach(function (f) { if (String(f || '').trim()) itens.push(String(f).trim()); });
+    }
+    if (typeof c.formacoes === 'string' && c.formacoes.trim()) {
+      c.formacoes.split(/\n|,|;|\s-\s/).forEach(function (f) {
+        if (f.trim()) itens.push(f.trim());
+      });
+    }
+    if (c.escolaridade && String(c.escolaridade).trim() && itens.length === 0) {
+      itens.push(String(c.escolaridade).trim());
+    }
+    const unicos = [];
+    const vistos = new Set();
+    itens.forEach(function (item) {
+      const k = item.toLowerCase();
+      if (!vistos.has(k)) {
+        vistos.add(k);
+        unicos.push(item);
+      }
+    });
+    return unicos.join(' - ');
   }
 
   function obterTextoExperienciaJardi(c) {
@@ -2631,41 +3189,45 @@
     return '<p><strong>Pessoa com Deficiência (PcD):</strong> ' + escaparHtml(detalhe ? corrigirOrtografiaSimples(detalhe) : 'Sim (exibição autorizada pelo candidato)') + '</p>';
   }
 
-  function montarTextoPuroCurriculoGratuito(dados, profissoesTexto) {
+  function montarTextoPuroCurriculoGratuito(dados) {
     const linhas = [
-      'CURRÍCULO — RH SEM LIMITES',
+      'CURRICULUM',
+      '',
       'Nome completo: ' + dados.nome,
       'Data de nascimento: ' + dados.dataNasc,
-      'Cidade: ' + dados.cidadeExibida
+      'E-mail: ' + dados.email,
+      'Cidade/Estado: ' + dados.cidadeEstado
     ];
-    if (dados.blocoPcdTexto) linhas.push(dados.blocoPcdTexto);
-    linhas.push('Formação: ' + dados.formacao);
-    if (profissoesTexto) linhas.push('Profissões: ' + profissoesTexto);
-    linhas.push('Experiências e Trajetória: ' + dados.experienciaTexto);
-    linhas.push('Este currículo foi gerado através da RH SEM LIMITES.');
+    if (dados.idiomasTexto) linhas.push('', 'Idiomas', dados.idiomasTexto);
+    linhas.push('', 'Formações', dados.formacoesTexto);
+    linhas.push('', 'Experiências profissionais', dados.experienciaTexto);
+    linhas.push('', 'Este curriculum foi gerado através da plataforma RH Sem Limites.');
     return linhas.join('\n');
   }
 
   function gerarCurriculoBasicoGratuito() {
     const c = obterDadosBaseCurriculo();
-    const nome = escaparHtml(c.nome || 'Candidato(a)');
-    const dataNasc = escaparHtml(formatarDataBr(c.dataNascimento));
-    const cidade = String((c.endereco && c.endereco.cidade) || '').trim();
-    const uf = String((c.endereco && c.endereco.estado) || '').trim().toUpperCase();
-    const cidadeExibida = cidade ? (uf ? (cidade + ' - ' + uf) : cidade) : 'Não informada';
-    const formacao = String(c.escolaridade || '').trim() || 'Não informada';
-    const profissoesTexto = Array.isArray(c.profissoes) && c.profissoes.length ? c.profissoes.join(', ') : '';
+    const nomeBruto = String(c.nome || '').trim();
+    const dataNascBruto = formatarDataBr(c.dataNascimento);
+    const emailBruto = String(c.email || '').trim();
+    const cidade = String((c.endereco && c.endereco.cidade) || c.cidade || '').trim();
+    const uf = String((c.endereco && c.endereco.estado) || c.uf || c.estado || '').trim().toUpperCase();
+    const cidadeEstado = cidade && uf ? (cidade + '/' + uf) : (cidade || uf || '');
+    const idiomasLista = montarListaIdiomasGratuito(c);
+    const idiomasTexto = idiomasLista.join(', ');
+    const formacoesTexto = montarFormacoesGratuito(c);
     const experienciaTexto = obterTextoExperienciaCurriculoGratuito(c);
     const blocoPcd = obterBlocoPcdAutorizado(c);
 
     const textoCopiavel = montarTextoPuroCurriculoGratuito({
-      nome: c.nome || 'Candidato(a)',
-      dataNasc: formatarDataBr(c.dataNascimento),
-      cidadeExibida: cidadeExibida,
-      blocoPcdTexto: blocoPcd ? blocoPcd.replace(/<[^>]+>/g, '') : '',
-      formacao: formacao,
+      nome: nomeBruto,
+      dataNasc: dataNascBruto,
+      email: emailBruto,
+      cidadeEstado: cidadeEstado,
+      idiomasTexto: idiomasTexto,
+      formacoesTexto: formacoesTexto,
       experienciaTexto: experienciaTexto
-    }, profissoesTexto);
+    });
 
     const janela = window.open('', '_blank');
     if (!janela) {
@@ -2674,46 +3236,74 @@
     }
 
     janela.document.write(
-      '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo - ' + nome + '</title>'
+      '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>CURRICULUM - RH Sem Limites</title>'
       + '<style>'
-      + 'body{font-family:Arial,sans-serif;max-width:760px;margin:28px auto;padding:20px;line-height:1.55;color:#191919;}'
+      + 'body{font-family:Arial,sans-serif;max-width:780px;margin:28px auto;padding:20px;line-height:1.55;color:#191919;background:#f3f2ef;}'
+      + '.folha{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:32px;position:relative;}'
       + '.barra-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}'
-      + '.marca-dagua-topo{font-size:13px;font-weight:bold;letter-spacing:2px;color:#0a66c2;border-bottom:1px dashed #90caf9;padding-bottom:6px;margin-bottom:14px;text-transform:uppercase;user-select:none;-webkit-user-select:none;}'
-      + 'h1{color:#004182;border-bottom:2px solid #0a66c2;padding-bottom:8px;margin-top:0;}'
-      + '.rodape-curriculo{margin-top:28px;padding-top:12px;border-top:1px solid #cbd5e1;font-size:12px;color:#475569;}'
+      + '.marca-dagua-topo{font-size:13px;font-weight:bold;letter-spacing:2px;color:rgba(10,102,194,0.35);margin-bottom:12px;text-transform:uppercase;user-select:none;}'
+      + 'h1{text-align:center;color:#004182;letter-spacing:2px;margin-top:0;}'
+      + '.dados{border-bottom:2px solid #d0d7de;padding-bottom:14px;margin-bottom:18px;}'
+      + 'h2{font-size:1rem;text-transform:uppercase;color:#004182;border-bottom:1px solid #e5e7eb;padding-bottom:4px;margin:18px 0 8px 0;}'
+      + '.exp-texto{white-space:pre-wrap;margin:0;}'
+      + '.rodape-curriculo{margin-top:26px;padding-top:12px;border-top:1px solid #d0d7de;font-size:13px;color:#374151;text-align:center;font-weight:600;}'
       + '.btn{background:#2e7d32;color:#fff;border:none;padding:10px 16px;border-radius:6px;font-weight:bold;cursor:pointer;}'
       + '.btn-copiar{background:#0a66c2;}'
-      + '@media print{.barra-acoes{display:none;}.marca-dagua-topo{color:#0a66c2 !important;}}'
+      + '@media print{body{background:#fff;padding:0;}.barra-acoes{display:none;}.folha{border:none;padding:16px;}}'
       + '</style></head><body>'
       + '<div class="barra-acoes">'
-      + '<button type="button" class="btn" onclick="window.print()">Salvar em PDF</button>'
-      + '<button type="button" class="btn btn-copiar" id="btnCopiarCurriculoGratuito">Copiar Currículo</button>'
+      + '<button type="button" class="btn" id="btnSalvarCurriculo">Salvar</button>'
+      + '<button type="button" class="btn btn-copiar" id="btnCopiarCurriculo">Copiar</button>'
+      + '<span id="feedbackCvGratuito" style="align-self:center;font-weight:bold;color:#004182;"></span>'
       + '</div>'
-      + '<div class="marca-dagua-topo" aria-label="Marca d\'água RH Sem Limites">RH SEM LIMITES</div>'
-      + '<h1>Currículo</h1>'
-      + '<p><strong>Nome completo:</strong> ' + nome + '</p>'
-      + '<p><strong>Data de nascimento:</strong> ' + dataNasc + '</p>'
-      + '<p><strong>Cidade:</strong> ' + escaparHtml(cidadeExibida) + '</p>'
+      + '<article class="folha">'
+      + '<div class="marca-dagua-topo" aria-hidden="true">RH SEM LIMITES</div>'
+      + '<h1>CURRICULUM</h1>'
+      + '<section class="dados">'
+      + '<p><strong>Nome completo:</strong> ' + escaparHtml(nomeBruto) + '</p>'
+      + '<p><strong>Data de nascimento:</strong> ' + escaparHtml(dataNascBruto) + '</p>'
+      + '<p><strong>E-mail:</strong> ' + escaparHtml(emailBruto) + '</p>'
+      + '<p><strong>Cidade/Estado:</strong> ' + escaparHtml(cidadeEstado) + '</p>'
       + blocoPcd
-      + '<p><strong>Formação:</strong> ' + escaparHtml(formacao) + '</p>'
-      + (profissoesTexto ? '<p><strong>Profissões:</strong> ' + escaparHtml(profissoesTexto) + '</p>' : '')
-      + '<p><strong>Experiências e Trajetória:</strong> ' + escaparHtml(experienciaTexto) + '</p>'
-      + '<div class="rodape-curriculo">Este currículo foi gerado através da RH SEM LIMITES.</div>'
+      + '</section>'
+      + (idiomasLista.length > 0 ? ('<section><h2>Idiomas</h2><p>' + escaparHtml(idiomasTexto) + '</p></section>') : '')
+      + '<section><h2>Formações</h2><p>' + escaparHtml(formacoesTexto) + '</p></section>'
+      + '<section><h2>Experiências profissionais</h2><p class="exp-texto">' + escaparHtml(experienciaTexto) + '</p></section>'
+      + '<footer class="rodape-curriculo">Este curriculum foi gerado através da plataforma RH Sem Limites.</footer>'
+      + '</article>'
       + '</body></html>'
     );
     janela.document.close();
 
-    const btnCopiar = janela.document.getElementById('btnCopiarCurriculoGratuito');
+    const feedbackEl = janela.document.getElementById('feedbackCvGratuito');
+    const btnSalvar = janela.document.getElementById('btnSalvarCurriculo');
+    if (btnSalvar) {
+      btnSalvar.onclick = function () {
+        try {
+          const registro = {
+            ...c,
+            curriculoGratuitoGeradoEm: new Date().toISOString(),
+            curriculoGratuitoTexto: textoCopiavel
+          };
+          localStorage.setItem('rhSemLimites_curriculoGratuitoSalvo', JSON.stringify(registro));
+          if (feedbackEl) feedbackEl.textContent = 'Currículo salvo com sucesso.';
+        } catch (e) {
+          if (feedbackEl) feedbackEl.textContent = 'Não foi possível salvar no armazenamento local.';
+        }
+      };
+    }
+
+    const btnCopiar = janela.document.getElementById('btnCopiarCurriculo');
     if (btnCopiar) {
       btnCopiar.onclick = function () {
         if (janela.navigator && janela.navigator.clipboard && typeof janela.navigator.clipboard.writeText === 'function') {
           janela.navigator.clipboard.writeText(textoCopiavel).then(function () {
-            janela.alert('Currículo copiado para a área de transferência.');
+            if (feedbackEl) feedbackEl.textContent = 'Currículo copiado para a área de transferência.';
           }).catch(function () {
-            janela.alert('Não foi possível copiar automaticamente. Você pode selecionar e copiar o texto do currículo.');
+            if (feedbackEl) feedbackEl.textContent = 'Selecione e copie o texto exibido na tela.';
           });
-        } else {
-          janela.alert('Selecione e copie o texto do currículo exibido na tela.');
+        } else if (feedbackEl) {
+          feedbackEl.textContent = 'Selecione e copie o texto exibido na tela.';
         }
       };
     }
@@ -2881,6 +3471,7 @@
   };
 
   function iniciarPainelCandidato() {
+    obterClienteSupabasePainelCand();
     dadosCandidatoAtual = carregarCandidatoPorCpfOuNovoUsuario();
     limparCamposFormulario();
     sincronizarConfigComAdmin();
@@ -2891,8 +3482,19 @@
     inicializarEstadosSanfona();
     sincronizarCheckboxesSanfona();
     renderizarMuralVagas(false);
+    sincronizarEdicaoAoVoltarParaPainel(true);
     falarAviso('Seja bem-vindo ao painel na RH Sem Limites.');
   }
+
+  window.addEventListener('pageshow', function () {
+    sincronizarEdicaoAoVoltarParaPainel(true);
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      sincronizarEdicaoAoVoltarParaPainel(true);
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', iniciarPainelCandidato);

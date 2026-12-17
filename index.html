@@ -376,13 +376,13 @@
   </form>
 </div>
 
-<!-- MODAL RECUPERAÇÃO DE SENHA BLINDADO -->
+<!-- MODAL RECUPERAÇÃO DE SENHA VIA LINK DO SUPABASE -->
 <div id="modalRecuperarSenha" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloRecuperarSenha" style="position: fixed; top: 8%; left: 5%; right: 5%; max-width: 440px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-height: 85vh; overflow-y: auto;">
   <h3 id="tituloRecuperarSenha">Recuperar Acesso / Senha</h3>
-  <p id="instrucaoRecuperacao" style="font-size: 0.9rem; color: #555;">Para sua segurança, informe seu <strong>CPF ou CNPJ</strong> e o <strong>e-mail cadastrado</strong>. Enviaremos um código de verificação para liberar a nova senha:</p>
+  <p id="instrucaoRecuperacao" style="font-size: 0.9rem; color: #555;">Informe seu <strong>CPF ou CNPJ</strong> e o <strong>e-mail cadastrado</strong>. Enviaremos um link de redefinição de senha para o seu e-mail:</p>
 
   <form onsubmit="enviarRecuperacaoSenha(event)">
-    <div class="form-group">
+    <div class="form-group" id="grupoDocumentoRecuperacao">
       <label for="dadoRecuperacao" id="labelDadoRecuperacao">CPF ou CNPJ *</label>
       <input type="text" id="dadoRecuperacao" placeholder="000.000.000-00 ou 00.000.000/0000-00" oninput="formatarCampoRecuperacao(this)" required>
     </div>
@@ -398,16 +398,7 @@
       <div id="botoesCanaisUsuario" class="acoes-canais"></div>
     </div>
 
-    <!-- ETAPA 2: CÓDIGO ENVIADO POR E-MAIL -->
-    <div id="blocoCodigoVerificacao" class="form-group hidden" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
-      <label for="codigoVerificacaoEmail">Código de verificação recebido no e-mail *</label>
-      <input type="text" id="codigoVerificacaoEmail" inputmode="numeric" maxlength="8" placeholder="Digite o código de 6 dígitos" autocomplete="one-time-code">
-      <div class="senha-acoes">
-        <button type="button" class="link-sub" style="font-size: 0.86rem;" onclick="reenviarCodigoVerificacao()">🔄 Reenviar código</button>
-      </div>
-    </div>
-
-    <!-- ETAPA 3: NOVA SENHA (LIBERADA APÓS VALIDAR O CÓDIGO DO E-MAIL) -->
+    <!-- CAMPO DE NOVA SENHA (ABRE AO RETORNAR PELO LINK DO E-MAIL OU NA REDEFINIÇÃO ADM) -->
     <div id="blocoRedefinirSenhaUsuario" class="form-group hidden" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
       <label for="novaSenhaUsuario">Nova Senha *</label>
       <input type="password" id="novaSenhaUsuario" placeholder="Digite sua nova senha">
@@ -416,7 +407,7 @@
       </div>
     </div>
 
-    <button type="submit" id="btnSalvarRecuperacao" class="btn" style="background-color: var(--accent);">1º Enviar Código para meu E-mail</button>
+    <button type="submit" id="btnSalvarRecuperacao" class="btn" style="background-color: var(--accent);">Enviar Link de Recuperação</button>
     <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharRecuperarSenha()">Cancelar</button>
   </form>
 </div>
@@ -447,6 +438,7 @@
 <script>
   const SUPABASE_URL_PADRAO = 'https://desahpmpvmvulacvjcsl.supabase.co';
   const SUPABASE_ANON_KEY_PADRAO = 'sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7';
+  const REDIRECT_URL_PADRAO = 'https://www.rhsemlimites.com.br/';
   const WHATSAPP_SUPORTE_PADRAO = '5549999208261';
   const EMAIL_SUPORTE_PADRAO = 'rhsemlimites2024@gmail.com';
 
@@ -458,7 +450,7 @@
   let categoriaCadastroSelecionada = null;
   let supabaseClientInstance = null;
   let modoRecuperacaoAdmin = false;
-  let etapaRecuperacaoAtual = 'solicitar'; // 'solicitar' | 'validar_codigo' | 'redefinir_senha'
+  let modoRedefinirAposLink = false;
   let usuarioRecuperacaoCache = null;
 
   function obterConfigSupabase() {
@@ -478,11 +470,55 @@
     return { url, key };
   }
 
+  function ativarModoNovaSenhaPeloLink(emailSessao) {
+    modoRecuperacaoAdmin = false;
+    modoRedefinirAposLink = true;
+
+    const emailLimpo = String(emailSessao || '').trim().toLowerCase();
+    const usuarios = obterUsuariosCadastradosLocal();
+    const encontrado = emailLimpo
+      ? usuarios.find(function (u) { return extrairEmailUsuario(u) === emailLimpo; })
+      : null;
+
+    usuarioRecuperacaoCache = encontrado ? { ...encontrado, email: emailLimpo || encontrado.email } : { email: emailLimpo };
+
+    document.getElementById('tituloRecuperarSenha').textContent = 'Definir Nova Senha';
+    document.getElementById('instrucaoRecuperacao').textContent =
+      'Link de recuperação confirmado. Digite sua nova senha abaixo para concluir:';
+
+    document.getElementById('grupoDocumentoRecuperacao').classList.add('hidden');
+    document.getElementById('dadoRecuperacao').required = false;
+    document.getElementById('grupoEmailRecuperacao').classList.add('hidden');
+    document.getElementById('emailRecuperacao').required = false;
+
+    document.getElementById('blocoContatoEncontrado').classList.add('hidden');
+    document.getElementById('botoesCanaisUsuario').innerHTML = '';
+
+    const blocoNovaSenha = document.getElementById('blocoRedefinirSenhaUsuario');
+    const campoNovaSenha = document.getElementById('novaSenhaUsuario');
+    blocoNovaSenha.classList.remove('hidden');
+    campoNovaSenha.required = true;
+    campoNovaSenha.value = '';
+
+    document.getElementById('btnSalvarRecuperacao').textContent = 'Salvar Nova Senha';
+    document.getElementById('modalRecuperarSenha').classList.remove('hidden');
+    campoNovaSenha.focus();
+    falarIndex('Link de recuperação confirmado. Digite sua nova senha.');
+  }
+
   function obterClienteSupabase() {
     if (supabaseClientInstance) return supabaseClientInstance;
     const { url, key } = obterConfigSupabase();
     if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
       supabaseClientInstance = window.supabase.createClient(url, key);
+      if (supabaseClientInstance.auth && typeof supabaseClientInstance.auth.onAuthStateChange === 'function') {
+        supabaseClientInstance.auth.onAuthStateChange(function (event, session) {
+          if (event === 'PASSWORD_RECOVERY') {
+            const emailSessao = session && session.user ? session.user.email : '';
+            ativarModoNovaSenhaPeloLink(emailSessao);
+          }
+        });
+      }
     }
     return supabaseClientInstance;
   }
@@ -735,10 +771,21 @@
         };
         if (registro.email) payloadEmpresa.email = registro.email;
         if (registro.whatsapp) payloadEmpresa.whatsapp = registro.whatsapp;
-        const { error } = await client
+
+        const { data, error } = await client
           .from('empresas')
-          .upsert(payloadEmpresa, { onConflict: 'cnpj' });
-        return { ok: !error, error };
+          .upsert(payloadEmpresa, { onConflict: 'cnpj' })
+          .select();
+
+        if (!error) return { ok: true, data };
+
+        const { data: updData, error: updErr } = await client
+          .from('empresas')
+          .update(payloadEmpresa)
+          .eq('cnpj', registro.documento)
+          .select();
+
+        return { ok: !updErr, data: updData, error: updErr || error };
       } else {
         const payloadCandidato = {
           cpf: registro.documento,
@@ -746,10 +793,21 @@
         };
         if (registro.email) payloadCandidato.email = registro.email;
         if (registro.whatsapp) payloadCandidato.whatsapp = registro.whatsapp;
-        const { error } = await client
+
+        const { data, error } = await client
           .from('candidatos')
-          .upsert(payloadCandidato, { onConflict: 'cpf' });
-        return { ok: !error, error };
+          .upsert(payloadCandidato, { onConflict: 'cpf' })
+          .select();
+
+        if (!error) return { ok: true, data };
+
+        const { data: updData, error: updErr } = await client
+          .from('candidatos')
+          .update(payloadCandidato)
+          .eq('cpf', registro.documento)
+          .select();
+
+        return { ok: !updErr, data: updData, error: updErr || error };
       }
     } catch (e) {
       return { ok: false, error: e };
@@ -1014,19 +1072,21 @@
 
   function abrirRecuperarSenha() {
     modoRecuperacaoAdmin = false;
-    etapaRecuperacaoAtual = 'solicitar';
+    modoRedefinirAposLink = false;
     usuarioRecuperacaoCache = null;
 
     document.getElementById('tituloRecuperarSenha').textContent = 'Recuperar Acesso / Senha';
     document.getElementById('instrucaoRecuperacao').innerHTML =
-      'Para sua segurança, informe seu <strong>CPF ou CNPJ</strong> e o <strong>e-mail cadastrado</strong>. Enviaremos um código de verificação para liberar a nova senha:';
-    document.getElementById('labelDadoRecuperacao').textContent = 'CPF ou CNPJ *';
+      'Informe seu <strong>CPF ou CNPJ</strong> e o <strong>e-mail cadastrado</strong>. Enviaremos um link de redefinição de senha para o seu e-mail:';
 
+    const grupoDoc = document.getElementById('grupoDocumentoRecuperacao');
     const campoDado = document.getElementById('dadoRecuperacao');
+    grupoDoc.classList.remove('hidden');
+    document.getElementById('labelDadoRecuperacao').textContent = 'CPF ou CNPJ *';
     campoDado.placeholder = '000.000.000-00 ou 00.000.000/0000-00';
     campoDado.readOnly = false;
-    const docLogin = document.getElementById('campoUsuario')?.value.trim() || '';
-    campoDado.value = docLogin;
+    campoDado.required = true;
+    campoDado.value = document.getElementById('campoUsuario')?.value.trim() || '';
 
     const grupoEmail = document.getElementById('grupoEmailRecuperacao');
     const campoEmail = document.getElementById('emailRecuperacao');
@@ -1034,12 +1094,6 @@
     campoEmail.readOnly = false;
     campoEmail.required = true;
     campoEmail.value = '';
-
-    const blocoCodigo = document.getElementById('blocoCodigoVerificacao');
-    const campoCodigo = document.getElementById('codigoVerificacaoEmail');
-    blocoCodigo.classList.add('hidden');
-    campoCodigo.required = false;
-    campoCodigo.value = '';
 
     const blocoNovaSenha = document.getElementById('blocoRedefinirSenhaUsuario');
     const campoNovaSenha = document.getElementById('novaSenhaUsuario');
@@ -1052,34 +1106,35 @@
 
     const btnSalvar = document.getElementById('btnSalvarRecuperacao');
     btnSalvar.disabled = false;
-    btnSalvar.textContent = '1º Enviar Código para meu E-mail';
+    btnSalvar.textContent = 'Enviar Link de Recuperação';
 
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
     campoDado.focus();
-    falarIndex('Janela de recuperação de senha segura aberta. Informe seu CPF ou CNPJ e o e-mail cadastrado.');
+    falarIndex('Janela de recuperação de senha aberta. Informe seu CPF ou CNPJ e o e-mail cadastrado.');
   }
 
   function abrirRecuperarSenhaAdmin() {
     const cred = obterCredenciaisMaster();
     modoRecuperacaoAdmin = true;
-    etapaRecuperacaoAtual = 'redefinir_senha';
+    modoRedefinirAposLink = false;
     usuarioRecuperacaoCache = null;
     fecharAdmin();
 
     document.getElementById('tituloRecuperarSenha').textContent = 'Redefinir Senha do Administrador';
     document.getElementById('instrucaoRecuperacao').textContent =
       'Informe o usuário do diretor e defina a nova senha de acesso administrativo:';
+
+    document.getElementById('grupoDocumentoRecuperacao').classList.remove('hidden');
     document.getElementById('labelDadoRecuperacao').textContent = 'Usuário do Diretor *';
 
     const campoDado = document.getElementById('dadoRecuperacao');
     campoDado.placeholder = 'Digite o usuário do diretor';
     campoDado.readOnly = false;
+    campoDado.required = true;
     campoDado.value = cred.usuario;
 
     document.getElementById('grupoEmailRecuperacao').classList.add('hidden');
     document.getElementById('emailRecuperacao').required = false;
-    document.getElementById('blocoCodigoVerificacao').classList.add('hidden');
-    document.getElementById('codigoVerificacaoEmail').required = false;
 
     document.getElementById('novaSenhaUsuario').value = '';
     document.getElementById('novaSenhaUsuario').required = true;
@@ -1094,14 +1149,14 @@
 
   function fecharRecuperarSenha() {
     modoRecuperacaoAdmin = false;
-    etapaRecuperacaoAtual = 'solicitar';
+    modoRedefinirAposLink = false;
     usuarioRecuperacaoCache = null;
     document.getElementById('modalRecuperarSenha').classList.add('hidden');
+    document.getElementById('grupoDocumentoRecuperacao').classList.remove('hidden');
     document.getElementById('dadoRecuperacao').value = '';
     document.getElementById('dadoRecuperacao').readOnly = false;
     document.getElementById('emailRecuperacao').value = '';
     document.getElementById('emailRecuperacao').readOnly = false;
-    document.getElementById('codigoVerificacaoEmail').value = '';
     document.getElementById('novaSenhaUsuario').value = '';
     document.getElementById('blocoContatoEncontrado').classList.add('hidden');
     document.getElementById('botoesCanaisUsuario').innerHTML = '';
@@ -1123,7 +1178,7 @@
 
     document.getElementById('resumoContatoUsuario').textContent = `Cadastro localizado: ${nomeExibicao} (${docFormatado})`;
     document.getElementById('detalhesCanaisUsuario').innerHTML =
-      'Este cadastro ainda não possui um e-mail vinculado para receber o código automático de segurança.<br>' +
+      'Este cadastro ainda não possui um e-mail vinculado para receber o link de recuperação.<br>' +
       'Para proteger sua conta contra alterações indevidas, solicite a atualização cadastral pelo suporte oficial:';
 
     const textoMensagem = `Olá! Preciso recuperar minha senha da RH Sem Limites para ${nomeExibicao} (${docFormatado}), mas meu cadastro está sem e-mail vinculado.`;
@@ -1140,44 +1195,24 @@
     document.getElementById('blocoContatoEncontrado').classList.remove('hidden');
   }
 
-  async function dispararCodigoOtpSupabase(emailDestino) {
+  async function dispararLinkRecuperacaoSupabase(emailDestino) {
     const client = obterClienteSupabase();
     if (!client || !emailDestino) {
       return { ok: false, motivo: 'Cliente Supabase indisponível.' };
     }
 
     try {
-      const { error } = await client.auth.signInWithOtp({
-        email: emailDestino,
-        options: {
-          shouldCreateUser: true
-        }
+      const { error } = await client.auth.resetPasswordForEmail(emailDestino, {
+        redirectTo: REDIRECT_URL_PADRAO
       });
 
       if (!error) {
-        return { ok: true, metodo: 'otp' };
+        return { ok: true };
       }
 
-      const { error: errorReset } = await client.auth.resetPasswordForEmail(emailDestino);
-      if (!errorReset) {
-        return { ok: true, metodo: 'reset' };
-      }
-
-      return { ok: false, motivo: error.message || errorReset.message || 'Falha ao enviar código.' };
+      return { ok: false, motivo: error.message || 'Falha ao enviar link de recuperação.' };
     } catch (err) {
       return { ok: false, motivo: err && err.message ? err.message : 'Erro de conexão com o Supabase.' };
-    }
-  }
-
-  async function reenviarCodigoVerificacao() {
-    if (!usuarioRecuperacaoCache || !usuarioRecuperacaoCache.email) return;
-    const res = await dispararCodigoOtpSupabase(usuarioRecuperacaoCache.email);
-    if (res.ok) {
-      const aviso = `Novo código enviado para ${mascararEmail(usuarioRecuperacaoCache.email)}. Verifique sua caixa de entrada e spam.`;
-      falarIndex(aviso);
-      alert(aviso);
-    } else {
-      alert('Não foi possível reenviar o código agora: ' + res.motivo);
     }
   }
 
@@ -1219,186 +1254,113 @@
     if (btnSalvar) btnSalvar.disabled = true;
 
     try {
-      // ETAPA 1: VALIDAR CPF/CNPJ + E-MAIL E DISPARAR CÓDIGO VIA SUPABASE
-      if (etapaRecuperacaoAtual === 'solicitar') {
-        const digitosDoc = dado.replace(/\D/g, '');
-        const emailDigitado = document.getElementById('emailRecuperacao').value.trim().toLowerCase();
-
-        if (digitosDoc.length !== 11 && digitosDoc.length !== 14) {
-          alert('Digite um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.');
-          return;
-        }
-        if (!emailDigitado || !emailDigitado.includes('@')) {
-          alert('Informe um endereço de e-mail válido.');
-          return;
-        }
-
-        const tipoProvavel = digitosDoc.length === 14 ? 'empresa' : 'candidato';
-        const usuarios = obterUsuariosCadastradosLocal();
-        let usuarioEncontrado = usuarios.find(function (u) {
-          return u.documentoDigitos === digitosDoc;
-        });
-
-        const usuarioSupa = await buscarUsuarioPorDocumentoNoSupabase(digitosDoc, tipoProvavel);
-        if (usuarioSupa) {
-          usuarioEncontrado = { ...(usuarioEncontrado || {}), ...usuarioSupa };
-        }
-
-        if (!usuarioEncontrado) {
-          alert('CPF ou CNPJ não encontrado no cadastro. Utilize "Primeiro Acesso / Cadastre-se" para criar seu acesso.');
-          return;
-        }
-
-        const emailCadastrado = extrairEmailUsuario(usuarioEncontrado);
-        if (!emailCadastrado) {
-          mostrarSuporteSemEmail(usuarioEncontrado, digitosDoc);
-          falarIndex('Cadastro sem e-mail vinculado. Use os botões de suporte exibidos.');
-          return;
-        }
-
-        if (emailCadastrado !== emailDigitado) {
-          const msgNaoConfere = 'O e-mail informado não corresponde ao e-mail cadastrado para este CPF ou CNPJ. Confira o e-mail e tente novamente.';
-          falarIndex(msgNaoConfere);
-          alert(msgNaoConfere);
-          return;
-        }
-
-        const disparo = await dispararCodigoOtpSupabase(emailCadastrado);
-        if (!disparo.ok) {
-          alert('Não foi possível enviar o código de verificação agora (' + disparo.motivo + '). Tente novamente em instantes.');
-          return;
-        }
-
-        usuarioRecuperacaoCache = {
-          ...usuarioEncontrado,
-          tipo: usuarioEncontrado.tipo || tipoProvavel,
-          documentoDigitos: digitosDoc,
-          email: emailCadastrado
-        };
-        etapaRecuperacaoAtual = 'validar_codigo';
-
-        document.getElementById('dadoRecuperacao').readOnly = true;
-        document.getElementById('emailRecuperacao').readOnly = true;
-
-        const nomeExibicao = usuarioRecuperacaoCache.nome || (usuarioRecuperacaoCache.tipo === 'empresa' ? 'Empresa' : 'Candidato');
-        document.getElementById('resumoContatoUsuario').textContent = `Código enviado para ${mascararEmail(emailCadastrado)}`;
-        document.getElementById('detalhesCanaisUsuario').innerHTML =
-          `<strong>Titular:</strong> ${nomeExibicao}<br>` +
-          'Abra seu e-mail (confira também a caixa de spam), copie o código numérico enviado pela <strong>RH Sem Limites</strong> e digite abaixo:';
-        document.getElementById('botoesCanaisUsuario').innerHTML = '';
-        document.getElementById('blocoContatoEncontrado').classList.remove('hidden');
-
-        const blocoCodigo = document.getElementById('blocoCodigoVerificacao');
-        const campoCodigo = document.getElementById('codigoVerificacaoEmail');
-        blocoCodigo.classList.remove('hidden');
-        campoCodigo.required = true;
-        campoCodigo.value = '';
-        btnSalvar.textContent = '2º Validar Código do E-mail';
-
-        const avisoEnvio = `Código de verificação enviado para ${mascararEmail(emailCadastrado)}. Digite o código para liberar a nova senha.`;
-        falarIndex(avisoEnvio);
-        alert(avisoEnvio);
-        campoCodigo.focus();
-        return;
-      }
-
-      // ETAPA 2: VALIDAR CÓDIGO RECEBIDO NO E-MAIL
-      if (etapaRecuperacaoAtual === 'validar_codigo') {
-        const codigo = document.getElementById('codigoVerificacaoEmail').value.trim().replace(/\s+/g, '');
-        if (!codigo || codigo.length < 6) {
-          alert('Digite o código de verificação recebido no seu e-mail.');
-          return;
-        }
-
-        const client = obterClienteSupabase();
-        if (!client || !usuarioRecuperacaoCache || !usuarioRecuperacaoCache.email) {
-          alert('Sessão de verificação expirada. Clique em Cancelar e tente novamente.');
-          return;
-        }
-
-        let validado = false;
-        const { error: errEmail } = await client.auth.verifyOtp({
-          email: usuarioRecuperacaoCache.email,
-          token: codigo,
-          type: 'email'
-        });
-
-        if (!errEmail) {
-          validado = true;
-        } else {
-          const { error: errRec } = await client.auth.verifyOtp({
-            email: usuarioRecuperacaoCache.email,
-            token: codigo,
-            type: 'recovery'
-          });
-          if (!errRec) {
-            validado = true;
-          }
-        }
-
-        if (!validado) {
-          const msgCodigoInvalido = 'Código inválido ou expirado. Confira os números no seu e-mail ou clique em "Reenviar código".';
-          falarIndex(msgCodigoInvalido);
-          alert(msgCodigoInvalido);
-          document.getElementById('codigoVerificacaoEmail').focus();
-          return;
-        }
-
-        etapaRecuperacaoAtual = 'redefinir_senha';
-        document.getElementById('blocoCodigoVerificacao').classList.add('hidden');
-        document.getElementById('codigoVerificacaoEmail').required = false;
-
-        const blocoNovaSenha = document.getElementById('blocoRedefinirSenhaUsuario');
-        const campoNovaSenha = document.getElementById('novaSenhaUsuario');
-        blocoNovaSenha.classList.remove('hidden');
-        campoNovaSenha.required = true;
-        campoNovaSenha.value = '';
-        btnSalvar.textContent = '3º Salvar Nova Senha';
-
-        const avisoLiberado = 'Código confirmado com sucesso! Agora digite sua nova senha.';
-        falarIndex(avisoLiberado);
-        alert(avisoLiberado);
-        campoNovaSenha.focus();
-        return;
-      }
-
-      // ETAPA 3: GRAVAR NOVA SENHA APÓS VALIDAÇÃO DO E-MAIL
-      if (etapaRecuperacaoAtual === 'redefinir_senha') {
+      // RETORNO PELO LINK DO E-MAIL: GRAVAR NOVA SENHA NO SUPABASE E LOCALMENTE
+      if (modoRedefinirAposLink) {
         const novaSenha = document.getElementById('novaSenhaUsuario').value.trim();
         if (!novaSenha || novaSenha.length < 4) {
           alert('Digite uma nova senha com pelo menos 4 caracteres.');
           return;
         }
 
-        if (!usuarioRecuperacaoCache) {
-          alert('Sessão expirada. Reabra a recuperação de senha.');
-          return;
+        const client = obterClienteSupabase();
+        if (client && client.auth && typeof client.auth.updateUser === 'function') {
+          const { error: errUpdate } = await client.auth.updateUser({ password: novaSenha });
+          if (errUpdate) {
+            alert('Não foi possível atualizar a senha no Supabase: ' + errUpdate.message);
+            return;
+          }
         }
 
-        const atualizado = normalizarRegistroUsuario({
-          ...usuarioRecuperacaoCache,
-          senha: novaSenha,
-          senhaRedefinidaEm: new Date().toISOString()
-        }, usuarioRecuperacaoCache.tipo);
+        if (usuarioRecuperacaoCache && usuarioRecuperacaoCache.documentoDigitos) {
+          const atualizado = normalizarRegistroUsuario({
+            ...usuarioRecuperacaoCache,
+            senha: novaSenha,
+            senhaRedefinidaEm: new Date().toISOString()
+          }, usuarioRecuperacaoCache.tipo);
+          salvarUsuarioLocal(atualizado);
+          await sincronizarCredenciaisUsuarioSupabase(atualizado);
+          const campoLogin = document.getElementById('campoUsuario');
+          if (campoLogin) campoLogin.value = atualizado.documento;
+        }
 
-        salvarUsuarioLocal(atualizado);
-        await sincronizarCredenciaisUsuarioSupabase(atualizado);
-
-        const client = obterClienteSupabase();
-        if (client) {
+        if (client && client.auth && typeof client.auth.signOut === 'function') {
           try { await client.auth.signOut(); } catch (errOut) {}
         }
 
-        const campoLogin = document.getElementById('campoUsuario');
-        if (campoLogin) {
-          campoLogin.value = atualizado.documento;
-        }
-
-        const msgSucesso = 'Nova senha cadastrada com sucesso! Agora você já pode entrar usando seu CPF/CNPJ e a nova senha.';
+        const msgSucesso = 'Nova senha cadastrada com sucesso! Agora você já pode entrar usando seu documento e a nova senha.';
         falarIndex(msgSucesso);
         alert(msgSucesso);
         fecharRecuperarSenha();
+        return;
       }
+
+      // ENVIO DO LINK DE REDEFINIÇÃO DE SENHA VIA SUPABASE
+      const digitosDoc = dado.replace(/\D/g, '');
+      const emailDigitado = document.getElementById('emailRecuperacao').value.trim().toLowerCase();
+
+      if (digitosDoc.length !== 11 && digitosDoc.length !== 14) {
+        alert('Digite um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.');
+        return;
+      }
+      if (!emailDigitado || !emailDigitado.includes('@')) {
+        alert('Informe um endereço de e-mail válido.');
+        return;
+      }
+
+      const tipoProvavel = digitosDoc.length === 14 ? 'empresa' : 'candidato';
+      const usuarios = obterUsuariosCadastradosLocal();
+      let usuarioEncontrado = usuarios.find(function (u) {
+        return u.documentoDigitos === digitosDoc;
+      });
+
+      const usuarioSupa = await buscarUsuarioPorDocumentoNoSupabase(digitosDoc, tipoProvavel);
+      if (usuarioSupa) {
+        usuarioEncontrado = { ...(usuarioEncontrado || {}), ...usuarioSupa };
+      }
+
+      if (!usuarioEncontrado) {
+        alert('CPF ou CNPJ não encontrado no cadastro. Utilize "Primeiro Acesso / Cadastre-se" para criar seu acesso.');
+        return;
+      }
+
+      const emailCadastrado = extrairEmailUsuario(usuarioEncontrado);
+      if (!emailCadastrado) {
+        mostrarSuporteSemEmail(usuarioEncontrado, digitosDoc);
+        falarIndex('Cadastro sem e-mail vinculado. Use os botões de suporte exibidos.');
+        return;
+      }
+
+      if (emailCadastrado !== emailDigitado) {
+        const msgNaoConfere = 'O e-mail informado não corresponde ao e-mail cadastrado para este CPF ou CNPJ. Confira o e-mail e tente novamente.';
+        falarIndex(msgNaoConfere);
+        alert(msgNaoConfere);
+        return;
+      }
+
+      const disparo = await dispararLinkRecuperacaoSupabase(emailCadastrado);
+      if (!disparo.ok) {
+        alert('Não foi possível enviar o link de recuperação agora (' + disparo.motivo + '). Tente novamente em instantes.');
+        return;
+      }
+
+      usuarioRecuperacaoCache = {
+        ...usuarioEncontrado,
+        tipo: usuarioEncontrado.tipo || tipoProvavel,
+        documentoDigitos: digitosDoc,
+        email: emailCadastrado
+      };
+
+      const nomeExibicao = usuarioRecuperacaoCache.nome || (usuarioRecuperacaoCache.tipo === 'empresa' ? 'Empresa' : 'Candidato');
+      document.getElementById('resumoContatoUsuario').textContent = `Link enviado para ${mascararEmail(emailCadastrado)}`;
+      document.getElementById('detalhesCanaisUsuario').innerHTML =
+        `<strong>Titular:</strong> ${nomeExibicao}<br>` +
+        'Enviamos um link de redefinição para o seu e-mail (confira também a caixa de spam). Ao clicar no link, você voltará ao site para definir sua nova senha.';
+      document.getElementById('botoesCanaisUsuario').innerHTML = '';
+      document.getElementById('blocoContatoEncontrado').classList.remove('hidden');
+
+      const avisoEnvio = `Link de recuperação enviado para ${mascararEmail(emailCadastrado)}. Confira sua caixa de entrada e spam.`;
+      falarIndex(avisoEnvio);
+      alert(avisoEnvio);
     } finally {
       if (btnSalvar) btnSalvar.disabled = false;
     }
@@ -1437,6 +1399,8 @@
       document.getElementById('senhaAdmin').focus();
     }
   }
+
+  obterClienteSupabase();
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {

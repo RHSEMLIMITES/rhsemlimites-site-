@@ -499,6 +499,7 @@
 <script>
   const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
   const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
+  const CHAVE_EDICAO_SESSAO_EMP = "rhSemLimites_editandoEmpresa";
 
   let supabaseClientEmpresa = null;
 
@@ -513,16 +514,73 @@
     } catch (e) {}
     if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
       supabaseClientEmpresa = window.supabase.createClient(url, key);
+      window.supabaseClient = supabaseClientEmpresa;
     }
     return supabaseClientEmpresa;
   }
 
+  function normalizarRegistroEmpresa(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const baseJson = (raw.dados_json && typeof raw.dados_json === 'object') ? raw.dados_json : {};
+    const baseDados = (raw.dados && typeof raw.dados === 'object') ? raw.dados : {};
+    const mesclado = Object.assign({}, baseJson, baseDados, raw);
+    const cnpjLimpo = String(
+      mesclado.cnpjNormalizado || mesclado.cnpj || mesclado.documento || mesclado.documentoDigitos || ''
+    ).replace(/\D/g, '');
+    const emailLimpo = String(mesclado.email || mesclado.emailResponsavel || '').trim().toLowerCase();
+    const ufSigla = String(mesclado.uf || mesclado.estado || '').trim().toUpperCase();
+
+    return Object.assign({}, mesclado, {
+      id: mesclado.id || (cnpjLimpo ? ('emp_' + cnpjLimpo) : ('emp_' + Date.now())),
+      razaoSocial: mesclado.razaoSocial || mesclado.razosocial || mesclado.razao_social || '',
+      nomeFantasia: mesclado.nomeFantasia || mesclado.nome_fantasia || '',
+      cnpj: cnpjLimpo.length === 14 ? formatarCNPJTexto(cnpjLimpo) : (mesclado.cnpj || ''),
+      cnpjNormalizado: cnpjLimpo,
+      email: emailLimpo,
+      uf: ufSigla,
+      estado: ufSigla
+    });
+  }
+
+  async function buscarEmpresaNoSupabase(cnpjDigitos, emailLimpo) {
+    const client = obterClienteSupabaseEmpresa();
+    if (!client || typeof client.from !== 'function') return null;
+    const cnpjLimpo = String(cnpjDigitos || '').replace(/\D/g, '');
+    const email = String(emailLimpo || '').trim().toLowerCase();
+    if (!cnpjLimpo && !email) return null;
+
+    try {
+      if (cnpjLimpo) {
+        const resCnpj = await client
+          .from('empresas')
+          .select('*')
+          .eq('cnpj', cnpjLimpo)
+          .limit(1);
+        if (!resCnpj.error && Array.isArray(resCnpj.data) && resCnpj.data.length) {
+          return normalizarRegistroEmpresa(resCnpj.data[0]);
+        }
+      }
+      if (email) {
+        const resEmail = await client
+          .from('empresas')
+          .select('*')
+          .eq('email', email)
+          .limit(1);
+        if (!resEmail.error && Array.isArray(resEmail.data) && resEmail.data.length) {
+          return normalizarRegistroEmpresa(resEmail.data[0]);
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
   async function sincronizarEmpresaSupabase(dadosEmpresa) {
     const client = obterClienteSupabaseEmpresa();
-    if (!client || !dadosEmpresa) return false;
+    if (!client || typeof client.from !== 'function' || !dadosEmpresa) return { ok: false, registro: dadosEmpresa };
     try {
       const cnpjLimpo = String(dadosEmpresa.cnpjNormalizado || dadosEmpresa.cnpj || '').replace(/\D/g, '');
-      const ufSigla = String(dadosEmpresa.uf || dadosEmpresa.estado || '').toUpperCase();
+      const ufSigla = String(dadosEmpresa.uf || dadosEmpresa.estado || '').trim().toUpperCase();
+      const agoraIso = dadosEmpresa.atualizadoEm || new Date().toISOString();
       const registroBanco = {
         id: dadosEmpresa.id,
         cnpj: cnpjLimpo || dadosEmpresa.cnpj,
@@ -533,14 +591,26 @@
         cidade: dadosEmpresa.cidade,
         estado: ufSigla,
         uf: ufSigla,
-        dados_json: dadosEmpresa
+        atualizado_em: agoraIso,
+        dados_json: Object.assign({}, dadosEmpresa, { atualizadoEm: agoraIso })
       };
-      const { error } = await client
+
+      const { data, error } = await client
         .from('empresas')
-        .upsert(registroBanco, { onConflict: 'cnpj' });
-      return !error;
+        .upsert(registroBanco, { onConflict: 'cnpj' })
+        .select('*');
+
+      if (error) {
+        return { ok: false, registro: dadosEmpresa };
+      }
+
+      const salvoRemoto = Array.isArray(data) && data.length
+        ? normalizarRegistroEmpresa(data[0])
+        : dadosEmpresa;
+
+      return { ok: true, registro: Object.assign({}, dadosEmpresa, salvoRemoto) };
     } catch (e) {
-      return false;
+      return { ok: false, registro: dadosEmpresa };
     }
   }
 
@@ -782,6 +852,7 @@
       document.getElementById('isentoIE').checked = true;
       alternarIsencaoIE(true);
     } else if (emp.inscricaoEstadual) {
+      document.getElementById('inscricaoEstadual').disabled = false;
       document.getElementById('inscricaoEstadual').value = emp.inscricaoEstadual;
     }
 
@@ -811,7 +882,11 @@
     if (emp.nomeResponsavel) document.getElementById('nomeResponsavel').value = emp.nomeResponsavel;
     if (emp.cargoResponsavel) document.getElementById('cargoResponsavel').value = emp.cargoResponsavel;
     if (emp.email) document.getElementById('emailResponsavel').value = emp.email;
-    if (emp.whatsapp || emp.telefone) document.getElementById('telefoneResponsavel').value = emp.whatsapp || emp.telefone;
+    if (emp.whatsapp || emp.telefone) {
+      const fone = emp.whatsapp || emp.telefone;
+      document.getElementById('telefoneResponsavel').value = fone;
+      mascaraTelefone(document.getElementById('telefoneResponsavel'));
+    }
     if (emp.cep) document.getElementById('cep').value = emp.cep;
     if (emp.rua) document.getElementById('rua').value = emp.rua;
     if (emp.numero) document.getElementById('numero').value = emp.numero;
@@ -823,35 +898,73 @@
     if (emp.lgpdAceito) document.getElementById('lgpdEmpresa').checked = true;
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const params = new URLSearchParams(window.location.search);
-    const modoEditar = params.get('editar') === '1';
-    const docUrl = params.get('documento') || '';
-    const emailUrl = params.get('email') || '';
-
-    let primeiroAcesso = null;
+  function localizarEmpresaLocal(cnpjDigitos, emailLimpo) {
     let empresaAtiva = null;
+    let edicaoSessao = null;
+    let listaEmpresas = [];
+
+    try { empresaAtiva = normalizarRegistroEmpresa(JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null')); } catch (e) {}
+    try { edicaoSessao = JSON.parse(sessionStorage.getItem(CHAVE_EDICAO_SESSAO_EMP) || 'null'); } catch (e) {}
     try {
-      primeiroAcesso = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
-      empresaAtiva = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
+      const rawLista = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+      if (Array.isArray(rawLista)) listaEmpresas = rawLista.map(normalizarRegistroEmpresa).filter(Boolean);
     } catch (e) {}
 
-    if (modoEditar && empresaAtiva) {
-      empresaEmEdicao = empresaAtiva;
-      document.getElementById('tituloPaginaEmpresa').textContent = 'EDITAR PERFIL DA EMPRESA - RH SEM LIMITES';
-      document.getElementById('btnSalvarEmpresa').textContent = 'Salvar Alterações e Voltar ao Painel';
-      preencherFormularioComDados(empresaAtiva);
-      return;
+    const cnpjAlvo = String(cnpjDigitos || (edicaoSessao && edicaoSessao.cnpj) || (empresaAtiva && empresaAtiva.cnpjNormalizado) || '').replace(/\D/g, '');
+    const emailAlvo = String(emailLimpo || (edicaoSessao && edicaoSessao.email) || (empresaAtiva && empresaAtiva.email) || '').trim().toLowerCase();
+
+    const naLista = listaEmpresas.find(item => {
+      const iCnpj = String(item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '');
+      const iEmail = String(item.email || '').trim().toLowerCase();
+      if (cnpjAlvo && iCnpj === cnpjAlvo) return true;
+      if (!cnpjAlvo && emailAlvo && iEmail === emailAlvo) return true;
+      return false;
+    });
+
+    if (naLista && empresaAtiva && String(empresaAtiva.cnpjNormalizado || '') === String(naLista.cnpjNormalizado || '')) {
+      return Object.assign({}, naLista, empresaAtiva);
+    }
+    return naLista || empresaAtiva || null;
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    obterClienteSupabaseEmpresa();
+    const params = new URLSearchParams(window.location.search);
+    const modoEditar = params.get('editar') === '1';
+    const docUrl = String(params.get('documento') || params.get('cnpj') || '').replace(/\D/g, '');
+    const emailUrl = String(params.get('email') || '').trim().toLowerCase();
+
+    let primeiroAcesso = null;
+    try {
+      primeiroAcesso = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
+    } catch (e) {}
+
+    const localEncontrada = localizarEmpresaLocal(docUrl, emailUrl);
+    const cnpjBusca = docUrl || (localEncontrada && localEncontrada.cnpjNormalizado) || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? String(primeiroAcesso.documento || '').replace(/\D/g, '') : '');
+    const emailBusca = emailUrl || (localEncontrada && localEncontrada.email) || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? String(primeiroAcesso.email || '').trim().toLowerCase() : '');
+
+    if (modoEditar) {
+      let empresaEdicao = localEncontrada;
+      const remota = await buscarEmpresaNoSupabase(cnpjBusca, emailBusca);
+      if (remota) {
+        empresaEdicao = Object.assign({}, localEncontrada || {}, remota);
+      }
+
+      if (empresaEdicao) {
+        empresaEmEdicao = empresaEdicao;
+        document.getElementById('tituloPaginaEmpresa').textContent = 'EDITAR PERFIL DA EMPRESA - RH SEM LIMITES';
+        document.getElementById('btnSalvarEmpresa').textContent = 'Salvar Alterações e Voltar ao Painel';
+        preencherFormularioComDados(empresaEdicao);
+        falarEmpresa('Modo de edição da empresa carregado.');
+        return;
+      }
     }
 
-    const cnpjInicial = docUrl || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? primeiroAcesso.documento : '');
-    const emailInicial = emailUrl || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? primeiroAcesso.email : '');
-
-    if (cnpjInicial) {
-      document.getElementById('cnpj').value = formatarCNPJTexto(cnpjInicial);
+    if (cnpjBusca) {
+      document.getElementById('cnpj').value = formatarCNPJTexto(cnpjBusca);
     }
-    if (emailInicial) {
-      document.getElementById('emailResponsavel').value = emailInicial;
+    if (emailBusca) {
+      document.getElementById('emailResponsavel').value = emailBusca;
     }
   });
 
@@ -874,9 +987,52 @@
     return '0 a 50';
   }
 
+  function persistirEmpresaLocal(dadosEmpresa, emailCorporativo, cnpjDigitos, cnpjFormatado, primeiroAcesso) {
+    const listaEmpresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+    const lista = Array.isArray(listaEmpresas) ? listaEmpresas : [];
+    const idx = lista.findIndex(item => String(item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '') === cnpjDigitos);
+    if (idx >= 0) {
+      lista[idx] = dadosEmpresa;
+    } else {
+      lista.push(dadosEmpresa);
+    }
+    localStorage.setItem('rhSemLimites_empresas', JSON.stringify(lista));
+    localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(dadosEmpresa));
+    localStorage.removeItem('rhSemLimites_primeiroAcesso');
+
+    const usuarios = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
+    const listaUsuarios = Array.isArray(usuarios) ? usuarios : [];
+    const uIdx = listaUsuarios.findIndex(u =>
+      String(u.documentoDigitos || u.documento || '').replace(/\D/g, '') === cnpjDigitos ||
+      (emailCorporativo && String(u.email || '').toLowerCase() === emailCorporativo)
+    );
+    const senhaPreservada =
+      (uIdx >= 0 && listaUsuarios[uIdx].senha) ||
+      (primeiroAcesso && primeiroAcesso.senha) ||
+      '';
+
+    const registroLoginEmpresa = {
+      tipo: 'empresa',
+      documento: cnpjFormatado,
+      documentoDigitos: cnpjDigitos,
+      email: emailCorporativo,
+      senha: senhaPreservada,
+      nomeFantasia: dadosEmpresa.nomeFantasia,
+      registradoEm: (uIdx >= 0 && listaUsuarios[uIdx].registradoEm) || new Date().toISOString()
+    };
+
+    if (uIdx >= 0) {
+      listaUsuarios[uIdx] = { ...listaUsuarios[uIdx], ...registroLoginEmpresa };
+    } else {
+      listaUsuarios.push(registroLoginEmpresa);
+    }
+    localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(listaUsuarios));
+  }
+
   async function finalizarCadastro(e) {
     e.preventDefault();
 
+    const btnSalvar = document.getElementById('btnSalvarEmpresa');
     const cnpjFormatado = formatarCNPJTexto(document.getElementById('cnpj').value);
     const cnpjDigitos = cnpjFormatado.replace(/\D/g, '');
     if (cnpjDigitos.length !== 14) {
@@ -884,6 +1040,8 @@
       document.getElementById('cnpj').focus();
       return;
     }
+
+    if (btnSalvar) btnSalvar.disabled = true;
 
     const natureza = document.getElementById('naturezaJuridica').value;
     const ramo = document.getElementById('ramoInput').value.trim();
@@ -900,13 +1058,15 @@
     const emailCorporativo = document.getElementById('emailResponsavel').value.trim().toLowerCase();
     const whatsappContato = document.getElementById('telefoneResponsavel').value.trim();
     const uf = document.getElementById('estado').value.trim().toUpperCase();
+    const eraEdicao = Boolean(empresaEmEdicao);
+    const agoraIso = new Date().toISOString();
 
     let primeiroAcesso = null;
     try {
       primeiroAcesso = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
     } catch (err) {}
 
-    const dadosEmpresa = {
+    let dadosEmpresa = {
       ...(empresaEmEdicao || {}),
       id: (empresaEmEdicao && empresaEmEdicao.id) ? empresaEmEdicao.id : ('emp_' + cnpjDigitos),
       razaoSocial: document.getElementById('razosocial').value.trim(),
@@ -943,57 +1103,42 @@
       linkedinEmpresa: document.getElementById('linkedinEmpresa').value.trim(),
       lgpdAceito: document.getElementById('lgpdEmpresa').checked,
       statusFinanceiro: (empresaEmEdicao && empresaEmEdicao.statusFinanceiro) ? empresaEmEdicao.statusFinanceiro : 'ativo',
-      atualizadoEm: new Date().toISOString()
+      atualizadoEm: agoraIso
     };
 
     try {
-      const listaEmpresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
-      const lista = Array.isArray(listaEmpresas) ? listaEmpresas : [];
-      const idx = lista.findIndex(item => String(item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '') === cnpjDigitos);
-      if (idx >= 0) {
-        lista[idx] = dadosEmpresa;
-      } else {
-        lista.push(dadosEmpresa);
-      }
-      localStorage.setItem('rhSemLimites_empresas', JSON.stringify(lista));
-      localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(dadosEmpresa));
-      localStorage.removeItem('rhSemLimites_primeiroAcesso');
-
-      const usuarios = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
-      const listaUsuarios = Array.isArray(usuarios) ? usuarios : [];
-      const uIdx = listaUsuarios.findIndex(u =>
-        String(u.documentoDigitos || u.documento || '').replace(/\D/g, '') === cnpjDigitos ||
-        String(u.email || '').toLowerCase() === emailCorporativo
-      );
-      const senhaPreservada =
-        (uIdx >= 0 && listaUsuarios[uIdx].senha) ||
-        (primeiroAcesso && primeiroAcesso.senha) ||
-        '';
-
-      const registroLoginEmpresa = {
-        tipo: 'empresa',
-        documento: cnpjFormatado,
-        documentoDigitos: cnpjDigitos,
-        email: emailCorporativo,
-        senha: senhaPreservada,
-        nomeFantasia: dadosEmpresa.nomeFantasia,
-        registradoEm: (uIdx >= 0 && listaUsuarios[uIdx].registradoEm) || new Date().toISOString()
-      };
-
-      if (uIdx >= 0) {
-        listaUsuarios[uIdx] = { ...listaUsuarios[uIdx], ...registroLoginEmpresa };
-      } else {
-        listaUsuarios.push(registroLoginEmpresa);
-      }
-      localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(listaUsuarios));
+      persistirEmpresaLocal(dadosEmpresa, emailCorporativo, cnpjDigitos, cnpjFormatado, primeiroAcesso);
     } catch (err) {
       console.log('Erro ao salvar empresa localmente:', err);
     }
 
-    await sincronizarEmpresaSupabase(dadosEmpresa);
+    const resultadoSupa = await sincronizarEmpresaSupabase(dadosEmpresa);
+    if (resultadoSupa && resultadoSupa.registro) {
+      dadosEmpresa = resultadoSupa.registro;
+      try {
+        persistirEmpresaLocal(dadosEmpresa, emailCorporativo, cnpjDigitos, cnpjFormatado, primeiroAcesso);
+      } catch (err) {}
+    }
 
-    alert('Cadastro da Empresa salvo com sucesso! Seja bem-vinda à RH Sem Limites.');
-    window.location.href = 'painel-empresa.html';
+    try {
+      sessionStorage.removeItem(CHAVE_EDICAO_SESSAO_EMP);
+    } catch (e) {}
+
+    const params = new URLSearchParams(window.location.search);
+    const retornoParam = params.get('retorno') || '';
+    const destinoPainel = retornoParam
+      ? retornoParam
+      : ('painel-empresa.html?cnpj=' + encodeURIComponent(cnpjDigitos) + (emailCorporativo ? ('&email=' + encodeURIComponent(emailCorporativo)) : '') + (eraEdicao ? '&editado=1' : '&salvo=1'));
+
+    const msgConfirmacao = eraEdicao
+      ? (resultadoSupa.ok
+          ? 'Alterações da empresa salvas e sincronizadas com sucesso! Redirecionando para o painel corporativo.'
+          : 'Alterações da empresa salvas no navegador! Redirecionando para o painel corporativo.')
+      : 'Cadastro da Empresa salvo com sucesso! Seja bem-vinda à RH Sem Limites.';
+
+    falarEmpresa(msgConfirmacao);
+    alert(msgConfirmacao);
+    window.location.href = destinoPainel;
   }
 </script>
 

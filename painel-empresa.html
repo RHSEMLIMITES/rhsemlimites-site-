@@ -989,6 +989,7 @@
   const SUPABASE_URL_PADRAO = "https://desahpmpvmvulacvjcsl.supabase.co";
   const SUPABASE_ANON_KEY_PADRAO = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
   const CHAVE_SOLICITACOES_MENSAGENS_EMP = "rhSemLimites_solicitacoesMensagens";
+  const CHAVE_EDICAO_SESSAO_EMP = "rhSemLimites_editandoEmpresa";
   const WHATSAPP_DIRETOR_CONSULTORIA = "5549999208261";
   const EMAIL_CONSULTORIA_PADRAO = "rhsemlimites2024@gmail.com";
 
@@ -998,6 +999,7 @@
   const MENSAGEM_PADRAO_INVESTIDOR = "Desejo apoiar o projeto e ser um investidor anjo, vamos marcar uma reunião!";
 
   let supabaseClientPainelEmpresa = null;
+  let candidaturasRemotasCache = [];
 
   function obterClienteSupabasePainelEmpresa() {
     if (supabaseClientPainelEmpresa) return supabaseClientPainelEmpresa;
@@ -1384,6 +1386,25 @@
     }
   }
 
+  function montarPayloadBancoEmpresa(empObj) {
+    const cnpjLimpo = String(empObj.cnpjNormalizado || empObj.cnpj || '').replace(/\D/g, '');
+    const ufSigla = String(empObj.uf || empObj.estado || '').trim().toUpperCase();
+    const agoraIso = empObj.atualizadoEm || new Date().toISOString();
+    return {
+      id: empObj.id || (cnpjLimpo ? ('emp_' + cnpjLimpo) : ('emp_' + Date.now())),
+      cnpj: cnpjLimpo || empObj.cnpj || '',
+      razao_social: empObj.razaoSocial || empObj.razosocial || '',
+      nome_fantasia: empObj.nomeFantasia || '',
+      email: empObj.email || '',
+      whatsapp: empObj.whatsapp || empObj.telefone || '',
+      cidade: empObj.cidade || '',
+      estado: ufSigla,
+      uf: ufSigla,
+      atualizado_em: agoraIso,
+      dados_json: { ...empObj, atualizadoEm: agoraIso }
+    };
+  }
+
   async function sincronizarEmpresaPlanoSupabase() {
     const client = obterClienteSupabasePainelEmpresa();
     if (!client || !empresaAtiva) return false;
@@ -1392,26 +1413,16 @@
       if (!cnpjLimpo) return false;
       const empresaAtualizada = {
         ...empresaAtiva,
+        cnpjNormalizado: cnpjLimpo,
         estadoPlano: { ...estadoEmpresa },
-        statusFinanceiro: estadoEmpresa.pagamentoConfirmado ? 'ativo' : (empresaAtiva.statusFinanceiro || 'pendente'),
+        statusFinanceiro: (estadoEmpresa.pagamentoConfirmado || estaLiberadaPeloAdm()) ? 'ativo' : (empresaAtiva.statusFinanceiro || 'pendente'),
         atualizadoEm: new Date().toISOString()
       };
       empresaAtiva = empresaAtualizada;
       localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(empresaAtualizada));
       const { error } = await client
         .from('empresas')
-        .upsert({
-          id: empresaAtualizada.id || ('emp_' + cnpjLimpo),
-          cnpj: cnpjLimpo,
-          razao_social: empresaAtualizada.razaoSocial || '',
-          nome_fantasia: empresaAtualizada.nomeFantasia || '',
-          email: empresaAtualizada.email || '',
-          whatsapp: empresaAtualizada.whatsapp || '',
-          cidade: empresaAtualizada.cidade || '',
-          estado: String(empresaAtualizada.uf || empresaAtualizada.estado || '').toUpperCase(),
-          uf: String(empresaAtualizada.uf || empresaAtualizada.estado || '').toUpperCase(),
-          dados_json: empresaAtualizada
-        }, { onConflict: 'cnpj' });
+        .upsert(montarPayloadBancoEmpresa(empresaAtualizada), { onConflict: 'cnpj' });
       return !error;
     } catch (e) {
       return false;
@@ -1429,6 +1440,24 @@
       return !error;
     } catch (e) {
       return false;
+    }
+  }
+
+  function aplicarDadosEmpresaNaTelaEFormulario(emp) {
+    if (!emp || typeof emp !== 'object') return;
+    const nomeExibicao = emp.nomeFantasia || emp.razaoSocial || 'Empresa Parceira';
+    document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${nomeExibicao}!`;
+    document.getElementById('subtituloEmpresaHeader').innerHTML =
+      `Painel Administrativo Corporativo na <strong>RH Sem Limites</strong>.`;
+
+    if (emp.uf || emp.estado) {
+      document.getElementById('vagaEstado').value = String(emp.uf || emp.estado).trim().toUpperCase();
+    }
+    if (emp.cidade) {
+      document.getElementById('vagaCidade').value = emp.cidade;
+    }
+    if (emp.bairro) {
+      document.getElementById('vagaBairro').value = emp.bairro;
     }
   }
 
@@ -1453,21 +1482,58 @@
       const cnpjAtivo = empresaAtiva
         ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
         : '';
-      if (cnpjAtivo) {
-        const { data: empRows } = await client.from('empresas').select('*').eq('cnpj', cnpjAtivo).limit(1);
+      const emailAtivo = empresaAtiva
+        ? String(empresaAtiva.email || '').trim().toLowerCase()
+        : '';
+      if (cnpjAtivo || emailAtivo) {
+        let empRows = [];
+        if (cnpjAtivo) {
+          const resCnpj = await client.from('empresas').select('*').eq('cnpj', cnpjAtivo).limit(1);
+          if (!resCnpj.error && Array.isArray(resCnpj.data)) empRows = resCnpj.data;
+        }
+        if (!empRows.length && emailAtivo) {
+          const resEmail = await client.from('empresas').select('*').eq('email', emailAtivo).limit(1);
+          if (!resEmail.error && Array.isArray(resEmail.data)) empRows = resEmail.data;
+        }
         if (Array.isArray(empRows) && empRows.length > 0) {
-          const empNuvem = (empRows[0].dados_json && typeof empRows[0].dados_json === 'object')
-            ? empRows[0].dados_json
-            : empRows[0];
-          empresaAtiva = { ...empresaAtiva, ...empNuvem };
+          const rowEmp = empRows[0];
+          const empNuvem = (rowEmp.dados_json && typeof rowEmp.dados_json === 'object')
+            ? { ...rowEmp.dados_json, ...rowEmp }
+            : rowEmp;
+          const cnpjFinal = String(empNuvem.cnpjNormalizado || empNuvem.cnpj || cnpjAtivo || '').replace(/\D/g, '');
+          const fluxosRemotos = (rowEmp.fluxos_liberados && typeof rowEmp.fluxos_liberados === 'object')
+            ? rowEmp.fluxos_liberados
+            : ((empNuvem.fluxosLiberados && typeof empNuvem.fluxosLiberados === 'object') ? empNuvem.fluxosLiberados : {});
+          const pubRemota = rowEmp.publicacao_liberada !== undefined
+            ? Boolean(rowEmp.publicacao_liberada)
+            : Boolean(empNuvem.publicacaoLiberada);
+
+          empresaAtiva = {
+            ...(empresaAtiva || {}),
+            ...empNuvem,
+            cnpjNormalizado: cnpjFinal,
+            fluxosLiberados: { ...((empresaAtiva && empresaAtiva.fluxosLiberados) || {}), ...fluxosRemotos },
+            publicacaoLiberada: pubRemota || Boolean(empresaAtiva && empresaAtiva.publicacaoLiberada)
+          };
           localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(empresaAtiva));
+
+          try {
+            const listaEmp = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+            const arrEmp = Array.isArray(listaEmp) ? listaEmp : [];
+            const idxEmp = arrEmp.findIndex(item => String(item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '') === cnpjFinal);
+            if (idxEmp >= 0) arrEmp[idxEmp] = { ...arrEmp[idxEmp], ...empresaAtiva };
+            else if (cnpjFinal) arrEmp.push(empresaAtiva);
+            localStorage.setItem('rhSemLimites_empresas', JSON.stringify(arrEmp));
+          } catch (e) {}
+
           if (empNuvem.estadoPlano && typeof empNuvem.estadoPlano === 'object') {
             estadoEmpresa = { ...estadoEmpresa, ...empNuvem.estadoPlano };
-            localStorage.setItem(`rhSemLimites_estadoPlano_${cnpjAtivo}`, JSON.stringify(estadoEmpresa));
+            if (cnpjFinal) {
+              localStorage.setItem(`rhSemLimites_estadoPlano_${cnpjFinal}`, JSON.stringify(estadoEmpresa));
+            }
             localStorage.setItem('rhSemLimites_estadoPlanoEmpresa', JSON.stringify(estadoEmpresa));
           }
-          const nomeExibicao = empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira';
-          document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${nomeExibicao}!`;
+          aplicarDadosEmpresaNaTelaEFormulario(empresaAtiva);
         }
       }
     } catch (e) {}
@@ -1499,6 +1565,13 @@
           mapa.set(chave, { ...(mapa.get(chave) || {}), ...c });
         });
         localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(Array.from(mapa.values())));
+      }
+    } catch (e) {}
+
+    try {
+      const { data: candidaturasRows, error: errCandidaturas } = await client.from('candidaturas').select('*');
+      if (!errCandidaturas && Array.isArray(candidaturasRows)) {
+        candidaturasRemotasCache = candidaturasRows;
       }
     } catch (e) {}
 
@@ -1544,6 +1617,51 @@
     proximoVencimentoPagamento: null,
     ultimoCheckoutIniciado: null
   };
+
+  function obterFluxosLiberadosPeloAdm() {
+    const fluxos = {};
+    if (!empresaAtiva) return fluxos;
+
+    const fontes = [empresaAtiva];
+    try {
+      const lista = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+      const cnpjAlvo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+      const empLocal = Array.isArray(lista)
+        ? lista.find(e => cnpjAlvo && String(e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') === cnpjAlvo)
+        : null;
+      if (empLocal) fontes.push(empLocal);
+    } catch (e) {}
+
+    fontes.forEach(f => {
+      if (f && f.fluxosLiberados && typeof f.fluxosLiberados === 'object') {
+        Object.assign(fluxos, f.fluxosLiberados);
+      }
+      if (f && f.fluxos_liberados && typeof f.fluxos_liberados === 'object') {
+        Object.assign(fluxos, f.fluxos_liberados);
+      }
+    });
+    return fluxos;
+  }
+
+  function estaLiberadaPeloAdm() {
+    if (!empresaAtiva) return false;
+    let pubDireta = Boolean(empresaAtiva.publicacaoLiberada || empresaAtiva.publicacao_liberada);
+    if (!pubDireta) {
+      try {
+        const lista = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+        const cnpjAlvo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+        const empLocal = Array.isArray(lista)
+          ? lista.find(e => cnpjAlvo && String(e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') === cnpjAlvo)
+          : null;
+        if (empLocal && (empLocal.publicacaoLiberada || empLocal.publicacao_liberada)) {
+          pubDireta = true;
+        }
+      } catch (e) {}
+    }
+    const fluxos = obterFluxosLiberadosPeloAdm();
+    const temFluxoLiberado = Object.values(fluxos).some(v => v === true);
+    return pubDireta || temFluxoLiberado;
+  }
 
   function falarPainelEmpresa(texto) {
     const el = document.getElementById('avisoAcessibilidadePainelEmpresa');
@@ -1739,6 +1857,10 @@
           situacaoFinanceira = 'avulsa_concluida';
           rotuloFinanceiro = 'Vaga Avulsa já utilizada / Sem recorrência ativa';
         }
+      } else if (estaLiberadaPeloAdm()) {
+        situacaoFinanceira = 'liberado_manualmente_adm';
+        rotuloFinanceiro = 'Liberação manual ativa (ADM Master)';
+        emDebito = false;
       } else if (estadoEmpresa.ultimoCheckoutIniciado) {
         situacaoFinanceira = 'checkout_pendente';
         rotuloFinanceiro = 'Checkout iniciado — Pagamento não confirmado';
@@ -1754,6 +1876,7 @@
         cidade: empresaAtiva ? (empresaAtiva.cidade || '') : '',
         uf: empresaAtiva ? (empresaAtiva.uf || empresaAtiva.estado || '') : '',
         pagamentoConfirmado: Boolean(estadoEmpresa.pagamentoConfirmado),
+        liberacaoManualAdm: estaLiberadaPeloAdm(),
         planoRecorrente: Boolean(estadoEmpresa.planoRecorrente),
         planoCodigo: estadoEmpresa.planoCodigo,
         planoNome: estadoEmpresa.planoRecorrente ? planoAtual.nome : 'Avulso / Sem Plano',
@@ -1839,26 +1962,48 @@
     return obterLinkMercadoPagoNormal(codigoSelecao);
   }
 
-  function resolverEmpresaAtiva() {
+  function resolverEmpresaAtiva(cnpjFiltroUrl, emailFiltroUrl) {
     try {
+      const empresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
+      const listaEmpresas = Array.isArray(empresas) ? empresas : [];
       const direta = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
+      const logado = JSON.parse(localStorage.getItem('rhSemLimites_usuarioLogado') || 'null');
+
+      const docAlvo = String(
+        cnpjFiltroUrl ||
+        (direta && (direta.cnpjNormalizado || direta.cnpj)) ||
+        (logado && (logado.documentoDigitos || logado.documento)) ||
+        ''
+      ).replace(/\D/g, '');
+
+      const emailAlvo = String(
+        emailFiltroUrl ||
+        (direta && direta.email) ||
+        (logado && logado.email) ||
+        ''
+      ).trim().toLowerCase();
+
+      const naLista = listaEmpresas.find(emp => {
+        const iCnpj = String(emp.cnpjNormalizado || emp.cnpj || '').replace(/\D/g, '');
+        const iEmail = String(emp.email || '').trim().toLowerCase();
+        if (docAlvo && iCnpj === docAlvo) return true;
+        if (!docAlvo && emailAlvo && iEmail === emailAlvo) return true;
+        return false;
+      });
+
+      if (naLista && direta && String(direta.cnpjNormalizado || direta.cnpj || '').replace(/\D/g, '') === String(naLista.cnpjNormalizado || naLista.cnpj || '').replace(/\D/g, '')) {
+        const mesclada = { ...naLista, ...direta };
+        localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(mesclada));
+        return mesclada;
+      }
+
       if (direta && (direta.nomeFantasia || direta.razaoSocial || direta.cnpj)) {
         return direta;
       }
 
-      const logado = JSON.parse(localStorage.getItem('rhSemLimites_usuarioLogado') || 'null');
-      const empresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
-      if (logado && Array.isArray(empresas) && empresas.length > 0) {
-        const docLogado = String(logado.documentoDigitos || logado.documento || '').replace(/\D/g, '');
-        const emailLogado = String(logado.email || '').toLowerCase();
-        const encontrada = empresas.find(emp =>
-          (docLogado && String(emp.cnpjNormalizado || emp.cnpj || '').replace(/\D/g, '') === docLogado) ||
-          (emailLogado && String(emp.email || '').toLowerCase() === emailLogado)
-        );
-        if (encontrada) {
-          localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(encontrada));
-          return encontrada;
-        }
+      if (naLista) {
+        localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(naLista));
+        return naLista;
       }
     } catch (e) {}
     return null;
@@ -1964,27 +2109,21 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    empresaAtiva = resolverEmpresaAtiva();
+    const params = new URLSearchParams(window.location.search);
+    const cnpjUrl = String(params.get('cnpj') || params.get('documento') || '').replace(/\D/g, '');
+    const emailUrl = String(params.get('email') || '').trim().toLowerCase();
+    const veioDeEdicao = params.get('editado') === '1';
+
+    empresaAtiva = resolverEmpresaAtiva(cnpjUrl, emailUrl);
     if (empresaAtiva) {
-      const nomeExibicao = empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira';
-      document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${nomeExibicao}!`;
-      document.getElementById('subtituloEmpresaHeader').innerHTML =
-        `Painel Administrativo Corporativo na <strong>RH Sem Limites</strong>.`;
-      if (empresaAtiva.uf || empresaAtiva.estado) {
-        document.getElementById('vagaEstado').value = (empresaAtiva.uf || empresaAtiva.estado).toUpperCase();
-      }
-      if (empresaAtiva.cidade) {
-        document.getElementById('vagaCidade').value = empresaAtiva.cidade;
-      }
-      if (empresaAtiva.bairro) {
-        document.getElementById('vagaBairro').value = empresaAtiva.bairro;
-      }
+      aplicarDadosEmpresaNaTelaEFormulario(empresaAtiva);
     }
 
     try {
-      const chavePlano = empresaAtiva && empresaAtiva.cnpjNormalizado
-        ? `rhSemLimites_estadoPlano_${empresaAtiva.cnpjNormalizado}`
-        : 'rhSemLimites_estadoPlanoEmpresa';
+      const cnpjChave = empresaAtiva && (empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj)
+        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj).replace(/\D/g, '')
+        : '';
+      const chavePlano = cnpjChave ? `rhSemLimites_estadoPlano_${cnpjChave}` : 'rhSemLimites_estadoPlanoEmpresa';
       const estadoSalvo = JSON.parse(localStorage.getItem(chavePlano) || localStorage.getItem('rhSemLimites_estadoPlanoEmpresa') || 'null');
       if (estadoSalvo) {
         estadoEmpresa = { ...estadoEmpresa, ...estadoSalvo };
@@ -2001,14 +2140,20 @@
     salvarEstadoPlano();
     atualizarBadgeEControlesPublicacao();
     renderizarListaVagasEmpresa();
+    if (veioDeEdicao) {
+      falarPainelEmpresa('Cadastro da empresa atualizado e carregado no painel corporativo.');
+    }
     sincronizarPainelEmpresaComSupabase();
   });
 
   function salvarEstadoPlano() {
     try {
       localStorage.setItem('rhSemLimites_estadoPlanoEmpresa', JSON.stringify(estadoEmpresa));
-      if (empresaAtiva && empresaAtiva.cnpjNormalizado) {
-        localStorage.setItem(`rhSemLimites_estadoPlano_${empresaAtiva.cnpjNormalizado}`, JSON.stringify(estadoEmpresa));
+      const cnpjChave = empresaAtiva && (empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj)
+        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj).replace(/\D/g, '')
+        : '';
+      if (cnpjChave) {
+        localStorage.setItem(`rhSemLimites_estadoPlano_${cnpjChave}`, JSON.stringify(estadoEmpresa));
       }
     } catch (e) {}
     sincronizarStatusFinanceiroInvisivel();
@@ -2025,6 +2170,8 @@
   function jardiLiberadaNoContextoAtual() {
     if (configMasterCache.statusJardi === 'manutencao') return false;
     if (estadoEmpresa.planoRecorrente && estadoEmpresa.pagamentoConfirmado) return true;
+    const fluxosAdm = obterFluxosLiberadosPeloAdm();
+    if (fluxosAdm.basico || fluxosAdm.intermediario || fluxosAdm.avancado || fluxosAdm.vip || fluxosAdm.suporte_pagamento) return true;
     if (configMasterCache.jardiLiberadaAvulso) return true;
     return false;
   }
@@ -2054,6 +2201,7 @@
   function obterStatusPublicacao() {
     verificarRenovacaoCiclo90Dias();
 
+    // Fluxo automático (mantido como prioridade padrão)
     if (estadoEmpresa.planoRecorrente && estadoEmpresa.pagamentoConfirmado) {
       const plano = CATALOGO_PLANOS[estadoEmpresa.planoCodigo] || CATALOGO_PLANOS.base;
       if (plano.limiteTrimestre === null || estadoEmpresa.vagasUsadasNoCiclo < plano.limiteTrimestre) {
@@ -2061,6 +2209,9 @@
       }
       if (temVagaAvulsaDisponivel()) {
         return { podePublicar: true, motivo: 'avulsa_excedente_plano', mensagem: '' };
+      }
+      if (estaLiberadaPeloAdm()) {
+        return { podePublicar: true, motivo: 'liberado_adm', mensagem: '' };
       }
       return {
         podePublicar: false,
@@ -2072,6 +2223,11 @@
 
     if (temVagaAvulsaDisponivel()) {
       return { podePublicar: true, motivo: 'avulsa_unica', mensagem: '' };
+    }
+
+    // Liberação manual de suporte enviada pelo Painel ADM (quando houver problema no pagamento)
+    if (estaLiberadaPeloAdm()) {
+      return { podePublicar: true, motivo: 'liberado_adm', mensagem: '' };
     }
 
     return {
@@ -2097,6 +2253,9 @@
       badge.innerText = virou12Meses
         ? `✓ Plano Ativo: ${planoAtual.nome} — Ciclo Recorrente (12 meses concluídos)`
         : `✓ Plano Ativo: ${planoAtual.nome} — 50% de Desconto no 1º Ano`;
+    } else if (status.motivo === 'liberado_adm') {
+      badge.className = 'badge-status';
+      badge.innerText = '✓ Publicação Liberada pelo ADM Master (Suporte / Regularização)';
     } else {
       badge.className = 'badge-status alerta';
       badge.innerText = '🎉 50% de Desconto no 1º Ano nos Planos Recorrentes';
@@ -2707,6 +2866,34 @@
     }
   }
 
+  function obterCandidaturasRegistradas(vaga) {
+    let locais = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem('rhSemLimites_candidaturas') || '[]');
+      if (Array.isArray(raw)) locais = raw;
+    } catch (e) {}
+
+    const combinadas = [...(Array.isArray(candidaturasRemotasCache) ? candidaturasRemotasCache : []), ...locais];
+    const mapa = new Map();
+    combinadas.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const base = (item.dados_json && typeof item.dados_json === 'object') ? { ...item, ...item.dados_json } : item;
+      const chave = String(base.idCandidatura || base.id || `${base.vagaId || ''}_${(base.candidato && base.candidato.cpf) || idx}`);
+      mapa.set(chave, { ...(mapa.get(chave) || {}), ...base });
+    });
+
+    const tituloVagaNorm = String((vaga && (vaga.titulo || vaga.cargo)) || '').trim().toLowerCase();
+    const idVaga = String((vaga && vaga.id) || '').trim();
+
+    return Array.from(mapa.values()).filter(reg => {
+      const rVagaId = String(reg.vagaId || reg.vaga_id || '').trim();
+      const rVagaTitulo = String(reg.vagaTitulo || reg.vaga_titulo || '').trim().toLowerCase();
+      const bateId = Boolean(idVaga && rVagaId && rVagaId === idVaga);
+      const bateTitulo = Boolean(tituloVagaNorm && rVagaTitulo && rVagaTitulo === tituloVagaNorm);
+      return bateId || bateTitulo;
+    });
+  }
+
   function calcularAderenciaCandidato(cand, vaga) {
     let score = 0;
     const textoCand = [
@@ -2738,19 +2925,57 @@
 
   function obterCandidatosParaVaga(vaga) {
     const todos = obterBaseCandidatos();
-    if (!todos.length) return [];
+    const registrosCandidatura = obterCandidaturasRegistradas(vaga);
 
-    const inscritosDiretos = todos.filter(c => {
+    const inscritosDasCandidaturas = registrosCandidatura.map((reg, idx) => {
+      const cInfo = (reg.candidato && typeof reg.candidato === 'object') ? reg.candidato : reg;
+      const cpfLimpo = String(cInfo.cpfNormalizado || cInfo.cpf || reg.cpf || '').replace(/\D/g, '');
+      const cadBase = todos.find(c => {
+        const bCpf = String((c && (c.cpfNormalizado || c.cpf)) || '').replace(/\D/g, '');
+        return cpfLimpo && bCpf && bCpf === cpfLimpo;
+      }) || {};
+
+      const resumoCurriculo = (reg.curriculoGerado && reg.curriculoGerado.resumo) ? reg.curriculoGerado.resumo : '';
+      const profissoesLista = Array.isArray(cInfo.profissoes) && cInfo.profissoes.length
+        ? cInfo.profissoes.join(', ')
+        : (Array.isArray(cadBase.profissoes) ? cadBase.profissoes.join(', ') : '');
+
+      return {
+        ...cadBase,
+        ...cInfo,
+        id: cadBase.id || cpfLimpo || cInfo.email || reg.idCandidatura || ('insc_' + idx),
+        cpf: cpfLimpo || cadBase.cpf || '',
+        nome: cInfo.nome || cadBase.nome || 'Candidato(a)',
+        cidade: cInfo.cidade || (cadBase.endereco && cadBase.endereco.cidade) || cadBase.cidade || '',
+        uf: cInfo.estado || (cadBase.endereco && cadBase.endereco.estado) || cadBase.uf || '',
+        pcd: Boolean(cInfo.possuiPcd ?? cInfo.pcd ?? cadBase.possuiPcd ?? cadBase.pcd),
+        jovemAprendiz: Boolean(cInfo.menorAprendiz ?? cInfo.jovemAprendiz ?? cadBase.menorAprendiz ?? cadBase.jovemAprendiz),
+        habilidades: cadBase.habilidades || cadBase.competencias || profissoesLista || cInfo.cargoDesejado || 'Habilidades cadastradas no perfil',
+        resumo: resumoCurriculo || cadBase.resumo || cInfo.historicoProfissional || 'Candidatura enviada na plataforma RH Sem Limites.'
+      };
+    });
+
+    const inscritosDiretosBase = todos.filter(c => {
       const vagasCand = Array.isArray(c.vagasCandidatadas) ? c.vagasCandidatadas : [];
       return vagasCand.includes(vaga.id) || vagasCand.includes(vaga.titulo);
     });
 
-    const base = inscritosDiretos.length > 0 ? inscritosDiretos : todos;
+    const mapaInscritos = new Map();
+    [...inscritosDasCandidaturas, ...inscritosDiretosBase].forEach((c, idx) => {
+      const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_vaga_${idx}`);
+      mapaInscritos.set(chave, { ...(mapaInscritos.get(chave) || {}), ...c });
+    });
+
+    const base = mapaInscritos.size > 0
+      ? Array.from(mapaInscritos.values())
+      : todos;
 
     return base.filter(c => {
-      if (vaga.publicoAfirmativo === 'pcd') return Boolean(c.pcd);
-      if (vaga.publicoAfirmativo === 'aprendiz') return Boolean(c.jovemAprendiz);
-      if (vaga.publicoAfirmativo === 'aprendiz_pcd') return Boolean(c.pcd || c.jovemAprendiz);
+      const ehPcd = Boolean(c.pcd || c.possuiPcd);
+      const ehAprendiz = Boolean(c.jovemAprendiz || c.menorAprendiz);
+      if (vaga.publicoAfirmativo === 'pcd') return ehPcd;
+      if (vaga.publicoAfirmativo === 'aprendiz') return ehAprendiz;
+      if (vaga.publicoAfirmativo === 'aprendiz_pcd') return Boolean(ehPcd || ehAprendiz);
       return true;
     });
   }
@@ -3022,7 +3247,15 @@
   }
 
   function editarPerfilEmpresa() {
-    window.location.href = 'empresa.html?editar=1';
+    const cnpjLimpo = empresaAtiva ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '') : '';
+    const emailLimpo = empresaAtiva ? String(empresaAtiva.email || '').trim().toLowerCase() : '';
+    try {
+      sessionStorage.setItem(CHAVE_EDICAO_SESSAO_EMP, JSON.stringify({ cnpj: cnpjLimpo, email: emailLimpo }));
+    } catch (e) {}
+    const qs = new URLSearchParams({ editar: '1' });
+    if (cnpjLimpo) qs.set('documento', cnpjLimpo);
+    if (emailLimpo) qs.set('email', emailLimpo);
+    window.location.href = `empresa.html?${qs.toString()}`;
   }
 
   async function excluirContaEmpresa() {

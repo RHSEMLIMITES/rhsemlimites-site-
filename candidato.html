@@ -145,7 +145,7 @@
       color: var(--text-color);
     }
 
-    input:focus, select:focus, textarea:focus {
+    input:focus, select:focus, textarea:focus, button:focus {
       outline: 3px solid var(--focus-outline);
       outline-offset: 2px;
     }
@@ -244,14 +244,11 @@
     }
 
     .sugestoes-box {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
+      margin-top: 8px;
       background: white;
       border: 2px solid var(--primary);
       border-radius: 6px;
-      max-height: 260px;
+      max-height: 320px;
       overflow-y: auto;
       z-index: 100;
       box-shadow: 0 4px 12px rgba(0,0,0,0.15);
@@ -263,12 +260,21 @@
       border-bottom: 1px solid #eeeeee;
       font-weight: 500;
       color: #333;
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      font-size: 0.98rem;
     }
 
     .sugestao-item:hover, .sugestao-item:focus {
       background-color: #eef6f9;
       color: var(--primary-dark);
-      outline: none;
+      outline: 2px solid var(--focus-outline);
+      outline-offset: -2px;
     }
 
     .sugestao-correcao {
@@ -293,15 +299,24 @@
       flex-wrap: wrap;
     }
 
-    .sugestao-nova button {
-      background-color: #2e7d32;
-      color: white;
-      border: none;
-      padding: 6px 12px;
+    .sugestao-nova button.btn-acao-profissao {
+      background-color: #2e7d32 !important;
+      color: #ffffff !important;
+      border: 2px solid #1b5e20 !important;
+      padding: 8px 14px;
       border-radius: 4px;
       cursor: pointer;
       font-weight: bold;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
+      display: inline-block;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    .sugestao-nova button.btn-acao-profissao:hover,
+    .sugestao-nova button.btn-acao-profissao:focus {
+      background-color: #1f5a22 !important;
+      outline: 3px solid var(--focus-outline);
     }
 
     .grid-checkboxes {
@@ -395,7 +410,7 @@
     </div>
   </div>
 
-  <h1>CADASTRO DO CANDIDATO - RH SEM LIMITES</h1>
+  <h1 id="tituloFormularioCandidato">CADASTRO DO CANDIDATO - RH SEM LIMITES</h1>
 
   <form id="formCandidato" autocomplete="off" onsubmit="finalizarCadastro(event)" aria-label="Formulário de Cadastro do Candidato">
 
@@ -545,8 +560,9 @@
       <legend>3. Endereço e Localização</legend>
 
       <div class="form-group">
-        <label for="cep">CEP (Digite os 8 números) *</label>
-        <input type="text" id="cep" name="cep" maxlength="9" inputmode="numeric" autocomplete="off" required aria-required="true" onkeyup="verificarCEP(this.value)" onblur="buscarCEP(this.value)">
+        <label for="cep">CEP (Digite os 8 números para busca automática) *</label>
+        <input type="text" id="cep" name="cep" maxlength="9" inputmode="numeric" autocomplete="off" placeholder="00000-000" required aria-required="true" oninput="verificarCEP(this.value)" onkeyup="verificarCEP(this.value)" onchange="verificarCEP(this.value)" onblur="buscarCEP(this.value)">
+        <div id="statusCep" class="aviso-idade aprendiz hidden" role="status" aria-live="polite"></div>
       </div>
 
       <div class="form-group">
@@ -580,8 +596,9 @@
 
       <div class="form-group">
         <label for="cargoInput">Profissões (Adicione até 5 opções — digite para buscar por cargo ou área) *</label>
-        <input type="text" id="cargoInput" placeholder="Ex: ment, prof, analista, vendedor..." autocomplete="off" oninput="filtrarProfissoes(this.value)" onkeydown="tratarTeclaProfissao(event)">
-        <div id="sugestoesContainer" class="sugestoes-box hidden" role="listbox" aria-label="Sugestões de profissões"></div>
+        <input type="text" id="cargoInput" placeholder="Ex: ment, prof, analista, vendedor..." autocomplete="off" oninput="filtrarProfissoes(this.value)" onkeyup="filtrarProfissoes(this.value)" onkeydown="tratarTeclaProfissao(event)">
+        <div id="sugestoesContainer" class="sugestoes-box hidden" role="region" aria-label="Sugestões e opções para adicionar profissão"></div>
+        <div id="avisoBloqueioProfissao" class="aviso-idade bloqueado hidden" role="alert" aria-live="assertive"></div>
         <div id="tagsContainer" class="tags-container"></div>
       </div>
 
@@ -604,37 +621,121 @@
 
       <div class="sanfona-box">
         <button type="button" class="btn-sanfona" id="btnSanfonaIdiomas" aria-expanded="false" aria-controls="conteudoSanfonaIdiomas" onclick="alternarSanfonaIdiomas()">
-          <span>Comunicação e Idiomas (Opcional — Clique para abrir)</span>
+          <span id="labelSanfonaIdiomas">Comunicação e Idiomas (Opcional — Clique para abrir)</span>
           <span id="setaSanfonaIdiomas" aria-hidden="true">▼</span>
         </button>
 
         <div id="conteudoSanfonaIdiomas" class="sanfona-conteudo hidden">
           <div class="form-group">
-            <label for="fluenciaPortugues">Como você avalia sua comunicação em Português?</label>
-            <select id="fluenciaPortugues" name="fluenciaPortugues">
-              <option value="Nativo / Fluente">Nativo / Fluente (Falo e compreendo perfeitamente)</option>
-              <option value="Avançado">Avançado (Me comunico bem no dia a dia e no trabalho)</option>
-              <option value="Intermediário">Intermediário (Compreendo bem, falo com alguma dificuldade)</option>
-              <option value="Básico">Básico / Pouco (Compreendo palavras e frases simples)</option>
-              <option value="Em aprendizado">Em aprendizado (Ainda não falo português — preciso de apoio na integração)</option>
-            </select>
-          </div>
-
-          <div class="form-group" style="margin-top: 16px;">
-            <label>Outros idiomas que você fala ou compreende (Marque uma ou mais opções):</label>
-            <div class="grid-checkboxes">
-              <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Inglês"> Inglês</label>
-              <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Espanhol"> Espanhol</label>
-              <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Alemão"> Alemão</label>
-              <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Francês"> Francês</label>
-              <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Italiano"> Italiano</label>
-              <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Haitiano"> Haitiano</label>
-              <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Libras"> Libras (Língua Brasileira de Sinais)</label>
+            <label id="labelOrigemIdioma">Você é Estrangeiro ou Brasileiro no que diz respeito a Idiomas?</label>
+            <div class="radios-inline" role="radiogroup" aria-labelledby="labelOrigemIdioma">
+              <label>
+                <input type="radio" id="origemEstrangeiro" name="origemIdioma" value="Estrangeiro" onchange="alternarOrigemIdioma('Estrangeiro')">
+                Estrangeiro
+              </label>
+              <label>
+                <input type="radio" id="origemBrasileiro" name="origemIdioma" value="Brasileiro" onchange="alternarOrigemIdioma('Brasileiro')">
+                Brasileiro
+              </label>
             </div>
           </div>
 
+          <div id="blocoIdiomaEstrangeiro" class="caixa-privacidade-pcd hidden" aria-live="polite">
+            <div class="form-group">
+              <label for="fluenciaPortuguesEstrangeiro">Como você avalia seu domínio do Português (fala e compreensão)?</label>
+              <select id="fluenciaPortuguesEstrangeiro" name="fluenciaPortuguesEstrangeiro" onchange="sincronizarFluenciaPortugues(this.value)">
+                <option value="">Selecione...</option>
+                <option value="Nativo / Fluente">Falo e compreendo muito bem / Fluente</option>
+                <option value="Avançado">Avançado (Me comunico bem no trabalho e dia a dia)</option>
+                <option value="Intermediário">Intermediário (Compreendo bem, falo com alguma dificuldade)</option>
+                <option value="Básico">Básico / Pouco (Compreendo palavras e frases simples)</option>
+                <option value="Em aprendizado">Ainda não falo bem português / Em aprendizado (Preciso de apoio)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Seu idioma nativo ou outros idiomas que fala / compreende:</label>
+              <div class="grid-checkboxes" id="listaCheckboxesEstrangeiro">
+                <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Haitiano"> Haitiano</label>
+                <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Espanhol"> Espanhol</label>
+                <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Inglês"> Inglês</label>
+                <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Francês"> Francês</label>
+                <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Alemão"> Alemão</label>
+                <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Italiano"> Italiano</label>
+                <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Libras"> Libras (Língua Brasileira de Sinais)</label>
+              </div>
+              <div id="tagsIdiomasExtrasEstrangeiro" class="tags-container"></div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="idiomaCustomEstrangeiro">Criar ou editar idioma que não está na lista (Idioma para estrangeiro):</label>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <input type="text" id="idiomaCustomEstrangeiro" placeholder="Ex: Wolof, Árabe, Guarani, Mandarim..." style="flex: 1; min-width: 200px;">
+                <button type="button" class="btn-acess" onclick="adicionarOuEditarIdiomaPersonalizado('Estrangeiro')">Adicionar / Salvar Idioma</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="blocoIdiomaBrasileiro" class="caixa-privacidade-pcd hidden" aria-live="polite">
+            <div class="form-group">
+              <label id="labelBrasileiroFalaOutroIdioma">Você fala ou compreende algum idioma / segunda língua?</label>
+              <div class="radios-inline" role="radiogroup" aria-labelledby="labelBrasileiroFalaOutroIdioma">
+                <label>
+                  <input type="radio" id="brasileiroIdiomaSim" name="brasileiroFalaIdioma" value="Sim" onchange="alternarDetalheIdiomaBrasileiro(true)">
+                  Sim, falo ou compreendo outro idioma
+                </label>
+                <label>
+                  <input type="radio" id="brasileiroIdiomaNao" name="brasileiroFalaIdioma" value="Não" onchange="alternarDetalheIdiomaBrasileiro(false)">
+                  Não, apenas Português
+                </label>
+              </div>
+            </div>
+
+            <div id="detalhesIdiomaBrasileiro" class="hidden">
+              <div class="form-group">
+                <label for="nivelSegundoIdiomaBrasileiro">Como você avalia seu domínio nesse outro idioma?</label>
+                <select id="nivelSegundoIdiomaBrasileiro" name="nivelSegundoIdiomaBrasileiro">
+                  <option value="">Selecione...</option>
+                  <option value="Fluente">Falo e compreendo muito bem / Fluente</option>
+                  <option value="Avançado">Avançado (Comunicação segura no trabalho)</option>
+                  <option value="Intermediário">Intermediário (Leitura e conversação moderada)</option>
+                  <option value="Básico">Básico (Compreendo e falo expressões simples)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Selecione o(s) idioma(s):</label>
+                <div class="grid-checkboxes" id="listaCheckboxesBrasileiro">
+                  <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Inglês"> Inglês</label>
+                  <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Espanhol"> Espanhol</label>
+                  <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Alemão"> Alemão</label>
+                  <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Francês"> Francês</label>
+                  <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Italiano"> Italiano</label>
+                  <label class="checkbox-item"><input type="checkbox" name="idiomas" value="Libras"> Libras (Língua Brasileira de Sinais)</label>
+                </div>
+                <div id="tagsIdiomasExtrasBrasileiro" class="tags-container"></div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="idiomaCustomBrasileiro">Criar ou editar idioma que não está na lista:</label>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <input type="text" id="idiomaCustomBrasileiro" placeholder="Ex: Japonês, Coreano, Libras Técnico..." style="flex: 1; min-width: 200px;">
+                  <button type="button" class="btn-acess" onclick="adicionarOuEditarIdiomaPersonalizado('Brasileiro')">Adicionar / Salvar Idioma</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <select id="fluenciaPortugues" name="fluenciaPortugues" class="hidden" aria-hidden="true">
+            <option value="Nativo / Fluente">Nativo / Fluente</option>
+            <option value="Avançado">Avançado</option>
+            <option value="Intermediário">Intermediário</option>
+            <option value="Básico">Básico</option>
+            <option value="Em aprendizado">Em aprendizado</option>
+          </select>
+
           <div class="form-group" style="margin-top: 16px; margin-bottom: 0;">
-            <label for="detalhesIdiomas">Outros idiomas, nível de fluência ou certificações (Ex: Inglês Técnico / ICAO para Aviação):</label>
+            <label for="detalhesIdiomas">Observações adicionais, nível de fluência ou certificações (Ex: Inglês Técnico / ICAO para Aviação):</label>
             <textarea id="detalhesIdiomas" name="detalhesIdiomas" rows="2"></textarea>
           </div>
         </div>
@@ -708,7 +809,7 @@
       </div>
     </fieldset>
 
-    <button type="submit" id="btnConcluirCadastro" class="btn-submit">Concluir Cadastro e Acessar o Painel</button>
+    <button type="submit" id="btnConcluirCadastro" class="btn-submit">Salvar Alterações e Avançar para o Painel</button>
   </form>
 </main>
 
@@ -722,6 +823,9 @@
   const CHAVE_PROFISSOES_EXTRAS = "rhSemLimites_profissoesExtras";
 
   let supabaseClientInstance = null;
+  let ultimoCepConsultado = "";
+  let cepEmConsulta = false;
+  let modoEdicaoAtivo = false;
 
   function obterClienteSupabase() {
     if (supabaseClientInstance) return supabaseClientInstance;
@@ -738,32 +842,69 @@
     return supabaseClientInstance;
   }
 
+  function formatarCpfDigitos(digitos) {
+    const limpo = limparDigitos(digitos).slice(0, 11);
+    return limpo
+      .replace(/(\d{3})(\d)/, "$1.$2")
+      .replace(/(\d{3})(\d)/, "$1.$2")
+      .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+  }
+
+  function obterSenhaRegistradaCandidato(cpfLimpo) {
+    const candidatos = [cpfLimpo, formatarCpfDigitos(cpfLimpo)].filter(Boolean);
+    try {
+      const primeiro = JSON.parse(localStorage.getItem("rhSemLimites_primeiroAcesso") || "null");
+      if (primeiro && candidatos.includes(limparDigitos(primeiro.cpf || primeiro.documento || "")) && primeiro.senha) {
+        return String(primeiro.senha).trim();
+      }
+    } catch (e) {}
+
+    try {
+      const usuarios = JSON.parse(localStorage.getItem("rhSemLimites_usuariosCadastrados") || "[]");
+      if (Array.isArray(usuarios)) {
+        const achado = usuarios.find(u => candidatos.includes(limparDigitos(u.cpf || u.documento || "")) && u.senha);
+        if (achado) return String(achado.senha).trim();
+      }
+    } catch (e) {}
+
+    return "";
+  }
+
   async function buscarCandidatoNoSupabase(cpfLimpo, emailLimpo) {
     const client = obterClienteSupabase();
     if (!client) return null;
     try {
       if (cpfLimpo) {
-        const { data, error } = await client
-          .from("candidatos")
-          .select("dados_json, nome, cpf, email, whatsapp, cidade, estado, uf")
-          .eq("cpf", cpfLimpo)
-          .limit(1);
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const row = data[0];
-          if (row.dados_json && typeof row.dados_json === "object") {
-            return row.dados_json;
-          }
-          return {
-            nome: row.nome || "",
-            cpf: row.cpf || cpfLimpo,
-            cpfNormalizado: limparDigitos(row.cpf || cpfLimpo),
-            email: row.email || emailLimpo || "",
-            telefone: row.whatsapp || "",
-            endereco: {
-              cidade: row.cidade || "",
-              estado: row.estado || row.uf || ""
+        const candidatosCpf = [cpfLimpo, formatarCpfDigitos(cpfLimpo)];
+        for (const docBusca of candidatosCpf) {
+          const { data, error } = await client
+            .from("candidatos")
+            .select("*")
+            .eq("cpf", docBusca)
+            .limit(1);
+          if (!error && Array.isArray(data) && data.length > 0) {
+            const row = data[0];
+            const baseObj = (row.dados_json && typeof row.dados_json === "object")
+              ? { ...row.dados_json }
+              : {
+                  nome: row.nome || "",
+                  cpf: row.cpf || cpfLimpo,
+                  cpfNormalizado: limparDigitos(row.cpf || cpfLimpo),
+                  email: row.email || emailLimpo || "",
+                  telefone: row.whatsapp || "",
+                  endereco: {
+                    cidade: row.cidade || "",
+                    estado: row.estado || row.uf || ""
+                  }
+                };
+            if (!baseObj.senha && row.senha) {
+              baseObj.senha = String(row.senha).trim();
             }
-          };
+            if (!baseObj.email && row.email) {
+              baseObj.email = String(row.email).trim().toLowerCase();
+            }
+            return baseObj;
+          }
         }
       }
     } catch (e) {}
@@ -775,23 +916,104 @@
     if (!client || !payload) return false;
     try {
       const ufSigla = (payload.endereco && payload.endereco.estado ? payload.endereco.estado : "").toUpperCase();
+      const cidadeNome = payload.endereco && payload.endereco.cidade ? payload.endereco.cidade : "";
       const cpfLimpo = limparDigitos(payload.cpfNormalizado || payload.cpf || "");
       const registroBanco = {
         nome: payload.nome,
         cpf: cpfLimpo || payload.cpf,
         email: payload.email,
         whatsapp: payload.telefone,
-        cidade: payload.endereco ? payload.endereco.cidade : "",
+        cidade: cidadeNome,
         estado: ufSigla,
         uf: ufSigla,
+        modalidade: payload.modalidade || "",
         dados_json: payload
       };
+      if (payload.senha) {
+        registroBanco.senha = payload.senha;
+      }
       const { error } = await client
         .from("candidatos")
         .upsert(registroBanco, { onConflict: "cpf" });
       return !error;
     } catch (e) {
       return false;
+    }
+  }
+
+  async function carregarProfissoesCompartilhadasSupabase() {
+    const client = obterClienteSupabase();
+    if (!client) return;
+    try {
+      const { data, error } = await client
+        .from("profissoes")
+        .select("nome")
+        .limit(300);
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const extrasAtuais = lerProfissoesExtras();
+        const catalogoBase = new Set(baseProfissoesIniciais.map(p => normalizarTexto(p)));
+        const extrasSet = new Set(extrasAtuais.map(p => normalizarTexto(p)));
+        let alterou = false;
+
+        data.forEach(row => {
+          const rawNome = row && row.nome ? String(row.nome).trim() : "";
+          if (!rawNome || contemTermoProibido(rawNome)) return;
+          const formatado = formatarTituloProfissao(rawNome);
+          const chave = normalizarTexto(formatado);
+          if (chave && !catalogoBase.has(chave) && !extrasSet.has(chave)) {
+            extrasSet.add(chave);
+            extrasAtuais.push(formatado);
+            alterou = true;
+          }
+        });
+
+        if (alterou) {
+          localStorage.setItem(CHAVE_PROFISSOES_EXTRAS, JSON.stringify(extrasAtuais));
+        }
+      }
+    } catch (e) {}
+  }
+
+  async function sincronizarProfissaoNoSupabase(nomeProfissao) {
+    const client = obterClienteSupabase();
+    const limpa = formatarTituloProfissao(nomeProfissao);
+    if (!client || !limpa || contemTermoProibido(limpa)) return;
+    try {
+      await client
+        .from("profissoes")
+        .upsert({ nome: limpa, normalizado: normalizarTexto(limpa) }, { onConflict: "normalizado" });
+    } catch (e) {}
+  }
+
+  const TERMOS_PROIBIDOS = [
+    "puta", "putas", "puto", "putaria", "prostituta", "prostituto",
+    "pedofi", "pedofilo", "pedofila", "pedofilia", "estuprador", "estupro",
+    "matador", "assassino", "assassina", "assacino", "sicario", "matar pessoas",
+    "traficante", "terrorista", "nazista", "racista", "pornografia", "sexo explicito",
+    "zoofilia", "incesto", "sequestrador", "aliciador"
+  ];
+
+  function contemTermoProibido(texto) {
+    const limpo = normalizarTexto(texto);
+    if (!limpo) return false;
+    const semRepeticao = limpo.replace(/(.)\1{2,}/g, "$1");
+    return TERMOS_PROIBIDOS.some(termo => {
+      const tNorm = normalizarTexto(termo);
+      const regexPalavra = new RegExp(`(^|\\b|\\s|[^a-z0-9])${tNorm}($|\\b|\\s|[^a-z0-9])`, "i");
+      return regexPalavra.test(limpo) || regexPalavra.test(semRepeticao) || limpo.includes(tNorm) || semRepeticao.includes(tNorm);
+    });
+  }
+
+  function exibirAvisoBloqueioProfissao(mensagem) {
+    const el = document.getElementById("avisoBloqueioProfissao");
+    if (!el) return;
+    if (mensagem) {
+      el.textContent = mensagem;
+      el.classList.remove("hidden");
+      anunciarNVDA(mensagem);
+    } else {
+      el.textContent = "";
+      el.classList.add("hidden");
     }
   }
 
@@ -805,22 +1027,64 @@
     "Atendente de Loja", "Audiodescritor", "Auto Mecânica", "Auxiliar Administrativo", "Auxiliar de Açougue",
     "Auxiliar de Almoxarifado", "Auxiliar de Cozinha", "Auxiliar de Escritório", "Auxiliar de Estoque",
     "Auxiliar de Limpeza / Serviços Gerais", "Auxiliar de Logística", "Auxiliar de Produção", "Babá", "Barbeiro",
-    "Caixa de Supermercado", "Camareira", "Carpinteiro", "Comprador", "Conferente", "Consultor de Carreira",
-    "Consultor de Inclusão e Diversidade", "Consultor de Recursos Humanos", "Contador", "Cozinheiro",
-    "Dentista", "Designer Gráfico", "Desenvolvedor de Sistemas", "Eletricista", "Embalador", "Enfermeiro",
-    "Engenheiro Civil", "Engenheiro de Produção", "Estoquista", "Farmacêutico", "Faturista", "Fisioterapeuta",
-    "Garçom", "Gerente Comercial", "Gerente de Loja", "Gerente de RH", "Jardineiro", "Jornalista",
-    "Mecânico de Manutenção", "Mentor", "Mentor de Carreira", "Mentor de Liderança", "Mentor de Profissões",
-    "Mentor de RH", "Motorista", "Operador de Caixa", "Operador de Empilhadeira", "Operador de Máquinas",
-    "Padeiro", "Pedreiro", "Porteiro / Controlador de Acesso",
-    "Professor", "Professor de Educação Física", "Professor de Educação Infantil", "Professor de Ensino Fundamental",
-    "Professor de Ensino Médio", "Professor de Idiomas / Inglês", "Professor Particular", "Profissional de Educação Física",
-    "Psicólogo", "Recepcionista", "Repositor de Mercadorias",
-    "Secretária", "Segurança / Vigilante", "Técnico de Enfermagem", "Técnico em Informática", "Técnico em Segurança do Trabalho",
+    "Caixa de Supermercado", "Camareira", "Carpinteiro", "Clínico Geral", "Comprador", "Conferente",
+    "Consultor de Carreira", "Consultor de Inclusão e Diversidade", "Consultor de Recursos Humanos", "Contador",
+    "Coveiro", "Cozinheiro", "Dentista", "Designer Gráfico", "Desenvolvedor de Sistemas", "Eletricista",
+    "Embalador", "Enfermeiro", "Engenheiro Civil", "Engenheiro de Produção", "Estoquista", "Farmacêutico",
+    "Faturista", "Fisioterapeuta", "Garçom", "Gerente Comercial", "Gerente de Loja", "Gerente de RH",
+    "Jardineiro", "Jornalista", "Mecânico de Manutenção", "Médico Clínico Geral", "Médico Geral",
+    "Mentor", "Mentor de Carreira", "Mentor de Liderança", "Mentor de Profissões", "Mentor de RH", "Motorista",
+    "Operador de Caixa", "Operador de Empilhadeira", "Operador de Máquinas", "Padeiro", "Pedreiro",
+    "Porteiro / Controlador de Acesso", "Professor", "Professor de Educação Física", "Professor de Educação Infantil",
+    "Professor de Ensino Fundamental", "Professor de Ensino Médio", "Professor de Idiomas / Inglês",
+    "Professor de Jiu-Jitsu", "Professor Particular", "Profissional de Educação Física", "Psicólogo",
+    "Recepcionista", "Repositor de Mercadorias", "Secretária", "Segurança / Vigilante",
+    "Técnico de Enfermagem", "Técnico em Informática", "Técnico em Segurança do Trabalho",
     "Vendedor Interno", "Vendedor Externo", "Zelador"
   ];
 
+  const dicionarioCorrecaoPalavras = {
+    "profesor": "professor",
+    "profersor": "professor",
+    "fofessor": "professor",
+    "profesora": "professora",
+    "giogitso": "jiu-jitsu",
+    "jiujitsu": "jiu-jitsu",
+    "jiu jitsu": "jiu-jitsu",
+    "jiujitso": "jiu-jitsu",
+    "clinico": "clínico",
+    "medico": "médico",
+    "medica": "médica",
+    "covei": "coveiro",
+    "coveir": "coveiro",
+    "administrador": "administrador",
+    "adiministrador": "administrador",
+    "analista": "analista",
+    "auxiliar": "auxiliar",
+    "ausiliar": "auxiliar",
+    "vendedor": "vendedor",
+    "vededor": "vendedor",
+    "motorista": "motorista",
+    "motora": "motorista",
+    "tecnico": "técnico",
+    "tecnica": "técnica",
+    "psicologo": "psicólogo",
+    "psicologa": "psicóloga",
+    "enfermeiro": "enfermeiro",
+    "enfermeira": "enfermeira",
+    "contador": "contador",
+    "contadora": "contadora",
+    "recepcionista": "recepcionista",
+    "recepicionista": "recepcionista",
+    "porteiro": "porteiro",
+    "seguranca": "segurança",
+    "limpesa": "limpeza",
+    "cozinheiro": "cozinheiro",
+    "cozinheira": "cozinheira"
+  };
+
   let profissoesSelecionadas = [];
+  let idiomasExtrasPersonalizados = [];
   let fontSizeStep = 0;
 
   function normalizarTexto(txt) {
@@ -849,13 +1113,14 @@
     try {
       const bruto = localStorage.getItem(CHAVE_PROFISSOES_EXTRAS);
       const parsed = bruto ? JSON.parse(bruto) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed) ? parsed.filter(p => !contemTermoProibido(p)) : [];
     } catch (e) {
       return [];
     }
   }
 
   function salvarProfissaoExtra(nomeProfissao) {
+    if (contemTermoProibido(nomeProfissao)) return;
     const limpa = formatarTituloProfissao(nomeProfissao);
     if (!limpa) return;
     const todas = obterCatalogoProfissoes();
@@ -867,6 +1132,7 @@
         localStorage.setItem(CHAVE_PROFISSOES_EXTRAS, JSON.stringify(extras));
       } catch (e) {}
     }
+    sincronizarProfissaoNoSupabase(limpa);
   }
 
   function obterCatalogoProfissoes() {
@@ -874,6 +1140,7 @@
     const unicas = [];
     const vistos = new Set();
     combinadas.forEach(item => {
+      if (contemTermoProibido(item)) return;
       const chave = normalizarTexto(item);
       if (chave && !vistos.has(chave)) {
         vistos.add(chave);
@@ -881,6 +1148,131 @@
       }
     });
     return unicas;
+  }
+
+  function sincronizarFluenciaPortugues(valor) {
+    const selectOculto = document.getElementById("fluenciaPortugues");
+    if (selectOculto && valor) {
+      selectOculto.value = valor;
+    }
+  }
+
+  function alternarOrigemIdioma(origem) {
+    const blocoEst = document.getElementById("blocoIdiomaEstrangeiro");
+    const blocoBr = document.getElementById("blocoIdiomaBrasileiro");
+    const selectEst = document.getElementById("fluenciaPortuguesEstrangeiro");
+
+    if (origem === "Estrangeiro") {
+      if (blocoEst) blocoEst.classList.remove("hidden");
+      if (blocoBr) blocoBr.classList.add("hidden");
+      if (selectEst && selectEst.value) sincronizarFluenciaPortugues(selectEst.value);
+      anunciarNVDA("Opção Estrangeiro selecionada. Campos de português e idiomas para estrangeiro exibidos.");
+    } else if (origem === "Brasileiro") {
+      if (blocoBr) blocoBr.classList.remove("hidden");
+      if (blocoEst) blocoEst.classList.add("hidden");
+      sincronizarFluenciaPortugues("Nativo / Fluente");
+      anunciarNVDA("Opção Brasileiro selecionada. Opção de segundo idioma exibida.");
+    }
+  }
+
+  function alternarDetalheIdiomaBrasileiro(falaOutro) {
+    const box = document.getElementById("detalhesIdiomaBrasileiro");
+    if (box) box.classList.toggle("hidden", !falaOutro);
+    if (!falaOutro) {
+      const nivel = document.getElementById("nivelSegundoIdiomaBrasileiro");
+      if (nivel) nivel.value = "";
+    }
+  }
+
+  function renderizarTagsIdiomasExtras() {
+    const containers = [
+      document.getElementById("tagsIdiomasExtrasEstrangeiro"),
+      document.getElementById("tagsIdiomasExtrasBrasileiro")
+    ];
+    containers.forEach(container => {
+      if (!container) return;
+      container.innerHTML = "";
+      idiomasExtrasPersonalizados.forEach(nomeIdioma => {
+        const tag = document.createElement("span");
+        tag.className = "tag-item";
+        tag.textContent = nomeIdioma;
+
+        const btnEditar = document.createElement("button");
+        btnEditar.type = "button";
+        btnEditar.setAttribute("aria-label", `Editar idioma ${nomeIdioma}`);
+        btnEditar.textContent = "✎";
+        btnEditar.onclick = () => prepararEdicaoIdioma(nomeIdioma);
+
+        const btnRem = document.createElement("button");
+        btnRem.type = "button";
+        btnRem.setAttribute("aria-label", `Remover idioma ${nomeIdioma}`);
+        btnRem.textContent = "×";
+        btnRem.onclick = () => removerIdiomaPersonalizado(nomeIdioma);
+
+        tag.appendChild(btnEditar);
+        tag.appendChild(btnRem);
+        container.appendChild(tag);
+      });
+    });
+  }
+
+  function prepararEdicaoIdioma(nomeIdioma) {
+    const origemSel = document.querySelector('input[name="origemIdioma"]:checked');
+    const campo = (origemSel && origemSel.value === "Estrangeiro")
+      ? document.getElementById("idiomaCustomEstrangeiro")
+      : document.getElementById("idiomaCustomBrasileiro");
+    if (campo) {
+      campo.value = nomeIdioma;
+      campo.dataset.editando = nomeIdioma;
+      campo.focus();
+    }
+  }
+
+  function removerIdiomaPersonalizado(nomeIdioma) {
+    idiomasExtrasPersonalizados = idiomasExtrasPersonalizados.filter(i => normalizarTexto(i) !== normalizarTexto(nomeIdioma));
+    renderizarTagsIdiomasExtras();
+    anunciarNVDA(`Idioma ${nomeIdioma} removido.`);
+  }
+
+  function adicionarOuEditarIdiomaPersonalizado(origem) {
+    const input = origem === "Estrangeiro"
+      ? document.getElementById("idiomaCustomEstrangeiro")
+      : document.getElementById("idiomaCustomBrasileiro");
+    if (!input) return;
+
+    const bruto = (input.value || "").trim();
+    if (!bruto || contemTermoProibido(bruto)) return;
+    const formatado = formatarTituloProfissao(bruto);
+    const editandoDe = input.dataset.editando || "";
+
+    if (editandoDe) {
+      idiomasExtrasPersonalizados = idiomasExtrasPersonalizados.filter(i => normalizarTexto(i) !== normalizarTexto(editandoDe));
+      delete input.dataset.editando;
+    }
+
+    if (!idiomasExtrasPersonalizados.some(i => normalizarTexto(i) === normalizarTexto(formatado))) {
+      idiomasExtrasPersonalizados.push(formatado);
+    }
+
+    input.value = "";
+    renderizarTagsIdiomasExtras();
+    anunciarNVDA(`Idioma ${formatado} salvo.`);
+  }
+
+  function atualizarRotulosEdicao(isEdicao) {
+    modoEdicaoAtivo = Boolean(isEdicao);
+    const titulo = document.getElementById("tituloFormularioCandidato");
+    const btn = document.getElementById("btnConcluirCadastro");
+    if (titulo) {
+      titulo.textContent = modoEdicaoAtivo
+        ? "EDITAR PERFIL DO CANDIDATO - RH SEM LIMITES"
+        : "CADASTRO DO CANDIDATO - RH SEM LIMITES";
+    }
+    if (btn) {
+      btn.textContent = modoEdicaoAtivo
+        ? "Salvar Alterações e Avançar para o Painel"
+        : "Concluir Cadastro e Avançar para o Painel";
+    }
   }
 
   function aplicarDadosCandidatoNoFormulario(dados) {
@@ -969,7 +1361,10 @@
     }
 
     const end = dados.endereco || {};
-    if (end.cep) form.cep.value = end.cep;
+    if (end.cep) {
+      form.cep.value = end.cep;
+      ultimoCepConsultado = limparDigitos(end.cep);
+    }
     if (end.rua) form.rua.value = end.rua;
     if (end.numero) form.numero.value = end.numero;
     if (end.bairro) form.bairro.value = end.bairro;
@@ -977,7 +1372,7 @@
     if (end.estado) form.estado.value = end.estado;
 
     if (Array.isArray(dados.profissoes)) {
-      profissoesSelecionadas = dados.profissoes.slice(0, 5);
+      profissoesSelecionadas = dados.profissoes.filter(p => !contemTermoProibido(p)).slice(0, 5);
       renderizarTagsProfissoes();
     }
 
@@ -985,15 +1380,51 @@
       form.escolaridade.value = dados.escolaridade;
     }
 
+    if (dados.origemIdioma) {
+      const radioOrigem = form.querySelector(`input[name="origemIdioma"][value="${CSS.escape(dados.origemIdioma)}"]`);
+      if (radioOrigem) {
+        radioOrigem.checked = true;
+        alternarOrigemIdioma(dados.origemIdioma);
+      }
+    }
+
     if (dados.fluenciaPortugues && form.fluenciaPortugues) {
       form.fluenciaPortugues.value = dados.fluenciaPortugues;
+      const selectEst = document.getElementById("fluenciaPortuguesEstrangeiro");
+      if (selectEst && dados.origemIdioma === "Estrangeiro") {
+        selectEst.value = dados.fluenciaPortugues;
+      }
     }
+
+    if (dados.origemIdioma === "Brasileiro" && typeof dados.brasileiroFalaIdioma === "string") {
+      const rBr = form.querySelector(`input[name="brasileiroFalaIdioma"][value="${CSS.escape(dados.brasileiroFalaIdioma)}"]`);
+      if (rBr) {
+        rBr.checked = true;
+        alternarDetalheIdiomaBrasileiro(dados.brasileiroFalaIdioma === "Sim");
+      }
+    }
+
+    if (dados.nivelSegundoIdiomaBrasileiro) {
+      const selNivel = document.getElementById("nivelSegundoIdiomaBrasileiro");
+      if (selNivel) selNivel.value = dados.nivelSegundoIdiomaBrasileiro;
+    }
+
+    const idiomasPadraoSet = new Set(
+      Array.from(form.querySelectorAll('input[name="idiomas"]')).map(cb => normalizarTexto(cb.value))
+    );
+    idiomasExtrasPersonalizados = [];
 
     if (Array.isArray(dados.idiomas)) {
       form.querySelectorAll('input[name="idiomas"]').forEach(cb => {
         cb.checked = dados.idiomas.includes(cb.value);
       });
+      dados.idiomas.forEach(nomeId => {
+        if (!idiomasPadraoSet.has(normalizarTexto(nomeId)) && !contemTermoProibido(nomeId)) {
+          idiomasExtrasPersonalizados.push(nomeId);
+        }
+      });
     }
+    renderizarTagsIdiomasExtras();
 
     if (dados.detalhesIdiomas && form.detalhesIdiomas) {
       form.detalhesIdiomas.value = dados.detalhesIdiomas;
@@ -1044,8 +1475,19 @@
     const form = document.getElementById("formCandidato");
     if (form) form.reset();
 
+    ultimoCepConsultado = "";
     profissoesSelecionadas = [];
+    idiomasExtrasPersonalizados = [];
     renderizarTagsProfissoes();
+    renderizarTagsIdiomasExtras();
+    exibirAvisoBloqueioProfissao("");
+    atualizarStatusCep("", "");
+
+    document.getElementById("blocoIdiomaEstrangeiro")?.classList.add("hidden");
+    document.getElementById("blocoIdiomaBrasileiro")?.classList.add("hidden");
+    document.getElementById("detalhesIdiomaBrasileiro")?.classList.add("hidden");
+
+    await carregarProfissoesCompartilhadasSupabase();
 
     const labelSexo = document.getElementById("labelSanfonaSexo");
     if (labelSexo) labelSexo.textContent = "Sexo / Gênero (Clique para escolher)";
@@ -1071,7 +1513,7 @@
       const params = new URLSearchParams(window.location.search);
       cpfParam = limparDigitos(params.get("cpf") || params.get("documento") || "");
       emailParam = (params.get("email") || "").trim().toLowerCase();
-      modoEdicaoParam = params.get("editar") === "1" || params.get("modo") === "editar";
+      modoEdicaoParam = params.get("editar") === "1" || params.get("modo") === "editar" || params.get("origem") === "painel";
     } catch (e) {}
 
     let candidatoAtivo = null;
@@ -1090,6 +1532,8 @@
     const emailBusca = emailParam || (modoEdicaoParam
       ? ((candidatoAtivo && (candidatoAtivo.emailNormalizado || candidatoAtivo.email)) || (sessaoAtiva && (sessaoAtiva.emailNormalizado || sessaoAtiva.email)) || "").toLowerCase()
       : "");
+
+    atualizarRotulosEdicao(modoEdicaoParam || Boolean(cpfBusca || emailBusca));
 
     if (!cpfBusca && !emailBusca && !modoEdicaoParam) {
       limparSessaoPrimeiroAcesso();
@@ -1122,9 +1566,10 @@
     }
 
     if (encontrado && encontrado.nome) {
+      atualizarRotulosEdicao(true);
       aplicarDadosCandidatoNoFormulario(encontrado);
     } else {
-      limparSessaoPrimeiroAcesso();
+      if (!modoEdicaoParam) limparSessaoPrimeiroAcesso();
       if (cpfParam) {
         const inputCpf = document.getElementById("cpf");
         if (inputCpf) {
@@ -1314,40 +1759,114 @@
     input.value = formatado;
   }
 
-  function verificarCEP(valor) {
-    if (valor.replace(/\D/g, "").length === 8) buscarCEP(valor);
+  function atualizarStatusCep(mensagem, tipo = "aprendiz") {
+    const el = document.getElementById("statusCep");
+    if (!el) return;
+    if (!mensagem) {
+      el.textContent = "";
+      el.classList.add("hidden");
+      return;
+    }
+    el.className = `aviso-idade ${tipo === "erro" ? "bloqueado" : "aprendiz"}`;
+    el.textContent = mensagem;
+    el.classList.remove("hidden");
   }
 
-  async function buscarCEP(valor) {
-    const cepLimpo = (valor || "").replace(/\D/g, "");
+  function verificarCEP(valor) {
+    const cepInput = document.getElementById("cep");
+    const cepLimpo = limparDigitos(valor).slice(0, 8);
+    if (cepInput && cepLimpo.length > 5) {
+      cepInput.value = cepLimpo.replace(/^(\d{5})(\d{1,3})$/, "$1-$2");
+    } else if (cepInput && cepLimpo.length <= 5) {
+      cepInput.value = cepLimpo;
+    }
+
+    if (cepLimpo.length < 8) {
+      if (cepLimpo.length < ultimoCepConsultado.length) {
+        ultimoCepConsultado = "";
+      }
+      atualizarStatusCep("", "aprendiz");
+      return;
+    }
+
+    if (cepLimpo.length === 8 && !cepEmConsulta && cepLimpo !== ultimoCepConsultado) {
+      buscarCEP(cepLimpo, true);
+    }
+  }
+
+  async function buscarCEP(valor, automatico = false) {
+    const cepLimpo = limparDigitos(valor).slice(0, 8);
     if (cepLimpo.length !== 8) return;
-    document.getElementById("cep").value = cepLimpo.replace(/^(\d{5})(\d{3})$/, "$1-$2");
+    if (automatico && (cepEmConsulta || cepLimpo === ultimoCepConsultado)) return;
+
+    const cepInput = document.getElementById("cep");
+    if (cepInput) {
+      cepInput.value = cepLimpo.replace(/^(\d{5})(\d{3})$/, "$1-$2");
+    }
+
+    cepEmConsulta = true;
+    ultimoCepConsultado = cepLimpo;
+    atualizarStatusCep("Buscando endereço pelo CEP...", "aprendiz");
+    anunciarNVDA("Buscando endereço pelo CEP...");
+
     try {
       const resp = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
       const dados = await resp.json();
-      if (!dados.erro) {
-        if (dados.logradouro) document.getElementById("rua").value = dados.logradouro;
-        if (dados.bairro) document.getElementById("bairro").value = dados.bairro;
-        if (dados.localidade) document.getElementById("cidade").value = dados.localidade;
-        if (dados.uf) document.getElementById("estado").value = dados.uf;
+      if (!dados || dados.erro) {
+        atualizarStatusCep("CEP não encontrado. Você pode preencher o endereço manualmente.", "erro");
+        anunciarNVDA("CEP não encontrado. Preencha o endereço manualmente.");
+        return;
       }
-    } catch (e) {}
+
+      if (dados.logradouro) document.getElementById("rua").value = dados.logradouro;
+      if (dados.bairro) document.getElementById("bairro").value = dados.bairro;
+      if (dados.localidade) document.getElementById("cidade").value = dados.localidade;
+      if (dados.uf) document.getElementById("estado").value = dados.uf.toUpperCase();
+
+      const resumoEnd = [dados.logradouro, dados.bairro, dados.localidade, dados.uf].filter(Boolean).join(", ");
+      const msgSucesso = `Endereço localizado: ${resumoEnd || cepLimpo}.`;
+      atualizarStatusCep(msgSucesso, "aprendiz");
+      anunciarNVDA(msgSucesso);
+    } catch (e) {
+      atualizarStatusCep("Não foi possível consultar o CEP agora. Preencha o endereço manualmente.", "erro");
+      anunciarNVDA("Falha na consulta automática do CEP.");
+    } finally {
+      cepEmConsulta = false;
+    }
+  }
+
+  function corrigirTermoProfissao(texto) {
+    const tokens = normalizarTexto(texto).split(/\s+/).filter(Boolean);
+    const corrigidos = tokens.map(tok => {
+      if (dicionarioCorrecaoPalavras[tok]) return dicionarioCorrecaoPalavras[tok];
+      if (tok.startsWith("covei") && tok.length <= 8) return "coveiro";
+      if (tok.startsWith("profesor") || tok.startsWith("fofessor")) return "professor";
+      if (tok.startsWith("giogit") || tok.startsWith("jiujit")) return "jiu-jitsu";
+      if (tok === "clin") return "clínico";
+      if (tok === "med") return "médico";
+      return tok;
+    });
+    return formatarTituloProfissao(corrigidos.join(" "));
   }
 
   function formatarTituloProfissao(texto) {
     const preposicoes = ["de", "da", "do", "das", "dos", "e", "em", "para"];
     return texto.trim().replace(/\s+/g, " ").split(" ").map((palavra, idx) => {
-      const lower = palavra.toLowerCase();
-      if (lower === "rh" || lower === "ti" || lower === "pcd") return lower.toUpperCase();
-      if (idx > 0 && preposicoes.includes(lower)) return lower;
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
+      const partesHifen = palavra.split("-").map((parte, pIdx) => {
+        const lower = parte.toLowerCase();
+        if (!lower) return "";
+        if (lower === "rh" || lower === "ti" || lower === "pcd") return lower.toUpperCase();
+        if (idx > 0 && pIdx === 0 && preposicoes.includes(lower)) return lower;
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      });
+      return partesHifen.join("-");
     }).join(" ");
   }
 
   function tratarTeclaProfissao(event) {
     if (event.key === "Enter") {
       event.preventDefault();
-      const primeiraSugestao = document.querySelector("#sugestoesContainer .sugestao-item");
+      const primeiraSugestao = document.querySelector("#sugestoesContainer .sugestao-item, #sugestoesContainer button.btn-acao-profissao");
       if (primeiraSugestao) primeiraSugestao.click();
     } else if (event.key === "Escape") {
       document.getElementById("sugestoesContainer").classList.add("hidden");
@@ -1360,15 +1879,32 @@
     if (!qNorm) {
       box.classList.add("hidden");
       box.innerHTML = "";
+      exibirAvisoBloqueioProfissao("");
       return;
     }
 
+    const textoCorrigido = corrigirTermoProfissao(termo);
+    if (contemTermoProibido(termo) || contemTermoProibido(textoCorrigido)) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      exibirAvisoBloqueioProfissao("Termo não permitido para cadastro de profissão. Digite um cargo ou área profissional válido.");
+      return;
+    }
+    exibirAvisoBloqueioProfissao("");
+
+    const corrNorm = normalizarTexto(textoCorrigido);
     const catalogo = obterCatalogoProfissoes();
+
     const matches = catalogo
-      .filter(p => normalizarTexto(p).includes(qNorm) && !profissoesSelecionadas.includes(p))
+      .filter(p => {
+        const pNorm = normalizarTexto(p);
+        return (pNorm.includes(qNorm) || (corrNorm && pNorm.includes(corrNorm))) && !profissoesSelecionadas.includes(p);
+      })
       .sort((a, b) => {
-        const aStarts = normalizarTexto(a).startsWith(qNorm) ? 0 : 1;
-        const bStarts = normalizarTexto(b).startsWith(qNorm) ? 0 : 1;
+        const aNorm = normalizarTexto(a);
+        const bNorm = normalizarTexto(b);
+        const aStarts = (aNorm.startsWith(qNorm) || (corrNorm && aNorm.startsWith(corrNorm))) ? 0 : 1;
+        const bStarts = (bNorm.startsWith(qNorm) || (corrNorm && bNorm.startsWith(corrNorm))) ? 0 : 1;
         return aStarts - bStarts || a.localeCompare(b, "pt-BR");
       })
       .slice(0, 10);
@@ -1377,69 +1913,102 @@
     if (matches.length > 0) {
       const dica = document.createElement("div");
       dica.className = "sugestao-correcao";
-      dica.textContent = "Selecione uma profissão da lista abaixo:";
+      dica.textContent = corrNorm && corrNorm !== qNorm
+        ? `Sugestões encontradas (corrigido para "${textoCorrigido}"):`
+        : "Selecione uma profissão da lista abaixo:";
       box.appendChild(dica);
     }
 
     matches.forEach(item => {
-      const div = document.createElement("div");
-      div.className = "sugestao-item";
-      div.setAttribute("role", "option");
-      div.tabIndex = 0;
-      div.textContent = item;
-      div.onclick = () => adicionarProfissao(item);
-      div.onkeydown = (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          adicionarProfissao(item);
-        }
-      };
-      box.appendChild(div);
+      const btnItem = document.createElement("button");
+      btnItem.type = "button";
+      btnItem.className = "sugestao-item";
+      btnItem.setAttribute("aria-label", `Selecionar profissão ${item}`);
+      btnItem.textContent = item;
+      btnItem.onclick = () => adicionarProfissao(item);
+      box.appendChild(btnItem);
     });
 
-    const textoLimpo = formatarTituloProfissao(termo);
-    const existeExato = catalogo.some(p => normalizarTexto(p) === normalizarTexto(textoLimpo));
-    const jaSelecionado = profissoesSelecionadas.some(p => normalizarTexto(p) === normalizarTexto(textoLimpo));
+    const textoDigitadoFormatado = formatarTituloProfissao(termo);
+    const jaSelecionadoDigitado = profissoesSelecionadas.some(p => normalizarTexto(p) === normalizarTexto(textoDigitadoFormatado));
+    const jaSelecionadoCorrigido = profissoesSelecionadas.some(p => normalizarTexto(p) === normalizarTexto(textoCorrigido));
+    const existeCorrigidoCatalogo = catalogo.some(p => normalizarTexto(p) === normalizarTexto(textoCorrigido));
 
-    if (!existeExato && !jaSelecionado && profissoesSelecionadas.length < 5) {
-      const novaDiv = document.createElement("div");
-      novaDiv.className = "sugestao-nova";
-      novaDiv.innerHTML = matches.length > 0
-        ? `<span>Continue digitando para refinar ou adicione o nome completo: "<strong>${textoLimpo}</strong>"</span>`
-        : `<span>Nenhuma profissão exata encontrada. Deseja cadastrar "<strong>${textoLimpo}</strong>"?</span>`;
+    if (profissoesSelecionadas.length < 5 && qNorm.length >= 2) {
+      if (textoCorrigido && !contemTermoProibido(textoCorrigido) && !jaSelecionadoCorrigido && normalizarTexto(textoCorrigido) !== qNorm) {
+        const divCorr = document.createElement("div");
+        divCorr.className = "sugestao-nova";
+        const spanCorr = document.createElement("span");
+        spanCorr.innerHTML = `Sugestão corrigida: "<strong>${textoCorrigido}</strong>". Deseja salvar e adicionar?`;
 
-      if (textoLimpo.length >= 4) {
+        const btnCorr = document.createElement("button");
+        btnCorr.type = "button";
+        btnCorr.className = "btn-acao-profissao";
+        btnCorr.setAttribute("aria-label", `Salvar e adicionar profissão corrigida ${textoCorrigido}`);
+        btnCorr.textContent = `Salvar e Adicionar "${textoCorrigido}"`;
+        btnCorr.onclick = () => {
+          salvarProfissaoExtra(textoCorrigido);
+          adicionarProfissao(textoCorrigido);
+        };
+
+        divCorr.appendChild(spanCorr);
+        divCorr.appendChild(btnCorr);
+        box.appendChild(divCorr);
+      }
+
+      if (textoDigitadoFormatado && !contemTermoProibido(textoDigitadoFormatado) && !jaSelecionadoDigitado && (!existeCorrigidoCatalogo || matches.length === 0)) {
+        const novaDiv = document.createElement("div");
+        novaDiv.className = "sugestao-nova";
+        const spanNova = document.createElement("span");
+        spanNova.innerHTML = matches.length > 0
+          ? `Deseja adicionar exatamente como digitou: "<strong>${textoDigitadoFormatado}</strong>"?`
+          : `Deseja adicionar a profissão "<strong>${textoDigitadoFormatado}</strong>"?`;
+
         const btnAdd = document.createElement("button");
         btnAdd.type = "button";
-        btnAdd.textContent = `Cadastrar "${textoLimpo}"`;
+        btnAdd.className = "btn-acao-profissao";
+        btnAdd.setAttribute("aria-label", `Adicionar profissão ${textoDigitadoFormatado}`);
+        btnAdd.textContent = `Adicionar "${textoDigitadoFormatado}"`;
         btnAdd.onclick = () => {
-          salvarProfissaoExtra(textoLimpo);
-          adicionarProfissao(textoLimpo);
+          salvarProfissaoExtra(textoDigitadoFormatado);
+          adicionarProfissao(textoDigitadoFormatado);
         };
+
+        novaDiv.appendChild(spanNova);
         novaDiv.appendChild(btnAdd);
+        box.appendChild(novaDiv);
       }
-      box.appendChild(novaDiv);
     }
 
     const temSugestoes = box.innerHTML !== "";
     box.classList.toggle("hidden", !temSugestoes);
     if (temSugestoes) {
-      anunciarNVDA(
-        matches.length > 0
-          ? `${matches.length} opções de profissão encontradas.`
-          : `Nenhuma profissão encontrada na lista para ${textoLimpo}.`
-      );
+      const resumoAnuncio = matches.length > 0
+        ? `${matches.length} opções de profissão encontradas. Use Tab ou setas para acessar os botões.`
+        : `Opções disponíveis para adicionar a profissão ${textoCorrigido || textoDigitadoFormatado}. Navegue até o botão e pressione Enter ou Espaço.`;
+      anunciarNVDA(resumoAnuncio);
     }
   }
 
   function adicionarProfissao(nomeProfissao) {
-    if (profissoesSelecionadas.length >= 5) return;
-    if (!profissoesSelecionadas.includes(nomeProfissao)) {
-      profissoesSelecionadas.push(nomeProfissao);
-      renderizarTagsProfissoes();
-      anunciarNVDA(`Profissão ${nomeProfissao} adicionada.`);
+    if (contemTermoProibido(nomeProfissao)) {
+      exibirAvisoBloqueioProfissao("Termo não permitido para cadastro de profissão.");
+      return;
     }
-    document.getElementById("cargoInput").value = "";
+    const limpa = formatarTituloProfissao(nomeProfissao);
+    if (!limpa || profissoesSelecionadas.length >= 5) return;
+    if (!profissoesSelecionadas.some(p => normalizarTexto(p) === normalizarTexto(limpa))) {
+      profissoesSelecionadas.push(limpa);
+      salvarProfissaoExtra(limpa);
+      renderizarTagsProfissoes();
+      anunciarNVDA(`Profissão ${limpa} adicionada.`);
+    }
+    exibirAvisoBloqueioProfissao("");
+    const inputCargo = document.getElementById("cargoInput");
+    if (inputCargo) {
+      inputCargo.value = "";
+      inputCargo.focus();
+    }
     document.getElementById("sugestoesContainer").classList.add("hidden");
   }
 
@@ -1471,14 +2040,20 @@
   async function finalizarCadastro(event) {
     event.preventDefault();
 
-    if (profissoesSelecionadas.length === 0) {
-      anunciarNVDA("Adicione pelo menos uma profissão antes de concluir o cadastro.");
+    const profissoesLimpaSegura = profissoesSelecionadas.filter(p => !contemTermoProibido(p));
+    if (profissoesLimpaSegura.length === 0) {
+      anunciarNVDA("Adicione pelo menos uma profissão válida antes de concluir o cadastro.");
       document.getElementById("cargoInput").focus();
       return;
     }
 
     const btnSubmit = document.getElementById("btnConcluirCadastro");
-    if (btnSubmit) btnSubmit.disabled = true;
+    const textoOriginalBtn = btnSubmit ? btnSubmit.textContent : "";
+    if (btnSubmit) {
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Salvando alterações e avançando...";
+    }
+    anunciarNVDA("Salvando alterações do perfil e avançando para o painel.");
 
     try {
       const form = event.target;
@@ -1499,18 +2074,48 @@
       const interpreteLibrasSel = form.querySelector('input[name="interpreteLibrasEntrevista"]:checked');
       const exibirLibrasSel = form.querySelector('input[name="exibirLibrasCurriculo"]:checked');
 
+      const origemIdiomaSel = form.querySelector('input[name="origemIdioma"]:checked');
+      const origemIdioma = origemIdiomaSel ? origemIdiomaSel.value : "";
+      const brasileiroFalaSel = form.querySelector('input[name="brasileiroFalaIdioma"]:checked');
+      const brasileiroFalaIdioma = brasileiroFalaSel ? brasileiroFalaSel.value : "";
+      const nivelSegundoIdiomaBrasileiro = document.getElementById("nivelSegundoIdiomaBrasileiro")?.value || "";
+      const fluenciaEstSelect = document.getElementById("fluenciaPortuguesEstrangeiro");
+
+      let fluenciaPortuguesFinal = form.fluenciaPortugues ? form.fluenciaPortugues.value : "Nativo / Fluente";
+      if (origemIdioma === "Estrangeiro" && fluenciaEstSelect && fluenciaEstSelect.value) {
+        fluenciaPortuguesFinal = fluenciaEstSelect.value;
+      } else if (origemIdioma === "Brasileiro") {
+        fluenciaPortuguesFinal = "Nativo / Fluente";
+      }
+
+      const idiomasMarcados = Array.from(form.querySelectorAll('input[name="idiomas"]:checked')).map(el => el.value);
+      const idiomasCompletos = [];
+      const vistosIdiomas = new Set();
+      [...idiomasMarcados, ...idiomasExtrasPersonalizados].forEach(nomeId => {
+        const chave = normalizarTexto(nomeId);
+        if (chave && !vistosIdiomas.has(chave) && !contemTermoProibido(nomeId)) {
+          vistosIdiomas.add(chave);
+          idiomasCompletos.push(nomeId);
+        }
+      });
+
       const listaExistente = lerListaCandidatos();
       const registroAnterior = listaExistente.find(
         c => c.id === candidatoId || (limparDigitos(c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
       );
+      const senhaPreservada = (registroAnterior && registroAnterior.senha) || obterSenhaRegistradaCandidato(cpfLimpo);
+      const carimboAtualizacao = new Date().toISOString();
 
       const payloadCandidato = {
         id: candidatoId,
+        tipo: "candidato",
         cpfNormalizado: cpfLimpo,
         emailNormalizado: emailLimpo,
+        senha: senhaPreservada,
         primeiroAcessoConcluido: true,
-        criadoEm: registroAnterior && registroAnterior.criadoEm ? registroAnterior.criadoEm : new Date().toISOString(),
-        atualizadoEm: new Date().toISOString(),
+        criadoEm: registroAnterior && registroAnterior.criadoEm ? registroAnterior.criadoEm : carimboAtualizacao,
+        atualizadoEm: carimboAtualizacao,
+        salvoNoFormularioEm: carimboAtualizacao,
         nome: form.nome.value.trim(),
         dataNascimento: dataNasc,
         idade,
@@ -1536,10 +2141,13 @@
           cidade: form.cidade.value.trim(),
           estado: form.estado.value.trim().toUpperCase()
         },
-        profissoes: profissoesSelecionadas,
+        profissoes: profissoesLimpaSegura,
         escolaridade: form.escolaridade.value,
-        fluenciaPortugues: form.fluenciaPortugues ? form.fluenciaPortugues.value : "Nativo / Fluente",
-        idiomas: Array.from(form.querySelectorAll('input[name="idiomas"]:checked')).map(el => el.value),
+        origemIdioma,
+        brasileiroFalaIdioma,
+        nivelSegundoIdiomaBrasileiro,
+        fluenciaPortugues: fluenciaPortuguesFinal,
+        idiomas: idiomasCompletos,
         detalhesIdiomas: form.detalhesIdiomas ? form.detalhesIdiomas.value.trim() : "",
         primeiroEmprego,
         menorAprendiz,
@@ -1569,22 +2177,43 @@
 
         localStorage.setItem(CHAVE_CANDIDATOS, JSON.stringify(listaExistente));
         localStorage.setItem(CHAVE_CANDIDATO_ATIVO, JSON.stringify(payloadCandidato));
-        localStorage.setItem(CHAVE_SESSAO_ATIVA, JSON.stringify({
+        localStorage.setItem("rhSemLimites_perfilSalvoComando", JSON.stringify({
           id: candidatoId,
           cpf: cpfFormatado,
           cpfNormalizado: cpfLimpo,
           email: emailInformado,
           emailNormalizado: emailLimpo,
+          salvoEm: carimboAtualizacao,
+          acao: modoEdicaoAtivo ? "editar_perfil_avancar_painel" : "cadastro_avancar_painel"
+        }));
+        localStorage.setItem(CHAVE_SESSAO_ATIVA, JSON.stringify({
+          id: candidatoId,
+          tipo: "candidato",
+          cpf: cpfFormatado,
+          cpfNormalizado: cpfLimpo,
+          email: emailInformado,
+          emailNormalizado: emailLimpo,
           nome: payloadCandidato.nome,
-          autenticadoEm: new Date().toISOString()
+          atualizadoEm: carimboAtualizacao,
+          autenticadoEm: carimboAtualizacao
         }));
       } catch (e) {}
 
       await sincronizarCandidatoSupabase(payloadCandidato);
 
-      window.location.href = `painel-candidato.html?cpf=${encodeURIComponent(cpfLimpo)}&email=${encodeURIComponent(emailLimpo)}`;
+      const paramsAtuais = new URLSearchParams(window.location.search);
+      const retornoSolicitado = paramsAtuais.get("retorno");
+      const urlBaseRetorno = retornoSolicitado
+        ? decodeURIComponent(retornoSolicitado)
+        : `painel-candidato.html?cpf=${encodeURIComponent(cpfLimpo)}&email=${encodeURIComponent(emailLimpo)}`;
+
+      const separador = urlBaseRetorno.indexOf("?") === -1 ? "?" : "&";
+      window.location.href = `${urlBaseRetorno}${separador}atualizado=1&ts=${encodeURIComponent(carimboAtualizacao)}`;
     } finally {
-      if (btnSubmit) btnSubmit.disabled = false;
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        if (textoOriginalBtn) btnSubmit.textContent = textoOriginalBtn;
+      }
     }
   }
 </script>

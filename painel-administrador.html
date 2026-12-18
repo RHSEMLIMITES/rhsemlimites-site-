@@ -145,6 +145,7 @@
       font-size: 0.95rem;
       margin-bottom: 8px;
       background: #fff;
+      font-family: inherit;
     }
     .filter-bar, .avulso-controls {
       display: flex;
@@ -623,13 +624,33 @@
     </div>
 
     <div id="boxModeracaoJardi" class="sub-box hidden" data-fechavel-esc="true" style="border-color: var(--jardi-color);">
-      <h3 style="color: var(--jardi-color);">Controle de Comandos e Status da Jardi (IA)</h3>
+      <h3 style="color: var(--jardi-color);">Controle de Comandos, Diretrizes e Status da Jardi (IA)</h3>
       <label for="statusJardi" tabindex="-1"><strong>Status da Inteligência Artificial (Jardi):</strong></label>
-      <select id="statusJardi">
+      <select id="statusJardi" style="max-width: 320px;">
         <option value="ativa">🟢 Ativa e Operante no Portal</option>
         <option value="manutencao">🟡 Em Manutenção / Pausada Temporariamente</option>
+        <option value="pausada">🔴 Pausada</option>
       </select>
-      <button type="button" class="btn-action" style="background-color: var(--jardi-color);" onclick="salvarDiretrizesJardi()">✨ Salvar Comandos da Jardi</button>
+
+      <p style="font-size: 0.9rem; color: #475569; margin: 10px 0 12px;">
+        Defina as regras de tom de voz, estrutura e foco que a Jardi deve seguir em cada painel. Ao salvar, as alterações passam a valer localmente e no Supabase.
+      </p>
+
+      <div class="sub-box" style="background: #fff;">
+        <label for="jardiDirCurriculo"><strong>1. Modo Currículo (Painel do Candidato)</strong></label>
+        <textarea id="jardiDirCurriculo" rows="4" placeholder="Ex: Você é a Jardi, assistente de RH inclusivo. Ajude o candidato a estruturar um currículo claro, valorizando experiências práticas e competências..."></textarea>
+
+        <label for="jardiDirVaga"><strong>2. Modo Publicação de Vaga (Painel da Empresa)</strong></label>
+        <textarea id="jardiDirVaga" rows="4" placeholder="Ex: Você é a Jardi. Reescreva a descrição da vaga com linguagem inclusiva, clara, objetiva e sem jargões excludentes..."></textarea>
+
+        <label for="jardiDirTriagem"><strong>3. Modo Triagem de Candidatos (Painel da Empresa)</strong></label>
+        <textarea id="jardiDirTriagem" rows="4" placeholder="Ex: Analise os dados do candidato frente aos requisitos da vaga, destacando pontos fortes de fit cultural e competências transferíveis..."></textarea>
+
+        <label for="jardiDirMensagem"><strong>4. Modo Modelos de Mensagem (Painel da Empresa)</strong></label>
+        <textarea id="jardiDirMensagem" rows="4" placeholder="Ex: Crie uma mensagem humana, respeitosa e acolhedora para convidar o candidato para entrevista ou dar um retorno construtivo..."></textarea>
+      </div>
+
+      <button type="button" class="btn-action" style="background-color: var(--jardi-color); margin-top: 10px;" onclick="salvarDiretrizesJardi()">✨ Salvar Comandos da Jardi</button>
     </div>
 
     <div id="boxConhecendoRh" class="sub-box hidden" data-fechavel-esc="true" style="border-color: var(--accent);">
@@ -1399,7 +1420,7 @@
       }
     } catch (e) {}
 
-    if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
+    if (window.supabase && typeof window.supabase.createClient === "function" && url && key) {
       if (!supabaseClientMaster || supabaseClientMaster.__rhUrl !== url || supabaseClientMaster.__rhKey !== key) {
         supabaseClientMaster = window.supabase.createClient(url, key);
         supabaseClientMaster.__rhUrl = url;
@@ -1420,6 +1441,8 @@
         statusJardi: configObj.statusJardi || 'ativa',
         jardiLiberadaAvulso: Boolean(configObj.jardiLiberadaAvulso),
         jardiLiberada499: Boolean(configObj.jardiLiberada499),
+        diretrizesJardi: configObj.diretrizesJardi || '',
+        diretrizesJardiModos: configObj.diretrizesJardiModos || {},
         atualizadoEm: new Date().toISOString()
       };
       localStorage.setItem('rhSemLimites_configSistema', JSON.stringify(espelho));
@@ -1505,6 +1528,19 @@
     const statusJardiEl = document.getElementById('statusJardi');
     if (statusJardiEl && configSalva.statusJardi) {
       statusJardiEl.value = configSalva.statusJardi;
+    }
+    const modos = (configSalva && configSalva.diretrizesJardiModos) ? configSalva.diretrizesJardiModos : {};
+    if (document.getElementById('jardiDirCurriculo')) {
+      document.getElementById('jardiDirCurriculo').value = modos.curriculo || configSalva.diretrizesJardi || '';
+    }
+    if (document.getElementById('jardiDirVaga')) {
+      document.getElementById('jardiDirVaga').value = modos.vaga || '';
+    }
+    if (document.getElementById('jardiDirTriagem')) {
+      document.getElementById('jardiDirTriagem').value = modos.triagem || '';
+    }
+    if (document.getElementById('jardiDirMensagem')) {
+      document.getElementById('jardiDirMensagem').value = modos.mensagem || '';
     }
     const passosEl = document.getElementById('passosCandidatoTexto');
     if (passosEl && typeof configSalva.passosCandidatoTexto === 'string') {
@@ -3007,12 +3043,20 @@
 
   async function salvarDiretrizesJardi() {
     const config = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || '{}');
+    const diretrizesJardiModos = {
+      curriculo: document.getElementById('jardiDirCurriculo')?.value.trim() || '',
+      vaga: document.getElementById('jardiDirVaga')?.value.trim() || '',
+      triagem: document.getElementById('jardiDirTriagem')?.value.trim() || '',
+      mensagem: document.getElementById('jardiDirMensagem')?.value.trim() || ''
+    };
     config.statusJardi = document.getElementById('statusJardi').value;
+    config.diretrizesJardi = diretrizesJardiModos.curriculo;
+    config.diretrizesJardiModos = diretrizesJardiModos;
     localStorage.setItem('rhSemLimites_configMaster', JSON.stringify(config));
     espelharConfigSistemaLocal(config);
     const resSupa = await sincronizarConfigNoSupabase(config);
     if (resSupa.ok) {
-      alert('Comandos da Jardi atualizados e sincronizados com o Supabase!');
+      alert('Comandos e diretrizes da Jardi atualizados e sincronizados com o Supabase!');
     } else {
       alert('Comandos salvos localmente, mas o Supabase retornou: ' + resSupa.motivo);
     }

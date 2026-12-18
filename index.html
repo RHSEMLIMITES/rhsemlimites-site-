@@ -398,7 +398,7 @@
       <div id="botoesCanaisUsuario" class="acoes-canais"></div>
     </div>
 
-    <!-- CAMPO DE NOVA SENHA (ABRE AO RETORNAR PELO LINK DO E-MAIL OU NA REDEFINIÇÃO ADM) -->
+    <!-- CAMPO DE NOVA SENHA (ABRE AO RETORNAR PELO LINK DO E-MAIL) -->
     <div id="blocoRedefinirSenhaUsuario" class="form-group hidden" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
       <label for="novaSenhaUsuario">Nova Senha *</label>
       <input type="password" id="novaSenhaUsuario" placeholder="Digite sua nova senha">
@@ -412,13 +412,13 @@
   </form>
 </div>
 
-<!-- MODAL ADMIN -->
+<!-- MODAL ADMIN (AUTENTICAÇÃO SEGURA VIA SUPABASE AUTH) -->
 <div id="modalAdmin" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalAdmin" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
   <h3 id="tituloModalAdmin">Acesso Restrito - Administrador</h3>
   <form onsubmit="acessarPainelAdmin(event)">
     <div class="form-group">
-      <label for="usuarioAdmin">Usuário do Diretor *</label>
-      <input type="text" id="usuarioAdmin" value="adm-odacir" autocomplete="username" required>
+      <label for="usuarioAdmin">E-mail do Administrador *</label>
+      <input type="email" id="usuarioAdmin" placeholder="seuemail@exemplo.com" autocomplete="username" required>
     </div>
 
     <div class="form-group">
@@ -430,7 +430,7 @@
       </div>
     </div>
 
-    <button type="submit" class="btn" style="background-color: var(--primary-dark);">Entrar no ADM</button>
+    <button type="submit" id="btnEntrarAdmin" class="btn" style="background-color: var(--primary-dark);">Entrar no ADM</button>
     <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharAdmin()">Cancelar</button>
   </form>
 </div>
@@ -441,12 +441,8 @@
   const REDIRECT_URL_PADRAO = 'https://www.rhsemlimites.com.br/';
   const WHATSAPP_SUPORTE_PADRAO = '5549999208261';
   const EMAIL_SUPORTE_PADRAO = 'rhsemlimites2024@gmail.com';
+  const EMAIL_ADMIN_PADRAO = 'odacirsilveira79@gmail.com';
   const CHAVE_PENDENTE_RECUPERACAO = 'rhSemLimites_recuperacaoPendente';
-
-  const CREDENCIAIS_MASTER_PADRAO = {
-    usuario: 'adm-odacir',
-    senha: 'adm1234'
-  };
 
   let categoriaCadastroSelecionada = null;
   let supabaseClientInstance = null;
@@ -890,19 +886,6 @@
     }
   }
 
-  function obterCredenciaisMaster() {
-    try {
-      const salvas = JSON.parse(localStorage.getItem('rhSemLimites_credenciaisMaster') || 'null');
-      if (salvas && typeof salvas.usuario === 'string' && salvas.usuario.trim() && typeof salvas.senha === 'string' && salvas.senha.trim()) {
-        return {
-          usuario: salvas.usuario.trim(),
-          senha: salvas.senha.trim()
-        };
-      }
-    } catch (e) {}
-    return CREDENCIAIS_MASTER_PADRAO;
-  }
-
   function alternarSenha(inputId, btn) {
     const input = document.getElementById(inputId);
     if (!input) return;
@@ -1211,37 +1194,37 @@
   }
 
   function abrirRecuperarSenhaAdmin() {
-    const cred = obterCredenciaisMaster();
     modoRecuperacaoAdmin = true;
     modoRedefinirAposLink = false;
     usuarioRecuperacaoCache = null;
     fecharAdmin();
 
-    document.getElementById('tituloRecuperarSenha').textContent = 'Redefinir Senha do Administrador';
+    document.getElementById('tituloRecuperarSenha').textContent = 'Recuperar Senha do Administrador';
     document.getElementById('instrucaoRecuperacao').textContent =
-      'Informe o usuário do diretor e defina a nova senha de acesso administrativo:';
+      'Informe o e-mail do administrador cadastrado no Supabase. Enviaremos um link seguro para você redefinir a senha:';
 
-    document.getElementById('grupoDocumentoRecuperacao').classList.remove('hidden');
-    document.getElementById('labelDadoRecuperacao').textContent = 'Usuário do Diretor *';
+    document.getElementById('grupoDocumentoRecuperacao').classList.add('hidden');
+    document.getElementById('dadoRecuperacao').required = false;
 
-    const campoDado = document.getElementById('dadoRecuperacao');
-    campoDado.placeholder = 'Digite o usuário do diretor';
-    campoDado.readOnly = false;
-    campoDado.required = true;
-    campoDado.value = cred.usuario;
+    const grupoEmail = document.getElementById('grupoEmailRecuperacao');
+    const campoEmail = document.getElementById('emailRecuperacao');
+    grupoEmail.classList.remove('hidden');
+    campoEmail.required = true;
+    campoEmail.readOnly = false;
+    campoEmail.value = EMAIL_ADMIN_PADRAO;
 
-    document.getElementById('grupoEmailRecuperacao').classList.add('hidden');
-    document.getElementById('emailRecuperacao').required = false;
-
-    document.getElementById('novaSenhaUsuario').value = '';
-    document.getElementById('novaSenhaUsuario').required = true;
-    document.getElementById('blocoRedefinirSenhaUsuario').classList.remove('hidden');
+    document.getElementById('blocoRedefinirSenhaUsuario').classList.add('hidden');
+    document.getElementById('novaSenhaUsuario').required = false;
     document.getElementById('blocoContatoEncontrado').classList.add('hidden');
     document.getElementById('botoesCanaisUsuario').innerHTML = '';
-    document.getElementById('btnSalvarRecuperacao').textContent = 'Salvar Nova Senha ADM';
+
+    const btnSalvar = document.getElementById('btnSalvarRecuperacao');
+    btnSalvar.disabled = false;
+    btnSalvar.textContent = 'Enviar Link de Recuperação ADM';
+
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
-    document.getElementById('novaSenhaUsuario').focus();
-    falarIndex('Janela de redefinição de senha do administrador aberta.');
+    campoEmail.focus();
+    falarIndex('Janela de recuperação de senha do administrador aberta.');
   }
 
   function fecharRecuperarSenha() {
@@ -1327,24 +1310,26 @@
   async function enviarRecuperacaoSenha(e) {
     e.preventDefault();
     const dado = document.getElementById('dadoRecuperacao').value.trim();
-    const cred = obterCredenciaisMaster();
     const btnSalvar = document.getElementById('btnSalvarRecuperacao');
 
     if (modoRecuperacaoAdmin) {
-      const novaSenha = document.getElementById('novaSenhaUsuario').value.trim();
-      if (!novaSenha) {
-        alert('Digite a nova senha para concluir a recuperação.');
+      const emailAdm = document.getElementById('emailRecuperacao').value.trim().toLowerCase();
+      if (!emailAdm || !emailAdm.includes('@')) {
+        alert('Informe o e-mail válido do administrador.');
         return;
       }
-      const atualSalvo = JSON.parse(localStorage.getItem('rhSemLimites_credenciaisMaster') || '{}');
-      localStorage.setItem('rhSemLimites_credenciaisMaster', JSON.stringify({
-        ...atualSalvo,
-        usuario: dado || cred.usuario,
-        senha: novaSenha
-      }));
-      alert('Nova senha do administrador salva com sucesso! Agora você já pode entrar no ADM.');
-      fecharRecuperarSenha();
-      abrirAdmin();
+      if (btnSalvar) btnSalvar.disabled = true;
+      try {
+        const disparoAdm = await dispararLinkRecuperacaoSupabase(emailAdm);
+        if (!disparoAdm.ok) {
+          alert('Não foi possível enviar o link agora (' + disparoAdm.motivo + ').');
+          return;
+        }
+        alert('Link de recuperação enviado para ' + mascararEmail(emailAdm) + '. Confira sua caixa de entrada e spam.');
+        fecharRecuperarSenha();
+      } finally {
+        if (btnSalvar) btnSalvar.disabled = false;
+      }
       return;
     }
 
@@ -1492,8 +1477,8 @@
   }
 
   function abrirAdmin() {
-    const cred = obterCredenciaisMaster();
-    document.getElementById('usuarioAdmin').value = cred.usuario;
+    document.getElementById('usuarioAdmin').value = EMAIL_ADMIN_PADRAO;
+    document.getElementById('senhaAdmin').value = '';
     document.getElementById('modalAdmin').classList.remove('hidden');
     document.getElementById('senhaAdmin').focus();
     falarIndex('Janela de acesso restrito do administrador aberta.');
@@ -1505,23 +1490,45 @@
     falarIndex('Janela do administrador fechada.');
   }
 
-  function acessarPainelAdmin(e) {
+  async function acessarPainelAdmin(e) {
     e.preventDefault();
-    const usuarioDigitado = document.getElementById('usuarioAdmin').value.trim().toLowerCase();
-    const senhaDigitada = document.getElementById('senhaAdmin').value.trim();
-    const cred = obterCredenciaisMaster();
+    const emailDigitado = document.getElementById('usuarioAdmin').value.trim().toLowerCase();
+    const senhaDigitada = document.getElementById('senhaAdmin').value;
+    const btnEntrar = document.getElementById('btnEntrarAdmin');
 
-    const usuarioValido = usuarioDigitado === cred.usuario.toLowerCase();
-    const senhaValida = senhaDigitada === cred.senha;
+    if (!emailDigitado || !senhaDigitada) {
+      alert('Informe o e-mail e a senha do administrador.');
+      return;
+    }
 
-    if (usuarioValido && senhaValida) {
+    const client = obterClienteSupabase();
+    if (!client || !client.auth) {
+      alert('Não foi possível conectar ao serviço de autenticação segura.');
+      return;
+    }
+
+    if (btnEntrar) btnEntrar.disabled = true;
+
+    try {
+      const { data, error } = await client.auth.signInWithPassword({
+        email: emailDigitado,
+        password: senhaDigitada
+      });
+
+      if (error || !data || !data.session) {
+        alert('E-mail ou senha incorretos. Tente novamente.');
+        document.getElementById('senhaAdmin').value = '';
+        document.getElementById('senhaAdmin').focus();
+        return;
+      }
+
       sessionStorage.setItem('rhSemLimites_masterLogado', 'true');
       alert('Acesso autorizado! Bem-vindo ao painel do Administrador.');
       window.location.href = 'painel-administrador.html';
-    } else {
-      alert('Usuário ou senha incorretos. Tente novamente.');
-      document.getElementById('senhaAdmin').value = '';
-      document.getElementById('senhaAdmin').focus();
+    } catch (err) {
+      alert('Erro ao validar o acesso no servidor. Tente novamente.');
+    } finally {
+      if (btnEntrar) btnEntrar.disabled = false;
     }
   }
 

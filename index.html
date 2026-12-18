@@ -441,6 +441,7 @@
   const REDIRECT_URL_PADRAO = 'https://www.rhsemlimites.com.br/';
   const WHATSAPP_SUPORTE_PADRAO = '5549999208261';
   const EMAIL_SUPORTE_PADRAO = 'rhsemlimites2024@gmail.com';
+  const CHAVE_PENDENTE_RECUPERACAO = 'rhSemLimites_recuperacaoPendente';
 
   const CREDENCIAIS_MASTER_PADRAO = {
     usuario: 'adm-odacir',
@@ -475,12 +476,23 @@
     modoRedefinirAposLink = true;
 
     const emailLimpo = String(emailSessao || '').trim().toLowerCase();
-    const usuarios = obterUsuariosCadastradosLocal();
-    const encontrado = emailLimpo
-      ? usuarios.find(function (u) { return extrairEmailUsuario(u) === emailLimpo; })
-      : null;
+    let pendente = null;
+    try {
+      pendente = JSON.parse(localStorage.getItem(CHAVE_PENDENTE_RECUPERACAO) || 'null');
+    } catch (e) {}
 
-    usuarioRecuperacaoCache = encontrado ? { ...encontrado, email: emailLimpo || encontrado.email } : { email: emailLimpo };
+    const usuarios = obterUsuariosCadastradosLocal();
+    let encontrado = null;
+    if (emailLimpo) {
+      encontrado = usuarios.find(function (u) { return extrairEmailUsuario(u) === emailLimpo; });
+    }
+    if (!encontrado && pendente && pendente.documentoDigitos) {
+      encontrado = usuarios.find(function (u) { return u.documentoDigitos === pendente.documentoDigitos; }) || pendente;
+    }
+
+    usuarioRecuperacaoCache = encontrado
+      ? { ...encontrado, email: emailLimpo || extrairEmailUsuario(encontrado) || (pendente && pendente.email) || '' }
+      : { email: emailLimpo || (pendente && pendente.email) || '', documentoDigitos: (pendente && pendente.documentoDigitos) || '', tipo: (pendente && pendente.tipo) || '' };
 
     document.getElementById('tituloRecuperarSenha').textContent = 'Definir Nova Senha';
     document.getElementById('instrucaoRecuperacao').textContent =
@@ -500,10 +512,32 @@
     campoNovaSenha.required = true;
     campoNovaSenha.value = '';
 
-    document.getElementById('btnSalvarRecuperacao').textContent = 'Salvar Nova Senha';
+    const btnSalvar = document.getElementById('btnSalvarRecuperacao');
+    btnSalvar.disabled = false;
+    btnSalvar.textContent = 'Salvar Nova Senha';
+
     document.getElementById('modalRecuperarSenha').classList.remove('hidden');
     campoNovaSenha.focus();
     falarIndex('Link de recuperação confirmado. Digite sua nova senha.');
+  }
+
+  function verificarRetornoLinkRecuperacaoNaUrl() {
+    try {
+      const hash = window.location.hash || '';
+      const search = window.location.search || '';
+      const indicaRecovery =
+        hash.includes('type=recovery') ||
+        search.includes('type=recovery') ||
+        (search.includes('code=') && !!localStorage.getItem(CHAVE_PENDENTE_RECUPERACAO));
+
+      if (indicaRecovery && !modoRedefinirAposLink) {
+        let pendente = null;
+        try {
+          pendente = JSON.parse(localStorage.getItem(CHAVE_PENDENTE_RECUPERACAO) || 'null');
+        } catch (e) {}
+        ativarModoNovaSenhaPeloLink(pendente && pendente.email ? pendente.email : '');
+      }
+    } catch (e) {}
   }
 
   function obterClienteSupabase() {
@@ -731,19 +765,37 @@
 
     const buscas = [];
     if (tipoPreferencial === 'empresa' || digitos.length > 11) {
-      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj', tipo: 'empresa' });
-      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf', tipo: 'candidato' });
+      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj', tipo: 'empresa', formatado: formatarCNPJ(digitos) });
+      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf', tipo: 'candidato', formatado: formatarCPF(digitos) });
     } else {
-      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf', tipo: 'candidato' });
-      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj', tipo: 'empresa' });
+      buscas.push({ tabela: 'candidatos', campoDoc: 'cpf', tipo: 'candidato', formatado: formatarCPF(digitos) });
+      buscas.push({ tabela: 'empresas', campoDoc: 'cnpj', tipo: 'empresa', formatado: formatarCNPJ(digitos) });
     }
 
     for (const alvo of buscas) {
       try {
+        const { data: exato, error: errExato } = await client
+          .from(alvo.tabela)
+          .select('*')
+          .eq(alvo.campoDoc, alvo.formatado)
+          .limit(1);
+        if (!errExato && Array.isArray(exato) && exato.length > 0) {
+          return normalizarRegistroUsuario(exato[0], alvo.tipo);
+        }
+
+        const { data: semMascara, error: errSem } = await client
+          .from(alvo.tabela)
+          .select('*')
+          .eq(alvo.campoDoc, digitos)
+          .limit(1);
+        if (!errSem && Array.isArray(semMascara) && semMascara.length > 0) {
+          return normalizarRegistroUsuario(semMascara[0], alvo.tipo);
+        }
+
         const { data, error } = await client
           .from(alvo.tabela)
           .select('*')
-          .limit(100);
+          .limit(200);
         if (!error && Array.isArray(data)) {
           const match = data.find(function (row) {
             const docRow = String(row[alvo.campoDoc] || row.documento || '').replace(/\D/g, '');
@@ -772,20 +824,32 @@
         if (registro.email) payloadEmpresa.email = registro.email;
         if (registro.whatsapp) payloadEmpresa.whatsapp = registro.whatsapp;
 
-        const { data, error } = await client
-          .from('empresas')
-          .upsert(payloadEmpresa, { onConflict: 'cnpj' })
-          .select();
-
-        if (!error) return { ok: true, data };
-
         const { data: updData, error: updErr } = await client
           .from('empresas')
           .update(payloadEmpresa)
           .eq('cnpj', registro.documento)
           .select();
 
-        return { ok: !updErr, data: updData, error: updErr || error };
+        if (!updErr && Array.isArray(updData) && updData.length > 0) {
+          return { ok: true, data: updData };
+        }
+
+        const { data: updSem, error: updSemErr } = await client
+          .from('empresas')
+          .update(payloadEmpresa)
+          .eq('cnpj', registro.documentoDigitos)
+          .select();
+
+        if (!updSemErr && Array.isArray(updSem) && updSem.length > 0) {
+          return { ok: true, data: updSem };
+        }
+
+        const { data, error } = await client
+          .from('empresas')
+          .upsert(payloadEmpresa, { onConflict: 'cnpj' })
+          .select();
+
+        return { ok: !error, data, error: error || updErr };
       } else {
         const payloadCandidato = {
           cpf: registro.documento,
@@ -794,20 +858,32 @@
         if (registro.email) payloadCandidato.email = registro.email;
         if (registro.whatsapp) payloadCandidato.whatsapp = registro.whatsapp;
 
-        const { data, error } = await client
-          .from('candidatos')
-          .upsert(payloadCandidato, { onConflict: 'cpf' })
-          .select();
-
-        if (!error) return { ok: true, data };
-
         const { data: updData, error: updErr } = await client
           .from('candidatos')
           .update(payloadCandidato)
           .eq('cpf', registro.documento)
           .select();
 
-        return { ok: !updErr, data: updData, error: updErr || error };
+        if (!updErr && Array.isArray(updData) && updData.length > 0) {
+          return { ok: true, data: updData };
+        }
+
+        const { data: updSem, error: updSemErr } = await client
+          .from('candidatos')
+          .update(payloadCandidato)
+          .eq('cpf', registro.documentoDigitos)
+          .select();
+
+        if (!updSemErr && Array.isArray(updSem) && updSem.length > 0) {
+          return { ok: true, data: updSem };
+        }
+
+        const { data, error } = await client
+          .from('candidatos')
+          .upsert(payloadCandidato, { onConflict: 'cpf' })
+          .select();
+
+        return { ok: !error, data, error: error || updErr };
       }
     } catch (e) {
       return { ok: false, error: e };
@@ -1013,7 +1089,19 @@
 
       const contaSupa = await buscarUsuarioPorDocumentoNoSupabase(usuarioDigitos, tipoMarcado);
       if (contaSupa) {
-        contaEncontrada = { ...(contaEncontrada || {}), ...contaSupa };
+        const senhaPreservada = (contaSupa.senha && String(contaSupa.senha).trim())
+          ? String(contaSupa.senha).trim()
+          : (contaEncontrada && contaEncontrada.senha ? String(contaEncontrada.senha).trim() : '');
+        const emailPreservado = contaSupa.email || (contaEncontrada && contaEncontrada.email) || '';
+        const whatsPreservado = contaSupa.whatsapp || (contaEncontrada && contaEncontrada.whatsapp) || '';
+
+        contaEncontrada = {
+          ...(contaEncontrada || {}),
+          ...contaSupa,
+          senha: senhaPreservada,
+          email: emailPreservado,
+          whatsapp: whatsPreservado
+        };
         salvarUsuarioLocal(contaEncontrada);
       }
 
@@ -1026,7 +1114,16 @@
         return;
       }
 
-      if (!contaEncontrada.senha || senhaDigitada !== contaEncontrada.senha) {
+      if (!contaEncontrada.senha) {
+        const rotuloDoc = tipoMarcado === 'empresa' ? 'CNPJ' : 'CPF';
+        exibirErroLogin(
+          `Este ${rotuloDoc} está cadastrado no sistema, mas ainda não possui uma senha definida. Clique em "Primeiro Acesso / Cadastre-se" para criar sua senha.`,
+          true
+        );
+        return;
+      }
+
+      if (senhaDigitada !== contaEncontrada.senha) {
         const rotuloDoc = tipoMarcado === 'empresa' ? 'CNPJ' : 'CPF';
         exibirErroLogin(
           `Erro de senha: a senha informada não confere com a senha registrada para este ${rotuloDoc}. Confira a digitação ou use "Esqueci a senha" para redefinir.`,
@@ -1254,7 +1351,7 @@
     if (btnSalvar) btnSalvar.disabled = true;
 
     try {
-      // RETORNO PELO LINK DO E-MAIL: GRAVAR NOVA SENHA NO SUPABASE E LOCALMENTE
+      // RETORNO PELO LINK DO E-MAIL: GRAVAR NOVA SENHA NO SUPABASE AUTH, TABELA E LOCALMENTE
       if (modoRedefinirAposLink) {
         const novaSenha = document.getElementById('novaSenhaUsuario').value.trim();
         if (!novaSenha || novaSenha.length < 4) {
@@ -1264,27 +1361,41 @@
 
         const client = obterClienteSupabase();
         if (client && client.auth && typeof client.auth.updateUser === 'function') {
-          const { error: errUpdate } = await client.auth.updateUser({ password: novaSenha });
-          if (errUpdate) {
-            alert('Não foi possível atualizar a senha no Supabase: ' + errUpdate.message);
-            return;
-          }
+          try {
+            await client.auth.updateUser({ password: novaSenha });
+          } catch (errAuth) {}
         }
 
-        if (usuarioRecuperacaoCache && usuarioRecuperacaoCache.documentoDigitos) {
+        let pendente = null;
+        try {
+          pendente = JSON.parse(localStorage.getItem(CHAVE_PENDENTE_RECUPERACAO) || 'null');
+        } catch (e) {}
+
+        const baseRegistro = {
+          ...(pendente || {}),
+          ...(usuarioRecuperacaoCache || {})
+        };
+
+        if (baseRegistro.documentoDigitos) {
           const atualizado = normalizarRegistroUsuario({
-            ...usuarioRecuperacaoCache,
+            ...baseRegistro,
             senha: novaSenha,
             senhaRedefinidaEm: new Date().toISOString()
-          }, usuarioRecuperacaoCache.tipo);
+          }, baseRegistro.tipo);
           salvarUsuarioLocal(atualizado);
           await sincronizarCredenciaisUsuarioSupabase(atualizado);
           const campoLogin = document.getElementById('campoUsuario');
           if (campoLogin) campoLogin.value = atualizado.documento;
         }
 
+        try { localStorage.removeItem(CHAVE_PENDENTE_RECUPERACAO); } catch (e) {}
+
         if (client && client.auth && typeof client.auth.signOut === 'function') {
           try { await client.auth.signOut(); } catch (errOut) {}
+        }
+
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState({}, document.title, window.location.pathname);
         }
 
         const msgSucesso = 'Nova senha cadastrada com sucesso! Agora você já pode entrar usando seu documento e a nova senha.';
@@ -1315,7 +1426,11 @@
 
       const usuarioSupa = await buscarUsuarioPorDocumentoNoSupabase(digitosDoc, tipoProvavel);
       if (usuarioSupa) {
-        usuarioEncontrado = { ...(usuarioEncontrado || {}), ...usuarioSupa };
+        usuarioEncontrado = {
+          ...(usuarioEncontrado || {}),
+          ...usuarioSupa,
+          email: usuarioSupa.email || (usuarioEncontrado && usuarioEncontrado.email) || ''
+        };
       }
 
       if (!usuarioEncontrado) {
@@ -1347,8 +1462,18 @@
         ...usuarioEncontrado,
         tipo: usuarioEncontrado.tipo || tipoProvavel,
         documentoDigitos: digitosDoc,
+        documento: usuarioEncontrado.documento || (digitosDoc.length > 11 ? formatarCNPJ(digitosDoc) : formatarCPF(digitosDoc)),
         email: emailCadastrado
       };
+
+      try {
+        localStorage.setItem(CHAVE_PENDENTE_RECUPERACAO, JSON.stringify({
+          tipo: usuarioRecuperacaoCache.tipo,
+          documento: usuarioRecuperacaoCache.documento,
+          documentoDigitos: usuarioRecuperacaoCache.documentoDigitos,
+          email: usuarioRecuperacaoCache.email
+        }));
+      } catch (e) {}
 
       const nomeExibicao = usuarioRecuperacaoCache.nome || (usuarioRecuperacaoCache.tipo === 'empresa' ? 'Empresa' : 'Candidato');
       document.getElementById('resumoContatoUsuario').textContent = `Link enviado para ${mascararEmail(emailCadastrado)}`;
@@ -1401,6 +1526,7 @@
   }
 
   obterClienteSupabase();
+  verificarRetornoLinkRecuperacaoNaUrl();
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {

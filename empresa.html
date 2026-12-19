@@ -529,6 +529,7 @@
     ).replace(/\D/g, '');
     const emailLimpo = String(mesclado.email || mesclado.emailResponsavel || '').trim().toLowerCase();
     const ufSigla = String(mesclado.uf || mesclado.estado || '').trim().toUpperCase();
+    const senhaLimpa = String(mesclado.senha || baseJson.senha || baseDados.senha || '').trim();
 
     return Object.assign({}, mesclado, {
       id: mesclado.id || (cnpjLimpo ? ('emp_' + cnpjLimpo) : ('emp_' + Date.now())),
@@ -538,7 +539,8 @@
       cnpjNormalizado: cnpjLimpo,
       email: emailLimpo,
       uf: ufSigla,
-      estado: ufSigla
+      estado: ufSigla,
+      senha: senhaLimpa
     });
   }
 
@@ -551,13 +553,16 @@
 
     try {
       if (cnpjLimpo) {
-        const resCnpj = await client
-          .from('empresas')
-          .select('*')
-          .eq('cnpj', cnpjLimpo)
-          .limit(1);
-        if (!resCnpj.error && Array.isArray(resCnpj.data) && resCnpj.data.length) {
-          return normalizarRegistroEmpresa(resCnpj.data[0]);
+        const candidatosCnpj = [cnpjLimpo, formatarCNPJTexto(cnpjLimpo)].filter(Boolean);
+        for (const docBusca of candidatosCnpj) {
+          const resCnpj = await client
+            .from('empresas')
+            .select('*')
+            .eq('cnpj', docBusca)
+            .limit(1);
+          if (!resCnpj.error && Array.isArray(resCnpj.data) && resCnpj.data.length) {
+            return normalizarRegistroEmpresa(resCnpj.data[0]);
+          }
         }
       }
       if (email) {
@@ -572,6 +577,35 @@
       }
     } catch (e) {}
     return null;
+  }
+
+  function obterSenhaRegistradaEmpresa(cnpjDigitos, emailCorporativo, empresaAnterior, empresaRemota) {
+    if (empresaAnterior && empresaAnterior.senha) return String(empresaAnterior.senha).trim();
+    if (empresaRemota && empresaRemota.senha) return String(empresaRemota.senha).trim();
+
+    const candidatos = [cnpjDigitos, formatarCNPJTexto(cnpjDigitos)].filter(Boolean);
+    try {
+      const primeiro = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
+      if (primeiro && primeiro.senha) {
+        const docP = String(primeiro.documentoDigitos || primeiro.documento || primeiro.cnpj || '').replace(/\D/g, '');
+        if (docP === cnpjDigitos || (emailCorporativo && String(primeiro.email || '').toLowerCase() === emailCorporativo)) {
+          return String(primeiro.senha).trim();
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const usuarios = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
+      if (Array.isArray(usuarios)) {
+        const achado = usuarios.find(u => {
+          const docU = String(u.documentoDigitos || u.documento || u.cnpj || '').replace(/\D/g, '');
+          return (docU && candidatos.includes(docU)) || (emailCorporativo && String(u.email || '').toLowerCase() === emailCorporativo);
+        });
+        if (achado && achado.senha) return String(achado.senha).trim();
+      }
+    } catch (e) {}
+
+    return '';
   }
 
   async function sincronizarEmpresaSupabase(dadosEmpresa) {
@@ -594,6 +628,9 @@
         atualizado_em: agoraIso,
         dados_json: Object.assign({}, dadosEmpresa, { atualizadoEm: agoraIso })
       };
+      if (dadosEmpresa.senha) {
+        registroBanco.senha = dadosEmpresa.senha;
+      }
 
       const { data, error } = await client
         .from('empresas')
@@ -608,7 +645,7 @@
         ? normalizarRegistroEmpresa(data[0])
         : dadosEmpresa;
 
-      return { ok: true, registro: Object.assign({}, dadosEmpresa, salvoRemoto) };
+      return { ok: true, registro: Object.assign({}, dadosEmpresa, salvoRemoto, { senha: salvoRemoto.senha || dadosEmpresa.senha || '' }) };
     } catch (e) {
       return { ok: false, registro: dadosEmpresa };
     }
@@ -943,9 +980,13 @@
     const cnpjBusca = docUrl || (localEncontrada && localEncontrada.cnpjNormalizado) || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? String(primeiroAcesso.documento || '').replace(/\D/g, '') : '');
     const emailBusca = emailUrl || (localEncontrada && localEncontrada.email) || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? String(primeiroAcesso.email || '').trim().toLowerCase() : '');
 
+    const remota = await buscarEmpresaNoSupabase(cnpjBusca, emailBusca);
+    if (remota && remota.senha) {
+      empresaEmEdicao = Object.assign({}, empresaEmEdicao || {}, localEncontrada || {}, remota);
+    }
+
     if (modoEditar) {
       let empresaEdicao = localEncontrada;
-      const remota = await buscarEmpresaNoSupabase(cnpjBusca, emailBusca);
       if (remota) {
         empresaEdicao = Object.assign({}, localEncontrada || {}, remota);
       }
@@ -1007,6 +1048,7 @@
       (emailCorporativo && String(u.email || '').toLowerCase() === emailCorporativo)
     );
     const senhaPreservada =
+      (dadosEmpresa && dadosEmpresa.senha) ||
       (uIdx >= 0 && listaUsuarios[uIdx].senha) ||
       (primeiroAcesso && primeiroAcesso.senha) ||
       '';
@@ -1066,6 +1108,9 @@
       primeiroAcesso = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
     } catch (err) {}
 
+    const remotaAtual = await buscarEmpresaNoSupabase(cnpjDigitos, emailCorporativo);
+    const senhaPreservada = obterSenhaRegistradaEmpresa(cnpjDigitos, emailCorporativo, empresaEmEdicao, remotaAtual);
+
     let dadosEmpresa = {
       ...(empresaEmEdicao || {}),
       id: (empresaEmEdicao && empresaEmEdicao.id) ? empresaEmEdicao.id : ('emp_' + cnpjDigitos),
@@ -1073,6 +1118,7 @@
       nomeFantasia: document.getElementById('nomeFantasia').value.trim(),
       cnpj: cnpjFormatado,
       cnpjNormalizado: cnpjDigitos,
+      senha: senhaPreservada,
       naturezaJuridica: natureza,
       natureza: natureza,
       inscricaoEstadual: isentoIE ? 'Isento' : document.getElementById('inscricaoEstadual').value.trim(),

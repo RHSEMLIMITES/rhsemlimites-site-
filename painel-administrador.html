@@ -596,8 +596,7 @@
       </div>
     </div>
   </section>
-
-  <section class="section-card">
+<section class="section-card">
     <h2>2. Gestão de Vagas Publicadas &amp; Comandos da Jardi</h2>
 
     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
@@ -2506,11 +2505,31 @@
     }).join('');
   }
 
-  function alternarPublicacaoEmpresa(idx, liberar) {
-    if (!empresasCache[idx]) return;
-    empresasCache[idx].publicacaoLiberada = Boolean(liberar);
+  async function alternarPublicacaoEmpresa(idx, liberar) {
+    const emp = empresasCache[idx];
+    if (!emp) return;
+    emp.publicacaoLiberada = Boolean(liberar);
     localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresasCache));
     renderizarEmpresasCotas();
+
+    const { client } = obterConexaoSupabase();
+    if (client) {
+      try {
+        const cnpjDig = obterCnpjEmpresa(emp);
+        const payload = {
+          publicacao_liberada: Boolean(liberar),
+          dados_json: Object.assign({}, emp.dados_json || {}, emp, { publicacaoLiberada: Boolean(liberar) })
+        };
+        if (emp.id) {
+          await client.from('empresas').update(payload).eq('id', emp.id);
+        } else if (cnpjDig) {
+          await client.from('empresas').update(payload).ilike('cnpj', `%${cnpjDig}%`);
+        }
+        anunciarNvda(`Publicação ${liberar ? 'liberada' : 'bloqueada'} no Supabase para ${emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
+      } catch (e) {
+        anunciarNvda('Status salvo localmente, mas houve erro ao sincronizar com o Supabase.');
+      }
+    }
   }
 
   function verDetalhesEmpresa(idx) {
@@ -2880,14 +2899,44 @@
     alterarStatusJardiCandidato(liberar);
   }
 
-  function alterarStatusJardiCandidato(liberar) {
+  async function alterarStatusJardiCandidato(liberar) {
     const sel = document.getElementById('selectCandidatoJardiManual');
     const idx = parseInt(sel.value, 10);
     if (isNaN(idx) || !candidatosCache[idx]) return alert('Selecione um candidato cadastrado primeiro.');
-    candidatosCache[idx].jardiLiberada = liberar;
+
+    const cand = candidatosCache[idx];
+    cand.jardiLiberada = Boolean(liberar);
     localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(candidatosCache));
     popularSelectCandidatosJardi();
-    alert(liberar ? 'Cadeado aberto para este candidato!' : 'Cadeado fechado para este candidato!');
+
+    const { client } = obterConexaoSupabase();
+    let gravouSupabase = false;
+    if (client) {
+      try {
+        const cpfDig = somenteDigitos(cand.cpf || cand.cpfNormalizado || cand.documento || '');
+        const novoDadosJson = Object.assign({}, cand.dados_json || {}, cand, { jardiLiberada: Boolean(liberar) });
+        const payload = {
+          dados_json: novoDadosJson,
+          atualizado_em: new Date().toISOString()
+        };
+
+        let res;
+        if (cand.id) {
+          res = await client.from('candidatos').update(payload).eq('id', cand.id);
+        } else if (cpfDig) {
+          res = await client.from('candidatos').update(payload).ilike('cpf', `%${cpfDig}%`);
+        }
+        gravouSupabase = !(res && res.error);
+      } catch (e) {
+        gravouSupabase = false;
+      }
+    }
+
+    if (gravouSupabase) {
+      alert(liberar ? 'Cadeado aberto para este candidato e sincronizado no Supabase!' : 'Cadeado fechado para este candidato e sincronizado no Supabase!');
+    } else {
+      alert(liberar ? 'Cadeado aberto localmente! (Atenção: verifique a conexão com o Supabase).' : 'Cadeado fechado localmente! (Atenção: verifique a conexão com o Supabase).');
+    }
   }
 
   function lerLixeira() {

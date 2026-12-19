@@ -809,7 +809,7 @@
       </div>
     </fieldset>
 
-    <button type="submit" id="btnConcluirCadastro" class="btn-submit">Salvar Alterações e Avançar para o Painel</button>
+    <button type="submit" id="btnConcluirCadastro" class="btn-submit">Concluir Cadastro e Avançar para o Painel</button>
   </form>
 </main>
 
@@ -826,6 +826,7 @@
   let ultimoCepConsultado = "";
   let cepEmConsulta = false;
   let modoEdicaoAtivo = false;
+  let registroRemotoCache = null;
 
   function obterClienteSupabase() {
     if (supabaseClientInstance) return supabaseClientInstance;
@@ -870,6 +871,32 @@
     return "";
   }
 
+  function extrairPayloadDeLinhaCandidato(row, emailFallback = "") {
+    if (!row || typeof row !== "object") return null;
+    const dados = (row.dados_json && typeof row.dados_json === "object") ? { ...row.dados_json } : {};
+    const cpfLimpo = limparDigitos(dados.cpfNormalizado || dados.cpf || row.cpf || "");
+    const emailLimpo = String(dados.email || row.email || emailFallback || "").trim().toLowerCase();
+    const senhaLimpa = String(dados.senha || row.senha || "").trim();
+
+    const base = {
+      ...dados,
+      nome: dados.nome || row.nome || "",
+      cpf: dados.cpf || (cpfLimpo ? formatarCpfDigitos(cpfLimpo) : ""),
+      cpfNormalizado: cpfLimpo,
+      email: emailLimpo,
+      emailNormalizado: emailLimpo,
+      telefone: dados.telefone || row.whatsapp || "",
+      endereco: {
+        ...(dados.endereco || {}),
+        cidade: (dados.endereco && dados.endereco.cidade) || row.cidade || "",
+        estado: (dados.endereco && dados.endereco.estado) || row.estado || row.uf || ""
+      },
+      modalidade: dados.modalidade || row.modalidade || ""
+    };
+    if (senhaLimpa) base.senha = senhaLimpa;
+    return base;
+  }
+
   async function buscarCandidatoNoSupabase(cpfLimpo, emailLimpo) {
     const client = obterClienteSupabase();
     if (!client) return null;
@@ -883,28 +910,18 @@
             .eq("cpf", docBusca)
             .limit(1);
           if (!error && Array.isArray(data) && data.length > 0) {
-            const row = data[0];
-            const baseObj = (row.dados_json && typeof row.dados_json === "object")
-              ? { ...row.dados_json }
-              : {
-                  nome: row.nome || "",
-                  cpf: row.cpf || cpfLimpo,
-                  cpfNormalizado: limparDigitos(row.cpf || cpfLimpo),
-                  email: row.email || emailLimpo || "",
-                  telefone: row.whatsapp || "",
-                  endereco: {
-                    cidade: row.cidade || "",
-                    estado: row.estado || row.uf || ""
-                  }
-                };
-            if (!baseObj.senha && row.senha) {
-              baseObj.senha = String(row.senha).trim();
-            }
-            if (!baseObj.email && row.email) {
-              baseObj.email = String(row.email).trim().toLowerCase();
-            }
-            return baseObj;
+            return extrairPayloadDeLinhaCandidato(data[0], emailLimpo);
           }
+        }
+      }
+      if (emailLimpo) {
+        const { data, error } = await client
+          .from("candidatos")
+          .select("*")
+          .eq("email", emailLimpo)
+          .limit(1);
+        if (!error && Array.isArray(data) && data.length > 0) {
+          return extrairPayloadDeLinhaCandidato(data[0], emailLimpo);
         }
       }
     } catch (e) {}
@@ -1044,43 +1061,15 @@
   ];
 
   const dicionarioCorrecaoPalavras = {
-    "profesor": "professor",
-    "profersor": "professor",
-    "fofessor": "professor",
-    "profesora": "professora",
-    "giogitso": "jiu-jitsu",
-    "jiujitsu": "jiu-jitsu",
-    "jiu jitsu": "jiu-jitsu",
-    "jiujitso": "jiu-jitsu",
-    "clinico": "clínico",
-    "medico": "médico",
-    "medica": "médica",
-    "covei": "coveiro",
-    "coveir": "coveiro",
-    "administrador": "administrador",
-    "adiministrador": "administrador",
-    "analista": "analista",
-    "auxiliar": "auxiliar",
-    "ausiliar": "auxiliar",
-    "vendedor": "vendedor",
-    "vededor": "vendedor",
-    "motorista": "motorista",
-    "motora": "motorista",
-    "tecnico": "técnico",
-    "tecnica": "técnica",
-    "psicologo": "psicólogo",
-    "psicologa": "psicóloga",
-    "enfermeiro": "enfermeiro",
-    "enfermeira": "enfermeira",
-    "contador": "contador",
-    "contadora": "contadora",
-    "recepcionista": "recepcionista",
-    "recepicionista": "recepcionista",
-    "porteiro": "porteiro",
-    "seguranca": "segurança",
-    "limpesa": "limpeza",
-    "cozinheiro": "cozinheiro",
-    "cozinheira": "cozinheira"
+    "profesor": "professor", "profersor": "professor", "fofessor": "professor", "profesora": "professora",
+    "giogitso": "jiu-jitsu", "jiujitsu": "jiu-jitsu", "jiu jitsu": "jiu-jitsu", "jiujitso": "jiu-jitsu",
+    "clinico": "clínico", "medico": "médico", "medica": "médica", "covei": "coveiro", "coveir": "coveiro",
+    "administrador": "administrador", "adiministrador": "administrador", "analista": "analista",
+    "auxiliar": "auxiliar", "ausiliar": "auxiliar", "vendedor": "vendedor", "vededor": "vendedor",
+    "motorista": "motorista", "motora": "motorista", "tecnico": "técnico", "tecnica": "técnica",
+    "psicologo": "psicólogo", "psicologa": "psicóloga", "enfermeiro": "enfermeiro", "enfermeira": "enfermeira",
+    "contador": "contador", "contadora": "contadora", "recepcionista": "recepcionista", "recepicionista": "recepcionista",
+    "porteiro": "porteiro", "seguranca": "segurança", "limpesa": "limpeza", "cozinheiro": "cozinheiro", "cozinheira": "cozinheira"
   };
 
   let profissoesSelecionadas = [];
@@ -1476,6 +1465,7 @@
     if (form) form.reset();
 
     ultimoCepConsultado = "";
+    registroRemotoCache = null;
     profissoesSelecionadas = [];
     idiomasExtrasPersonalizados = [];
     renderizarTagsProfissoes();
@@ -1541,31 +1531,44 @@
     }
 
     const lista = lerListaCandidatos();
-    let encontrado = null;
+    let localEncontrado = null;
 
     if (cpfBusca) {
-      encontrado = lista.find(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === cpfBusca);
+      localEncontrado = lista.find(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === cpfBusca);
     }
-    if (!encontrado && emailBusca) {
-      encontrado = lista.find(c => (c.emailNormalizado || c.email || "").toLowerCase() === emailBusca);
+    if (!localEncontrado && emailBusca) {
+      localEncontrado = lista.find(c => (c.emailNormalizado || c.email || "").toLowerCase() === emailBusca);
     }
-    if (!encontrado && candidatoAtivo && cpfBusca && limparDigitos(candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf || "") === cpfBusca) {
-      encontrado = candidatoAtivo;
-    }
-    if (!encontrado && cpfBusca) {
-      encontrado = await buscarCandidatoNoSupabase(cpfBusca, emailBusca);
-      if (encontrado) {
-        const idx = lista.findIndex(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === cpfBusca);
-        if (idx >= 0) lista[idx] = encontrado;
-        else lista.push(encontrado);
-        try {
-          localStorage.setItem(CHAVE_CANDIDATOS, JSON.stringify(lista));
-          localStorage.setItem(CHAVE_CANDIDATO_ATIVO, JSON.stringify(encontrado));
-        } catch (e) {}
-      }
+    if (!localEncontrado && candidatoAtivo && cpfBusca && limparDigitos(candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf || "") === cpfBusca) {
+      localEncontrado = candidatoAtivo;
     }
 
-    if (encontrado && encontrado.nome) {
+    // Prioriza a nuvem quando em edição ou sem cache local para sincronizar entre aparelhos
+    const remotoEncontrado = await buscarCandidatoNoSupabase(cpfBusca, emailBusca);
+    if (remotoEncontrado) {
+      registroRemotoCache = remotoEncontrado;
+    }
+
+    let encontrado = null;
+    if (remotoEncontrado && localEncontrado) {
+      const tsRemoto = Date.parse(remotoEncontrado.atualizadoEm || remotoEncontrado.salvoNoFormularioEm || "") || 0;
+      const tsLocal = Date.parse(localEncontrado.atualizadoEm || localEncontrado.salvoNoFormularioEm || "") || 0;
+      encontrado = tsLocal > tsRemoto
+        ? { ...remotoEncontrado, ...localEncontrado, senha: localEncontrado.senha || remotoEncontrado.senha || "" }
+        : { ...localEncontrado, ...remotoEncontrado, senha: remotoEncontrado.senha || localEncontrado.senha || "" };
+    } else {
+      encontrado = remotoEncontrado || localEncontrado;
+    }
+
+    if (encontrado && (encontrado.nome || encontrado.cpf || encontrado.email)) {
+      const idx = lista.findIndex(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === limparDigitos(encontrado.cpfNormalizado || encontrado.cpf || cpfBusca));
+      if (idx >= 0) lista[idx] = encontrado;
+      else if (encontrado.nome) lista.push(encontrado);
+      try {
+        localStorage.setItem(CHAVE_CANDIDATOS, JSON.stringify(lista));
+        localStorage.setItem(CHAVE_CANDIDATO_ATIVO, JSON.stringify(encontrado));
+      } catch (e) {}
+
       atualizarRotulosEdicao(true);
       aplicarDadosCandidatoNoFormulario(encontrado);
     } else {
@@ -2103,7 +2106,25 @@
       const registroAnterior = listaExistente.find(
         c => c.id === candidatoId || (limparDigitos(c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
       );
-      const senhaPreservada = (registroAnterior && registroAnterior.senha) || obterSenhaRegistradaCandidato(cpfLimpo);
+      let registroRemotoAtual = registroRemotoCache;
+      if (!registroRemotoAtual && cpfLimpo) {
+        registroRemotoAtual = await buscarCandidatoNoSupabase(cpfLimpo, emailLimpo);
+      }
+
+      const senhaPreservada =
+        (registroAnterior && registroAnterior.senha) ||
+        (registroRemotoAtual && registroRemotoAtual.senha) ||
+        obterSenhaRegistradaCandidato(cpfLimpo);
+
+      const prefsAnteriores =
+        (registroAnterior && registroAnterior.preferenciasCurriculo) ||
+        (registroRemotoAtual && registroRemotoAtual.preferenciasCurriculo) ||
+        {};
+      const jardiAnteriores =
+        (registroAnterior && registroAnterior.jardiConfig) ||
+        (registroRemotoAtual && registroRemotoAtual.jardiConfig) ||
+        {};
+
       const carimboAtualizacao = new Date().toISOString();
 
       const payloadCandidato = {
@@ -2113,7 +2134,7 @@
         emailNormalizado: emailLimpo,
         senha: senhaPreservada,
         primeiroAcessoConcluido: true,
-        criadoEm: registroAnterior && registroAnterior.criadoEm ? registroAnterior.criadoEm : carimboAtualizacao,
+        criadoEm: (registroAnterior && registroAnterior.criadoEm) || (registroRemotoAtual && registroRemotoAtual.criadoEm) || carimboAtualizacao,
         atualizadoEm: carimboAtualizacao,
         salvoNoFormularioEm: carimboAtualizacao,
         nome: form.nome.value.trim(),
@@ -2156,7 +2177,14 @@
         tipoContratacao: tiposContratacao,
         modalidade: form.modalidade.value,
         cnh: form.cnh.value,
+        preferenciasCurriculo: {
+          ...prefsAnteriores,
+          incluirDadosPcd: exibirPcdCurriculo,
+          incluirLibras: exibirLibrasSel ? exibirLibrasSel.value === "Sim" : false,
+          modoCurriculo: menorAprendiz ? "menor_aprendiz" : (primeiroEmprego ? "primeiro_emprego" : "profissional")
+        },
         jardiConfig: {
+          ...jardiAnteriores,
           modoCurriculo: menorAprendiz ? "menor_aprendiz" : (primeiroEmprego ? "primeiro_emprego" : "profissional"),
           focoAprendizagem: menorAprendiz,
           incluirDadosPcdNoCurriculo: exibirPcdCurriculo,

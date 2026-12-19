@@ -69,27 +69,65 @@
       const WHATSAPP_OFICIAL = '5549999208261';
       const params = new URLSearchParams(window.location.search);
 
+      function limparDigitos(val) {
+        return String(val || '').replace(/\D/g, '');
+      }
+
+      function escaparHtml(val) {
+        return String(val || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function lerJsonLocal(chave) {
+        try {
+          return JSON.parse(localStorage.getItem(chave) || 'null');
+        } catch (e) {
+          return null;
+        }
+      }
+
       const tipoParam = (params.get('tipo') || '').trim().toLowerCase();
       const planoParam = (params.get('plano') || '').trim();
       const nomeParam = (params.get('nome') || '').trim();
-      const docParam = (params.get('doc') || params.get('documento') || '').trim();
+      const docParam = (params.get('doc') || params.get('documento') || params.get('cpf') || params.get('cnpj') || '').trim();
       const destinoParam = (params.get('destino') || '').trim();
+      const statusPgtoParam = (
+        params.get('status') ||
+        params.get('collection_status') ||
+        params.get('status_pagamento') ||
+        params.get('jardi_pago') ||
+        ''
+      ).trim().toLowerCase();
+      const refPgtoParam = (
+        params.get('payment_id') ||
+        params.get('collection_id') ||
+        params.get('ref') ||
+        ''
+      ).trim();
 
-      let usuarioLogado = null;
-      let empresaAtiva = null;
-      let candidatoAtivo = null;
-      try {
-        usuarioLogado = JSON.parse(localStorage.getItem('rhSemLimites_usuarioLogado') || 'null');
-        empresaAtiva = JSON.parse(localStorage.getItem('rhSemLimites_empresaAtiva') || 'null');
-        candidatoAtivo = JSON.parse(localStorage.getItem('rhSemLimites_candidatoAtivo') || 'null');
-      } catch (e) {}
+      const usuarioLogado = lerJsonLocal('rhSemLimites_usuarioLogado');
+      const sessaoAtiva = lerJsonLocal('rhSemLimites_sessaoAtiva');
+      const empresaAtiva = lerJsonLocal('rhSemLimites_empresaAtiva');
+      const candidatoAtivo = lerJsonLocal('rhSemLimites_candidatoAtivo');
+      const retornoAnterior = lerJsonLocal('rhSemLimites_ultimoRetornoPagamento');
 
       let perfil = tipoParam;
       if (!perfil) {
+        const textoPlano = (planoParam || (retornoAnterior && retornoAnterior.plano) || '').toLowerCase();
         if (destinoParam.includes('empresa') || empresaAtiva || (usuarioLogado && usuarioLogado.tipo === 'empresa')) {
           perfil = 'empresa';
-        } else if (destinoParam.includes('candidato') || candidatoAtivo || (usuarioLogado && usuarioLogado.tipo === 'candidato')) {
+        } else if (
+          destinoParam.includes('candidato') ||
+          textoPlano.includes('jardi') ||
+          candidatoAtivo ||
+          (usuarioLogado && usuarioLogado.tipo === 'candidato')
+        ) {
           perfil = 'candidato';
+        } else if (retornoAnterior && retornoAnterior.perfil && retornoAnterior.perfil !== 'geral') {
+          perfil = retornoAnterior.perfil;
         }
       }
 
@@ -117,11 +155,74 @@
         rotuloPainel = 'Voltar para o Painel do Candidato';
       }
 
+      const nomeIdentificado = nomeParam
+        || (empresaAtiva && (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial))
+        || (candidatoAtivo && (candidatoAtivo.nome || candidatoAtivo.nomeCompleto))
+        || (usuarioLogado && usuarioLogado.nome)
+        || (retornoAnterior && retornoAnterior.nome)
+        || '';
+
+      const docIdentificado = docParam
+        || (empresaAtiva && (empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj))
+        || (candidatoAtivo && (candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf))
+        || (sessaoAtiva && (sessaoAtiva.cpfNormalizado || sessaoAtiva.cpf || sessaoAtiva.documento))
+        || (usuarioLogado && (usuarioLogado.documentoDigitos || usuarioLogado.documento))
+        || (retornoAnterior && retornoAnterior.documento)
+        || '';
+
+      const docDigitos = limparDigitos(docIdentificado);
+      const planoFinal = planoParam || (retornoAnterior && retornoAnterior.plano) || '';
+      const ehRetornoJardi = perfil === 'candidato' && (
+        planoFinal.toLowerCase().includes('jardi') ||
+        statusPgtoParam === '1' ||
+        statusPgtoParam === 'true' ||
+        statusPgtoParam === 'approved' ||
+        statusPgtoParam === 'pago' ||
+        Boolean(refPgtoParam)
+      );
+
+      if (ehRetornoJardi) {
+        const payloadJardi = {
+          liberada: true,
+          referencia: refPgtoParam || 'confirmacao_mercado_pago',
+          documento: docDigitos,
+          atualizadoEm: new Date().toISOString()
+        };
+        try {
+          localStorage.setItem('rhSemLimites_jardiLiberada_ultimo', JSON.stringify(payloadJardi));
+          if (docDigitos) {
+            localStorage.setItem('rhSemLimites_jardiLiberada_' + docDigitos, JSON.stringify(payloadJardi));
+          }
+          const rawLista = JSON.parse(localStorage.getItem('rhSemLimites_candidatos') || '[]');
+          if (Array.isArray(rawLista) && docDigitos) {
+            const atualizada = rawLista.map(function (c) {
+              const cCpf = limparDigitos((c && (c.cpfNormalizado || c.cpf || c.documento)) || '');
+              if (cCpf && cCpf === docDigitos) {
+                return Object.assign({}, c, {
+                  jardiLiberada: true,
+                  pagamentoJardiConfirmado: true
+                });
+              }
+              return c;
+            });
+            localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(atualizada));
+          }
+          if (candidatoAtivo && limparDigitos(candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf || '') === docDigitos) {
+            localStorage.setItem('rhSemLimites_candidatoAtivo', JSON.stringify(Object.assign({}, candidatoAtivo, {
+              jardiLiberada: true,
+              pagamentoJardiConfirmado: true
+            })));
+          }
+        } catch (e) {}
+      }
+
       const registroRetorno = {
         perfil: perfil || 'geral',
-        plano: planoParam || '',
-        nome: nomeParam || (empresaAtiva && (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial)) || (candidatoAtivo && (candidatoAtivo.nome || candidatoAtivo.nomeCompleto)) || '',
-        documento: docParam || (empresaAtiva && (empresaAtiva.cnpj || empresaAtiva.cnpjNormalizado)) || (candidatoAtivo && (candidatoAtivo.cpf || candidatoAtivo.cpfNormalizado)) || '',
+        plano: planoFinal,
+        nome: nomeIdentificado,
+        documento: docDigitos || docIdentificado,
+        referenciaPagamento: refPgtoParam || (retornoAnterior && retornoAnterior.referenciaPagamento) || '',
+        jardiLiberada: ehRetornoJardi ? true : Boolean(retornoAnterior && retornoAnterior.jardiLiberada),
         destino: urlPainel,
         registradoEm: new Date().toISOString()
       };
@@ -130,18 +231,31 @@
         localStorage.setItem('rhSemLimites_ultimoRetornoPagamento', JSON.stringify(registroRetorno));
       } catch (e) {}
 
+      let urlFinalPainel = urlPainel;
+      if (urlPainel === 'painel-candidato.html') {
+        const qs = new URLSearchParams();
+        if (docDigitos) qs.set('cpf', docDigitos);
+        if (ehRetornoJardi) {
+          qs.set('jardi_pago', '1');
+          if (refPgtoParam) qs.set('ref', refPgtoParam);
+        }
+        const queryStr = qs.toString();
+        if (queryStr) urlFinalPainel = urlPainel + '?' + queryStr;
+      }
+
       const btnVoltar = document.getElementById('btnVoltarPainel');
       const txtVoltar = document.getElementById('txtVoltarPainel');
-      btnVoltar.href = urlPainel;
+      btnVoltar.href = urlFinalPainel;
       txtVoltar.textContent = rotuloPainel;
 
       const resumoBox = document.getElementById('resumoRetornoBox');
       const resumoTexto = document.getElementById('resumoRetornoTexto');
       const linhas = [];
 
-      if (registroRetorno.nome) linhas.push(`<strong>Identificação:</strong> ${registroRetorno.nome}`);
-      if (planoParam) linhas.push(`<strong>Item / Plano:</strong> ${planoParam}`);
-      if (docParam) linhas.push(`<strong>Documento:</strong> ${docParam}`);
+      if (registroRetorno.nome) linhas.push(`<strong>Identificação:</strong> ${escaparHtml(registroRetorno.nome)}`);
+      if (planoFinal) linhas.push(`<strong>Item / Plano:</strong> ${escaparHtml(planoFinal)}`);
+      if (docIdentificado) linhas.push(`<strong>Documento:</strong> ${escaparHtml(docIdentificado)}`);
+      if (ehRetornoJardi) linhas.push(`<strong>Jardi:</strong> Liberação registrada para o seu painel`);
 
       if (linhas.length > 0) {
         resumoTexto.innerHTML = linhas.join(' • ');
@@ -151,8 +265,8 @@
       const msgWhats = [
         'Olá, passei pela tela de confirmação na RH Sem Limites.',
         registroRetorno.nome ? `Nome/Empresa: ${registroRetorno.nome}.` : '',
-        planoParam ? `Plano/Serviço: ${planoParam}.` : '',
-        docParam ? `Doc: ${docParam}.` : ''
+        planoFinal ? `Plano/Serviço: ${planoFinal}.` : '',
+        docIdentificado ? `Doc: ${docIdentificado}.` : ''
       ].filter(Boolean).join(' ');
 
       const btnWhats = document.getElementById('btnWhatsAppSuporte');
@@ -167,3 +281,6 @@
 
 </body>
 </html>
+```[cite: 8]
+
+Pode descartar o `confirmacao1.html`[cite: 7]. Quando estiver pronto, partimos para o `painel-candidato.html`.

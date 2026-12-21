@@ -3345,6 +3345,243 @@
     window.open(url, '_blank', 'noopener,noreferrer');
     falarPainelEmpresa('Direcionando para o Mercado Pago.');
   }
+
+
+/* === PATCH EMPRESA: TRIAGEM SEM CAÇA-RATOS, SANFONA, 15 EM 15, PDF E LIMPEZA AO SAIR === */
+let paginaTriagemAtual = 1;
+const TAMANHO_PAGINA_TRIAGEM = 15;
+let statusTriagemPorVaga = {};
+try {
+  statusTriagemPorVaga = JSON.parse(localStorage.getItem('rhSemLimites_statusTriagemEmpresa') || '{}');
+} catch (e) {}
+
+function salvarStatusTriagemLocal() {
+  try {
+    localStorage.setItem('rhSemLimites_statusTriagemEmpresa', JSON.stringify(statusTriagemPorVaga));
+  } catch (e) {}
+}
+
+function definirStatusCandidatoTriagem(vagaId, candId, status) {
+  if (!statusTriagemPorVaga[vagaId]) statusTriagemPorVaga[vagaId] = {};
+  statusTriagemPorVaga[vagaId][candId] = status;
+  salvarStatusTriagemLocal();
+  renderizarTriagemCandidatos();
+}
+
+obterCandidatosParaVaga = function(vaga) {
+  const todos = obterBaseCandidatos();
+  const registrosCandidatura = obterCandidaturasRegistradas(vaga);
+
+  const inscritosDasCandidaturas = registrosCandidatura.map((reg, idx) => {
+    const cInfo = (reg.candidato && typeof reg.candidato === 'object') ? reg.candidato : reg;
+    const cpfLimpo = String(cInfo.cpfNormalizado || cInfo.cpf || reg.cpf || '').replace(/\D/g, '');
+    const cadBase = todos.find(c => {
+      const bCpf = String((c && (c.cpfNormalizado || c.cpf)) || '').replace(/\D/g, '');
+      return cpfLimpo && bCpf && bCpf === cpfLimpo;
+    }) || {};
+    const resumoCurriculo = (reg.curriculoGerado && reg.curriculoGerado.resumo) ? reg.curriculoGerado.resumo : '';
+    const profissoesLista = Array.isArray(cInfo.profissoes) && cInfo.profissoes.length
+      ? cInfo.profissoes.join(', ')
+      : (Array.isArray(cadBase.profissoes) ? cadBase.profissoes.join(', ') : '');
+
+    return {
+      ...cadBase,
+      ...cInfo,
+      id: cadBase.id || cpfLimpo || cInfo.email || reg.idCandidatura || ('insc_' + idx),
+      cpf: cpfLimpo || cadBase.cpf || '',
+      nome: cInfo.nome || cadBase.nome || 'Candidato(a)',
+      email: cInfo.email || cadBase.email || '',
+      whatsapp: cInfo.whatsapp || cInfo.telefone || cadBase.whatsapp || cadBase.telefone || '',
+      cidade: cInfo.cidade || (cadBase.endereco && cadBase.endereco.cidade) || cadBase.cidade || '',
+      uf: cInfo.estado || (cadBase.endereco && cadBase.endereco.estado) || cadBase.uf || '',
+      pcd: Boolean(cInfo.possuiPcd ?? cInfo.pcd ?? cadBase.possuiPcd ?? cadBase.pcd),
+      jovemAprendiz: Boolean(cInfo.menorAprendiz ?? cInfo.jovemAprendiz ?? cadBase.menorAprendiz ?? cadBase.jovemAprendiz),
+      habilidades: cadBase.habilidades || cadBase.competencias || profissoesLista || cInfo.cargoDesejado || 'Habilidades cadastradas no perfil',
+      resumo: resumoCurriculo || cadBase.resumo || cInfo.historicoProfissional || 'Candidatura enviada na plataforma RH Sem Limites.'
+    };
+  });
+
+  const inscritosDiretosBase = todos.filter(c => {
+    const vagasCand = Array.isArray(c.vagasCandidatadas) ? c.vagasCandidatadas : [];
+    return vagasCand.includes(vaga.id) || vagasCand.includes(vaga.titulo);
+  });
+
+  const mapaInscritos = new Map();
+  [...inscritosDasCandidaturas, ...inscritosDiretosBase].forEach((c, idx) => {
+    const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_vaga_${idx}`);
+    mapaInscritos.set(chave, { ...(mapaInscritos.get(chave) || {}), ...c });
+  });
+
+  const inscritosReais = Array.from(mapaInscritos.values());
+  if (!inscritosReais.length) return [];
+
+  return inscritosReais.filter(c => {
+    const ehPcd = Boolean(c.pcd || c.possuiPcd);
+    const ehAprendiz = Boolean(c.jovemAprendiz || c.menorAprendiz);
+    if (vaga.publicoAfirmativo === 'pcd') return ehPcd;
+    if (vaga.publicoAfirmativo === 'aprendiz') return ehAprendiz;
+    if (vaga.publicoAfirmativo === 'aprendiz_pcd') return Boolean(ehPcd || ehAprendiz);
+    return true;
+  });
+};
+
+function alternarSanfonaCandidatoEmpresa(sanfonaId, btn) {
+  const el = document.getElementById(sanfonaId);
+  if (!el) return;
+  const abrir = el.classList.contains('hidden');
+  el.classList.toggle('hidden');
+  if (btn) btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+}
+
+function mudarPaginaTriagem(delta) {
+  paginaTriagemAtual = Math.max(1, paginaTriagemAtual + delta);
+  renderizarTriagemCandidatos();
+}
+
+renderizarTriagemCandidatos = function() {
+  const vagaId = document.getElementById('seletorVagaTriagem').value;
+  const vagas = obterVagasDaEmpresaAtual();
+  const vaga = vagas.find(v => v.id === vagaId);
+  const resumoEl = document.getElementById('resumoInscritosVaga');
+  const listaEl = document.getElementById('listaCandidatosTriagem');
+
+  if (!vaga) {
+    resumoEl.textContent = '';
+    listaEl.innerHTML = '';
+    atualizarBarraSelecionados('');
+    return;
+  }
+
+  let candidatos = obterCandidatosParaVaga(vaga);
+  const mapaStatus = statusTriagemPorVaga[vaga.id] || {};
+  candidatos = candidatos.filter((c, idx) => {
+    const cid = c.id || c.cpf || c.email || ('cand_' + idx);
+    return mapaStatus[cid] !== 'excluido' && mapaStatus[cid] !== 'oculto';
+  });
+
+  const totalInscritos = candidatos.length;
+  if (triagemJardiAtiva) {
+    candidatos = [...candidatos].sort((a, b) => calcularAderenciaCandidato(b, vaga) - calcularAderenciaCandidato(a, vaga));
+  }
+
+  const totalPaginas = Math.max(1, Math.ceil(candidatos.length / TAMANHO_PAGINA_TRIAGEM));
+  if (paginaTriagemAtual > totalPaginas) paginaTriagemAtual = totalPaginas;
+  const inicio = (paginaTriagemAtual - 1) * TAMANHO_PAGINA_TRIAGEM;
+  const paginados = candidatos.slice(inicio, inicio + TAMANHO_PAGINA_TRIAGEM);
+
+  resumoEl.textContent = `Total de inscritos na vaga "${vaga.titulo}": ${totalInscritos} candidato(s) — Página ${paginaTriagemAtual} de ${totalPaginas} (${paginados.length} exibidos).`;
+
+  if (!paginados.length) {
+    listaEl.innerHTML = '<p style="font-style: italic; color: #777;">Nenhum candidato se inscreveu para esta vaga até o momento.</p>';
+    atualizarBarraSelecionados(vaga.id);
+    return;
+  }
+
+  const marcados = selecionadosPorVaga[vaga.id] || [];
+  const diretrizMsg = (configMasterCache.diretrizesJardiModos && configMasterCache.diretrizesJardiModos.mensagem) || '';
+
+  const htmlItens = paginados.map((c, idx) => {
+    const cid = c.id || c.cpf || c.email || ('cand_' + idx);
+    const nome = c.nome || c.nomeCompleto || 'Candidato';
+    const email = c.email || 'Não informado';
+    const foneBruto = String(c.whatsapp || c.telefone || '').trim();
+    const foneDigitos = foneBruto.replace(/\D/g, '');
+    const waNum = foneDigitos.length >= 10 ? (foneDigitos.startsWith('55') ? foneDigitos : '55' + foneDigitos) : '';
+    const habs = c.habilidades || c.competencias || c.areaAtuacao || 'Habilidades cadastradas no perfil';
+    const cidadeCand = [c.cidade, c.uf || c.estado].filter(Boolean).join('/');
+    const ehAderente = mapaStatus[cid] === 'aderente';
+    const checked = marcados.includes(cid) ? 'checked' : '';
+    const cidEsc = encodeURIComponent(cid);
+    const sanfonaId = `sanfona_emp_${paginaTriagemAtual}_${idx}`;
+
+    const msgJardi = encodeURIComponent(
+      (diretrizMsg ? `[Jardi] ` : '') +
+      `Olá ${nome}! Seu perfil foi selecionado na triagem da vaga ${vaga.titulo} na RH Sem Limites. Podemos conversar?`
+    );
+
+    const blocoContato = triagemJardiAtiva
+      ? `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          ${waNum ? `<a href="https://wa.me/${waNum}?text=${msgJardi}" target="_blank" rel="noopener noreferrer" class="btn-action btn-small btn-accent">💬 WhatsApp (Mensagem Jardi)</a>` : ''}
+          <a href="mailto:${email}?subject=${encodeURIComponent('Vaga ' + vaga.titulo)}" class="btn-action btn-small" style="background-color:#004182;">✉️ E-mail</a>
+        </div>
+      `
+      : `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" rel="noopener noreferrer" class="btn-action btn-small btn-accent">💬 WhatsApp</a>` : ''}
+          <a href="mailto:${email}" class="btn-action btn-small" style="background-color:#004182;">✉️ E-mail</a>
+        </div>
+      `;
+
+    return `
+      <div class="candidato-item ${ehAderente ? 'jardi-prioridade' : ''}">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <input type="checkbox" ${checked} aria-label="Selecionar ${nome}" onchange="alternarSelecaoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'), this.checked)">
+            <button type="button" class="btn-acess" aria-expanded="false" aria-controls="${sanfonaId}" onclick="alternarSanfonaCandidatoEmpresa('${sanfonaId}', this)" style="background:none;border:none;color:var(--primary-dark);font-weight:bold;padding:0;text-decoration:underline;">
+              ${nome}
+            </button>
+            ${ehAderente ? '<span class="jardi-badge-ativo">✓ Aderente</span>' : ''}
+          </div>
+          <span style="font-size: 0.85rem; color: #555;">${cidadeCand || 'Local não informado'}</span>
+        </div>
+        <p style="margin: 6px 0 8px 0; font-size: 0.9rem;"><strong>Habilidades / Perfil:</strong> ${habs}</p>
+        <div id="${sanfonaId}" class="sub-box hidden" style="margin: 8px 0;">
+          <p style="margin:0 0 4px 0;"><strong>Nome completo:</strong> ${nome}</p>
+          <p style="margin:0 0 4px 0;"><strong>E-mail:</strong> ${email}</p>
+          <p style="margin:0 0 6px 0;"><strong>WhatsApp:</strong> ${foneBruto || 'Não informado'}</p>
+          ${blocoContato}
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+          <button type="button" class="btn-action btn-small" style="background-color: #004182;" onclick="visualizarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'))">📄 Abrir Currículo</button>
+          <button type="button" class="btn-action btn-small btn-accent" onclick="baixarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'))">⬇️ Baixar em PDF</button>
+          <button type="button" class="btn-action btn-small" style="background-color: #2e7d32;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'aderente')">✅ Aderente</button>
+          <button type="button" class="btn-action btn-small" style="background-color: #6c757d;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'oculto')">👁️ Ocultar</button>
+          <button type="button" class="btn-action btn-small" style="background-color: #c62828;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'excluido')">🗑️ Excluir</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const paginacaoHtml = totalPaginas > 1 ? `
+    <div style="display:flex; gap:10px; justify-content:center; align-items:center; margin-top:14px;">
+      <button type="button" class="btn-acess" onclick="mudarPaginaTriagem(-1)" ${paginaTriagemAtual <= 1 ? 'disabled' : ''}>⬅️ Anterior (15)</button>
+      <strong>Página ${paginaTriagemAtual} de ${totalPaginas}</strong>
+      <button type="button" class="btn-acess" onclick="mudarPaginaTriagem(1)" ${paginaTriagemAtual >= totalPaginas ? 'disabled' : ''}>Próxima (15) ➡️</button>
+    </div>
+  ` : '';
+
+  listaEl.innerHTML = htmlItens + paginacaoHtml;
+  atualizarBarraSelecionados(vaga.id);
+};
+
+baixarCurriculoCandidato = function(vagaId, candId) {
+  const c = buscarCandidatoPorId(vagaId, candId);
+  if (!c) return;
+  const texto = montarTextoCurriculo(c).replace(/\n/g, '<br>');
+  const jan = window.open('', '_blank', 'width=800,height=600');
+  if (!jan) {
+    alert('Permita pop-ups para gerar o PDF do currículo.');
+    return;
+  }
+  jan.document.write(`
+    <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo - ${c.nome || 'Candidato'}</title>
+    <style>body{font-family:Arial,sans-serif;padding:30px;line-height:1.6;color:#111;}h1{color:#004182;border-bottom:2px solid #0a66c2;padding-bottom:8px;}</style>
+    </head><body><h1>RH Sem Limites — Currículo</h1><p>${texto}</p><script>window.onload=function(){window.print();};<\/script></body></html>
+  `);
+  jan.document.close();
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btnSair = document.querySelector('header.welcome-card a[href="index.html"]');
+  if (btnSair) {
+    btnSair.addEventListener('click', () => {
+      localStorage.removeItem('rhSemLimites_empresaAtiva');
+      localStorage.removeItem('rhSemLimites_estadoPlanoEmpresa');
+    });
+  }
+});
+
 </script>
 
 </body>

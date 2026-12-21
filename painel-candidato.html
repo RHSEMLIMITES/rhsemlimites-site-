@@ -584,6 +584,7 @@
         CANDIDATOS: "rhSemLimites_candidatos",
         CANDIDATURAS: "rhSemLimites_candidaturas",
         CONFIG_SISTEMA: "rhSemLimites_configSistema",
+        CONFIG_MASTER: "rhSemLimites_configMaster",
         EMPRESA_ATIVA: "rhSemLimites_empresaAtiva"
       };
 
@@ -666,7 +667,7 @@
           titulo,
           cargo: titulo,
           empresa: String(vagaBruta.empresa || vagaBruta.nomeEmpresa || emp.nomeFantasia || emp.razaoSocial || "Empresa Parceira").trim(),
-          empresaCnpj: String(vagaBruta.empresaCnpj || emp.cnpjNormalizado || emp.cnpj || "").replace(/\D/g, ""),
+          empresaCnpj: String(vagaBruta.empresaCnpj || vagaBruta.empresa_cnpj || emp.cnpjNormalizado || emp.cnpj || "").replace(/\D/g, ""),
           uf,
           estado: uf,
           cidade,
@@ -686,37 +687,68 @@
         };
       }
 
-      async function divulgarVagaParaCandidatosESupabase(vagaBruta, empresaRef) {
-        const vaga = prepararVagaParaPortal(vagaBruta, empresaRef);
-        const todas = lerArrayLocal(CHAVES.VAGAS);
-        const idx = todas.findIndex(v => v && v.id === vaga.id);
-        if (idx >= 0) todas[idx] = { ...todas[idx], ...vaga };
-        else todas.push(vaga);
-        salvarArrayLocal(CHAVES.VAGAS, todas);
-
+      async function sincronizarVagasComSupabase() {
         const client = obterClienteSupabase();
-        let sincronizouSupabase = false;
-        if (client) {
-          try {
-            const registroBanco = {
-              id: vaga.id,
-              titulo: vaga.titulo,
-              cargo: vaga.cargo,
-              empresa: vaga.empresa,
-              empresa_cnpj: vaga.empresaCnpj,
-              cidade: vaga.cidade,
-              estado: vaga.uf,
-              uf: vaga.uf,
-              status: vaga.status,
-              dados_json: vaga
-            };
-            const { error } = await client.from("vagas").upsert(registroBanco, { onConflict: "id" });
-            sincronizouSupabase = !error;
-          } catch (e) {
-            sincronizouSupabase = false;
-          }
+        const locais = lerArrayLocal(CHAVES.VAGAS);
+        if (!client || typeof client.from !== "function") return locais;
+
+        try {
+          const { data, error } = await client.from("vagas").select("*");
+          if (error || !Array.isArray(data)) return locais;
+
+          const mapa = new Map();
+          locais.forEach((v, idx) => {
+            if (!v) return;
+            const prep = prepararVagaParaPortal(v);
+            mapa.set(String(prep.id || "loc_" + idx), prep);
+          });
+
+          data.forEach((row, idx) => {
+            if (!row) return;
+            const base = (row.dados_json && typeof row.dados_json === "object")
+              ? { ...row.dados_json, ...row }
+              : row;
+            const prep = prepararVagaParaPortal({
+              ...base,
+              id: row.id || base.id || ("rem_" + idx),
+              empresaCnpj: row.empresa_cnpj || base.empresaCnpj || ""
+            });
+            const existente = mapa.get(String(prep.id)) || {};
+            mapa.set(String(prep.id), { ...existente, ...prep });
+          });
+
+          const combinadas = Array.from(mapa.values());
+          salvarArrayLocal(CHAVES.VAGAS, combinadas);
+          return combinadas;
+        } catch (e) {
+          return locais;
         }
-        return { ok: true, vaga, sincronizouSupabase };
+      }
+
+      async function sincronizarConfigMasterComSupabase() {
+        const client = obterClienteSupabase();
+        if (!client || typeof client.from !== "function") return null;
+        try {
+          const { data, error } = await client.from("config_master").select("*").limit(5);
+          if (error || !Array.isArray(data) || !data.length) return null;
+          const registro = data[0];
+          const cfgRemota = (registro && registro.dados_json && typeof registro.dados_json === "object")
+            ? registro.dados_json
+            : registro;
+          if (!cfgRemota || typeof cfgRemota !== "object") return null;
+
+          let atual = {};
+          try {
+            atual = JSON.parse(localStorage.getItem(CHAVES.CONFIG_MASTER) || "{}") || {};
+          } catch (e) {
+            atual = {};
+          }
+          const mesclado = { ...atual, ...cfgRemota };
+          localStorage.setItem(CHAVES.CONFIG_MASTER, JSON.stringify(mesclado));
+          return mesclado;
+        } catch (e) {
+          return null;
+        }
       }
 
       function filtrarVagasPorPreferenciasCandidato(vagas, preferencias) {
@@ -892,7 +924,8 @@
 
       global.RhSincronizacaoEmpresa = {
         prepararVagaParaPortal,
-        divulgarVagaParaCandidatosESupabase,
+        sincronizarVagasComSupabase,
+        sincronizarConfigMasterComSupabase,
         filtrarVagasPorPreferenciasCandidato,
         normalizarCandidatoParaEmpresa,
         buscarCandidatosInscritosParaVaga
@@ -1969,6 +2002,11 @@
 
   async function atualizarListaCidadesManual() {
     carregarVagasDoPortal();
+    if (window.RhSincronizacaoEmpresa && typeof window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase === 'function') {
+      await window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase();
+      carregarVagasDoPortal();
+      renderizarMuralVagas(false);
+    }
     if (!estadoSanfona) {
       falarAviso('Selecione primeiro um estado para atualizar as cidades.');
       return;
@@ -2238,12 +2276,16 @@
     const curriculoSalvo = obterUltimoCurriculoGerado(cpf);
     const tituloVaga = String((vagaObj && (vagaObj.titulo || vagaObj.cargo || vagaObj.nome)) || tituloFallback || 'Oportunidade de Trabalho').trim();
     const idVaga = String((vagaObj && (vagaObj.id || vagaObj.codigo || vagaObj.vagaId)) || normalizarTexto(tituloVaga)).trim();
+    const empresaCnpj = limparDigitos((vagaObj && (vagaObj.empresaCnpj || vagaObj.empresa_cnpj || vagaObj.cnpj)) || '');
+    const nomeEmpresa = String((vagaObj && (vagaObj.empresa || vagaObj.nomeEmpresa)) || 'Empresa Parceira').trim();
 
     return {
       idCandidatura: (cpf || 'anon') + '_' + normalizarTexto(idVaga || tituloVaga).replace(/[^a-z0-9]/g, '_'),
       vagaId: idVaga,
       vagaTitulo: tituloVaga,
-      empresa: String((vagaObj && (vagaObj.empresa || vagaObj.nomeEmpresa)) || 'Empresa Parceira').trim(),
+      empresa: nomeEmpresa,
+      empresaCnpj: empresaCnpj,
+      cpf: cpf,
       candidato: {
         cpf: cpf,
         nome: String(base.nome || 'Candidato(a)').trim(),
@@ -2281,8 +2323,19 @@
     try {
       const client = obterClienteSupabasePainelCand();
       if (client && typeof client.from === 'function') {
-        await client.from('candidaturas').upsert(pacote, { onConflict: 'idCandidatura' });
-        return true;
+        const linhaBanco = {
+          id: pacote.idCandidatura,
+          idCandidatura: pacote.idCandidatura,
+          vaga_id: pacote.vagaId,
+          vaga_titulo: pacote.vagaTitulo,
+          empresa: pacote.empresa,
+          empresa_cnpj: pacote.empresaCnpj || '',
+          cpf: pacote.cpf || '',
+          status: pacote.status || 'enviada',
+          dados_json: pacote
+        };
+        const { error } = await client.from('candidaturas').upsert(linhaBanco, { onConflict: 'id' });
+        if (!error) return true;
       }
       if (window.supabaseConfig && window.supabaseConfig.url && window.supabaseConfig.anonKey) {
         const endpoint = String(window.supabaseConfig.url).replace(/\/+$/, '') + '/rest/v1/candidaturas';
@@ -2597,13 +2650,22 @@
     try {
       if (cpfLimpo) {
         const { data, error } = await client.from('candidatos').select('*').eq('cpfNormalizado', cpfLimpo).limit(1);
-        if (!error && Array.isArray(data) && data.length) return normalizarRegistroCandidato(data[0]);
+        if (!error && Array.isArray(data) && data.length) {
+          const r = data[0];
+          return normalizarRegistroCandidato((r && r.dados_json && typeof r.dados_json === 'object') ? Object.assign({}, r.dados_json, r) : r);
+        }
         const resCpf = await client.from('candidatos').select('*').eq('cpf', cpfLimpo).limit(1);
-        if (!resCpf.error && Array.isArray(resCpf.data) && resCpf.data.length) return normalizarRegistroCandidato(resCpf.data[0]);
+        if (!resCpf.error && Array.isArray(resCpf.data) && resCpf.data.length) {
+          const r = resCpf.data[0];
+          return normalizarRegistroCandidato((r && r.dados_json && typeof r.dados_json === 'object') ? Object.assign({}, r.dados_json, r) : r);
+        }
       }
       if (emailLimpo) {
         const resEmail = await client.from('candidatos').select('*').eq('email', emailLimpo).limit(1);
-        if (!resEmail.error && Array.isArray(resEmail.data) && resEmail.data.length) return normalizarRegistroCandidato(resEmail.data[0]);
+        if (!resEmail.error && Array.isArray(resEmail.data) && resEmail.data.length) {
+          const r = resEmail.data[0];
+          return normalizarRegistroCandidato((r && r.dados_json && typeof r.dados_json === 'object') ? Object.assign({}, r.dados_json, r) : r);
+        }
       }
     } catch (e) {}
     return null;
@@ -2697,6 +2759,15 @@
     if ((agora - _ultimaSincronizacaoEdicao) < 500) return;
     _ultimaSincronizacaoEdicao = agora;
 
+    if (window.RhSincronizacaoEmpresa) {
+      if (typeof window.RhSincronizacaoEmpresa.sincronizarConfigMasterComSupabase === 'function') {
+        await window.RhSincronizacaoEmpresa.sincronizarConfigMasterComSupabase();
+      }
+      if (typeof window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase === 'function') {
+        await window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase();
+      }
+    }
+
     const params = new URLSearchParams(window.location.search);
     const cpfUrl = limparDigitos(params.get('cpf') || '');
     const emailUrl = String(params.get('email') || '').trim().toLowerCase();
@@ -2721,6 +2792,7 @@
       }
     }
 
+    sincronizarConfigComAdmin();
     identificarESaudarUsuario();
     carregarEstadoJardi();
     carregarVagasDoPortal();
@@ -2787,12 +2859,12 @@
     const btnAtivo = document.getElementById('btnGerarJardiAtivo');
     if (!boxCard || !badge || !titulo || !btnPagar || !btnAtivo) return;
 
-    const liberadaParaExibir = !jardiEmManutencaoNoMaster() && window.jardiLiberada === true;
+    const liberadaParaExibir = !jardiEmManutencaoNoMaster() && (window.jardiLiberada === true || jardiLiberadaManualmenteNoMaster());
 
     if (liberadaParaExibir) {
       boxCard.classList.add('liberada');
       badge.classList.add('ativa');
-      badge.textContent = 'Pagamento Confirmado — Jardi Liberada';
+      badge.textContent = 'Acesso Liberado — Jardi';
       titulo.textContent = 'Currículo Otimizado com a Jardi — Acesso Liberado';
       btnPagar.classList.add('hidden');
       btnAtivo.classList.remove('hidden');
@@ -2854,7 +2926,7 @@
       const client = obterClienteSupabasePainelCand();
       if (client && typeof client.from === 'function') {
         if (cpfLimpo) {
-          await client.from('candidaturas').delete().eq('candidato->>cpf', cpfLimpo);
+          await client.from('candidaturas').delete().eq('cpf', cpfLimpo);
           await client.from('candidatos').delete().eq('cpfNormalizado', cpfLimpo);
           await client.from('candidatos').delete().eq('cpf', cpfLimpo);
         } else if (emailLimpo) {
@@ -3376,7 +3448,6 @@
       const dados = montarEstruturaCurriculoJardi(c, textoAtual);
       const restantes = Math.max(0, LIMITE_CORRECOES_JARDI - correcoesUsadas);
       const nomeEsc = escaparHtml(dados.nome);
-      const diretrizAtiva = window.configADM.diretrizCurriculo ? escaparHtml(window.configADM.diretrizCurriculo) : '';
 
       janela.document.open();
       janela.document.write(
@@ -3393,9 +3464,8 @@
         + '.box-edicao{background:#f8f0fc;border:1.5px solid #6a1b9a;border-radius:8px;padding:14px;margin:16px 0;}'
         + '.box-edicao textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:6px;border:1px solid #bbb;font-family:Arial,sans-serif;font-size:14px;margin-top:8px;}'
         + '.aviso-cv{margin:10px 0;padding:8px 12px;background:#eef5fc;border-left:4px solid #0a66c2;font-size:13px;color:#004182;}'
-        + '.diretriz-cv{margin:10px 0 16px 0;padding:8px 12px;background:#faf5ff;border-left:4px solid #6a1b9a;font-size:12px;color:#4a148c;}'
         + '.rodape-curriculo{margin-top:28px;padding-top:12px;border-top:1px solid #cbd5e1;font-size:12px;color:#475569;}'
-        + '@media print{.barra-acoes,.box-edicao,.aviso-cv,.diretriz-cv{display:none;}.arvore-marca-dagua{opacity:0.15;}}'
+        + '@media print{.barra-acoes,.box-edicao,.aviso-cv{display:none;}.arvore-marca-dagua{opacity:0.15;}}'
         + '</style></head><body>'
         + '<div class="arvore-marca-dagua" aria-hidden="true"><img src="logo.jpg" alt=""></div>'
         + '<div class="conteudo-cv">'
@@ -3404,7 +3474,6 @@
         + '<button type="button" class="btn btn-roxo" id="btnEditarCvJardi">Editar Currículo</button>'
         + '</div>'
         + (avisoStatus ? ('<div class="aviso-cv">' + escaparHtml(avisoStatus) + '</div>') : '')
-        + (diretrizAtiva ? ('<div class="diretriz-cv"><strong>Diretriz Jardi ativa:</strong> ' + diretrizAtiva + '</div>') : '')
         + '<h1>Currículo Profissional</h1>'
         + dados.fotoHtml
         + '<p><strong>Nome completo:</strong> ' + nomeEsc + '</p>'

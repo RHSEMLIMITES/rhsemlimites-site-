@@ -3131,6 +3131,70 @@
       alert('Configurações salvas no navegador, mas o Supabase retornou: ' + resSupa.motivo);
     }
   }
+
+
+/* === PATCH ADM: LIBERAÇÃO POR CNPJ 100% SINCRONIZADA NO SUPABASE === */
+alterarFluxoEmpresaCnpj = async function(desbloquear) {
+  const emp = empresasCache[empresaSelecionadaCnpjIdx];
+  const sel = document.getElementById('selectFluxoPagamentoEmpresa');
+  const fluxo = sel ? sel.value : '';
+
+  if (!emp) return alert('Localize primeiro uma empresa pelo CNPJ.');
+  if (!fluxo) return alert('Escolha na sanfona qual modalidade/fluxo deseja desbloquear ou bloquear.');
+
+  if (!emp.fluxosLiberados || typeof emp.fluxosLiberados !== 'object') {
+    emp.fluxosLiberados = {};
+  }
+  emp.fluxosLiberados[fluxo] = Boolean(desbloquear);
+  emp.ultimoFluxoAtualizado = {
+    fluxo,
+    desbloqueado: Boolean(desbloquear),
+    atualizadoEm: new Date().toISOString()
+  };
+  if (desbloquear) {
+    emp.publicacaoLiberada = true;
+  }
+
+  localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresasCache));
+
+  const { client } = obterConexaoSupabase();
+  let gravouRemoto = false;
+  if (client) {
+    try {
+      const cnpjDig = obterCnpjEmpresa(emp);
+      const dadosAtualizados = Object.assign({}, emp.dados_json || {}, emp, {
+        fluxosLiberados: emp.fluxosLiberados,
+        publicacaoLiberada: Boolean(emp.publicacaoLiberada),
+        atualizadoEm: new Date().toISOString()
+      });
+      const payload = {
+        fluxos_liberados: emp.fluxosLiberados,
+        publicacao_liberada: Boolean(emp.publicacaoLiberada),
+        dados_json: dadosAtualizados,
+        atualizado_em: new Date().toISOString()
+      };
+      let res;
+      if (emp.id) {
+        res = await client.from('empresas').update(payload).eq('id', emp.id);
+      } else if (cnpjDig) {
+        res = await client.from('empresas').update(payload).ilike('cnpj', `%${cnpjDig}%`);
+      }
+      gravouRemoto = !(res && res.error);
+    } catch (e) {
+      gravouRemoto = false;
+    }
+  }
+
+  atualizarResumoFluxoEmpresa();
+  renderizarEmpresasCotas();
+  const rotuloFluxo = obterDescricaoFluxoDetalhada(fluxo);
+  anunciarNvda(`${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} para ${emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
+  alert(
+    `${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} com sucesso!` +
+    (gravouRemoto ? '\nSincronizado no Supabase (acesso remoto liberado).' : '\nAtenção: salvo localmente, verifique a conexão com o Supabase.')
+  );
+};
+
 </script>
 </body>
 </html>

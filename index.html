@@ -3,585 +3,1046 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RH Sem Limites — Conexão Humana, Inclusão e Oportunidades</title>
+  <title>RH Sem Limites</title>
   <style>
     :root {
-      --primary: #0a66c2;
-      --primary-dark: #004182;
+      --primary: #1a5f7a;
+      --primary-dark: #134255;
       --accent: #2e7d32;
-      --bg-color: #f3f2ef;
+      --warning-orange: #e67e22;
+      --bg-color: #f7f5f0;
       --card-bg: #ffffff;
-      --text-color: #191919;
-      --muted: #4b5563;
-      --border-color: #e0e0e0;
-      --focus-outline: #0a66c2;
+      --text-color: #2c3e50;
+      --border-color: #e2ddd5;
+      --focus-outline: #2a75d3;
     }
 
     * { box-sizing: border-box; }
 
-    body.high-contrast {
-      --bg-color: #000000;
-      --card-bg: #121212;
-      --text-color: #ffeb3b;
-      --muted: #fff176;
-      --primary: #ffeb3b;
-      --primary-dark: #fbc02d;
-      --border-color: #ffeb3b;
-      --accent: #00e676;
-    }
-
     body {
-      margin: 0;
-      font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg-color);
+      font-family: Arial, sans-serif;
+      background-color: var(--bg-color);
       color: var(--text-color);
       line-height: 1.6;
-      font-size: var(--base-font-size, 1rem);
-    }
-
-    .container { max-width: 1020px; margin: 0 auto; padding: 20px 14px 48px; }
-
-    .topbar {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 16px 20px;
+      margin: 0;
+      padding: 0;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      flex-direction: column;
+      min-height: 100vh;
     }
 
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-color); }
-    .brand h1 { margin: 0; font-size: 1.35rem; color: var(--primary-dark); }
-    .brand p { margin: 0; font-size: 0.88rem; color: var(--muted); }
-
-    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    .btn {
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      color: #fff;
-      background: var(--primary);
-    }
-    .btn:hover, .btn:focus { background: var(--primary-dark); outline: 3px solid var(--focus-outline); }
-    .btn-accent { background: var(--accent); }
-    .btn-accent:hover, .btn-accent:focus { background: #1f5c23; }
-    .btn-ghost { background: #eef2f6; color: var(--text-color); border: 1px solid #cbd5e1; }
-    .btn-ghost:hover, .btn-ghost:focus { background: #e2e8f0; }
-
-    .hero {
-      margin-top: 20px;
+    .container {
+      max-width: 480px;
+      margin: 20px auto;
       background: var(--card-bg);
-      border: 1px solid var(--border-color);
+      padding: 25px 20px;
       border-radius: 14px;
-      padding: 28px 24px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    }
-    .hero h2 { margin: 0 0 10px; font-size: 1.75rem; color: var(--primary-dark); }
-    .hero p { margin: 0 0 18px; color: var(--muted); max-width: 760px; }
-
-    .grid-3 {
-      margin-top: 22px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
-    }
-
-    .card {
-      background: var(--card-bg);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      text-align: center;
+      width: 90%;
       border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
     }
-    .card h3 { margin: 0 0 8px; color: var(--primary-dark); font-size: 1.12rem; }
 
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.68);
+    .logo-container {
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 16px;
-      z-index: 1200;
-    }
-    .modal-box {
-      width: 100%;
-      max-width: 470px;
-      background: var(--card-bg);
-      color: var(--text-color);
-      border: 2px solid var(--primary);
-      border-radius: 12px;
-      padding: 22px;
-      max-height: 92vh;
-      overflow-y: auto;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      margin-bottom: 15px;
     }
 
-    .perfil-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
-    .perfil-btn {
-      padding: 10px 12px;
+    .logo-img {
+      max-width: 200px;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+    }
+
+    h1 {
+      color: var(--accent);
+      font-size: 1.4rem;
+      margin-top: 0;
+      margin-bottom: 25px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      background-color: var(--primary);
+      color: white;
+      font-weight: bold;
+      font-size: 1.05rem;
+      border: none;
       border-radius: 8px;
-      border: 2px solid var(--border-color);
-      background: #f8fafc;
+      cursor: pointer;
+      transition: background 0.3s;
+      text-decoration: none;
+      text-align: center;
+    }
+
+    .btn-primeiro-acesso {
+      background-color: #ffffff;
+      color: var(--primary-dark);
+      border: 2px solid var(--warning-orange);
+    }
+
+    .btn-primeiro-acesso::before {
+      content: "●";
+      color: var(--warning-orange);
+      font-size: 1.2rem;
+      margin-right: 8px;
+    }
+
+    .btn:hover, .btn:focus {
+      background-color: var(--primary-dark);
+      color: white;
+      outline: 3px solid var(--focus-outline);
+    }
+
+    .btn-primeiro-acesso:hover, .btn-primeiro-acesso:focus {
+      background-color: var(--warning-orange);
+      color: white;
+      border-color: var(--warning-orange);
+    }
+
+    .box-opcao {
+      background: #faf8f5;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 18px;
+      margin-top: 14px;
+      text-align: left;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 4px;
+      font-size: 0.95rem;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 1rem;
+      background: #ffffff;
       color: var(--text-color);
-      font-weight: 700;
+    }
+
+    .form-group input:focus {
+      outline: 3px solid var(--focus-outline);
+    }
+
+    .senha-acoes {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .btn-mostrar-senha {
+      background: #ffffff;
+      color: var(--primary-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
       cursor: pointer;
     }
-    .perfil-btn.ativo {
-      border-color: var(--primary);
-      background: #e8f1fb;
-      color: var(--primary-dark);
+
+    .btn-mostrar-senha:hover,
+    .btn-mostrar-senha:focus {
+      background: #f0f4f8;
+      outline: 2px solid var(--focus-outline);
     }
 
-    label { display: block; font-weight: 700; font-size: 0.92rem; margin-top: 10px; }
-    input[type="text"], input[type="email"], input[type="password"] {
-      width: 100%;
-      padding: 11px 12px;
-      margin-top: 5px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 1rem;
-      background: var(--card-bg);
-      color: var(--text-color);
+    .radios-tipo {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
-    .aviso-info {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 8px;
-      background: #e8f4fd;
-      border: 1px solid #90cdf4;
-      color: #0c4a6e;
-      font-size: 0.92rem;
-    }
-    .aviso-ok {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 8px;
-      background: #e8f5e9;
-      border: 1px solid #81c784;
-      color: #1b5e20;
-      font-size: 0.92rem;
-    }
-    .aviso-erro {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 8px;
-      background: #fdecea;
-      border: 1px solid #f5c2c7;
-      color: #842029;
-      font-size: 0.92rem;
+    .radios-tipo label {
+      font-weight: bold;
+      cursor: pointer;
     }
 
-    .link-btn {
+    .status-registro {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: var(--accent);
+      background-color: #e8f5e9;
+      border: 1px solid #a5d6a7;
+    }
+
+    .aviso-confirmacao-email {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 6px;
+      background-color: #fff8e1;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      font-size: 0.92rem;
+      font-weight: bold;
+    }
+
+    .aviso-erro-login {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background-color: #fdecea;
+      border: 1px solid #c62828;
+      color: #8e1b1b;
+      font-size: 0.92rem;
+      font-weight: bold;
+    }
+
+    .box-canais-recuperacao {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 6px;
+      background-color: #f4f8fc;
+      border: 1px solid #c5d9ed;
+      font-size: 0.9rem;
+    }
+
+    footer {
+      margin-top: auto;
+      padding: 16px;
+      text-align: center;
+      background-color: #ffffff;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .link-sub {
+      color: var(--primary);
+      text-decoration: underline;
+      font-weight: bold;
       background: none;
       border: none;
-      color: var(--primary-dark);
-      font-weight: 700;
-      text-decoration: underline;
+      font-size: 1rem;
       cursor: pointer;
       padding: 0;
-      margin-top: 10px;
-      font-size: 0.92rem;
+    }
+
+    .link-sub:focus {
+      outline: 2px solid var(--focus-outline);
     }
 
     .sr-only {
-      position: absolute; width: 1px; height: 1px; overflow: hidden;
-      clip: rect(0,0,0,0); white-space: nowrap;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
-    .hidden { display: none !important; }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div id="statusAcessibilidade" class="sr-only" role="status" aria-live="polite"></div>
 
-  <main class="container">
-    <header class="topbar">
-      <div class="brand">
-        <img src="logo.jpg" alt="Logo RH Sem Limites">
-        <div>
-          <h1>RH Sem Limites</h1>
-          <p>Pessoas antes de resultados • Inclusão e onboarding</p>
-        </div>
-      </div>
-      <div class="actions-row">
-        <button type="button" class="btn btn-ghost" onclick="alternarContraste()">Contraste</button>
-        <button type="button" class="btn btn-ghost" onclick="ajustarFonte(0.1)">A+</button>
-        <button type="button" class="btn btn-ghost" onclick="ajustarFonte(-0.1)">A-</button>
-        <button type="button" class="btn" onclick="abrirModalAuth('login')">Entrar</button>
-        <button type="button" class="btn btn-accent" onclick="abrirModalAuth('cadastro')">Primeiro Acesso</button>
-      </div>
-    </header>
+<main class="container">
+  <div id="avisoAcessibilidadeIndex" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <section class="hero">
-      <h2>Conectando talentos, empresas e o Método Profissional Anjo</h2>
-      <p>
-        Faça seu login como <strong>Candidato</strong> ou <strong>Empresa</strong>, ou inicie seu cadastro no primeiro acesso.
-        Seus dados de entrada já acompanham o formulário para evitar retrabalho.
-      </p>
-      <div class="actions-row">
-        <button type="button" class="btn" onclick="abrirModalAuth('login', 'candidato')">Login Candidato</button>
-        <button type="button" class="btn" onclick="abrirModalAuth('login', 'empresa')">Login Empresa</button>
-        <button type="button" class="btn btn-accent" onclick="abrirModalAuth('cadastro', 'candidato')">Cadastrar Candidato</button>
-        <button type="button" class="btn btn-accent" onclick="abrirModalAuth('cadastro', 'empresa')">Cadastrar Empresa</button>
-      </div>
-    </section>
-
-    <section class="grid-3">
-      <article class="card">
-        <h3>Candidatos</h3>
-        <p>Trilha de preparação, vagas filtradas por estado/cidade e currículo com apoio da Jardi.</p>
-        <button type="button" class="btn" onclick="abrirModalAuth('login', 'candidato')">Acessar Painel</button>
-      </article>
-      <article class="card">
-        <h3>Empresas</h3>
-        <p>Publicação de vagas, triagem, Método Profissional Anjo e gestão de planos.</p>
-        <button type="button" class="btn" onclick="abrirModalAuth('login', 'empresa')">Acessar Painel</button>
-      </article>
-      <article class="card">
-        <h3>Administração</h3>
-        <p>Acompanhe cadastros, vagas, candidaturas e solicitações sincronizadas no Supabase.</p>
-        <a class="btn btn-ghost" href="painel-adm.html">Abrir Painel ADM</a>
-      </article>
-    </section>
-  </main>
-
-  <!-- MODAL AUTENTICAÇÃO / PRIMEIRO ACESSO / ESQUECI A SENHA -->
-  <div id="modalAuth" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalAuth">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <h2 id="tituloModalAuth" style="margin:0; color:var(--primary-dark); font-size:1.25rem;">Entrar</h2>
-        <button type="button" class="btn btn-ghost" onclick="fecharModalAuth()">Fechar</button>
-      </div>
-
-      <div class="perfil-switch" role="tablist" aria-label="Escolha o tipo de acesso">
-        <button type="button" id="btnPerfilCandidato" class="perfil-btn ativo" onclick="selecionarPerfilAuth('candidato')">Candidato</button>
-        <button type="button" id="btnPerfilEmpresa" class="perfil-btn" onclick="selecionarPerfilAuth('empresa')">Empresa</button>
-      </div>
-
-      <!-- FORM LOGIN -->
-      <form id="formLoginAuth" onsubmit="executarLogin(event)">
-        <label id="labelDocLogin" for="docLogin">CPF do Candidato</label>
-        <input type="text" id="docLogin" required autocomplete="username" placeholder="000.000.000-00">
-
-        <label for="emailLogin">E-mail</label>
-        <input type="email" id="emailLogin" required autocomplete="email" placeholder="seuemail@exemplo.com">
-
-        <label for="senhaLogin">Senha</label>
-        <input type="password" id="senhaLogin" required autocomplete="current-password" placeholder="Digite sua senha">
-
-        <div class="actions-row" style="margin-top:16px;">
-          <button type="submit" id="btnSubmitLogin" class="btn" style="flex:1;">Entrar no Painel</button>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <button type="button" class="link-btn" onclick="abrirModalAuth('recuperar')">Esqueci a senha</button>
-          <button type="button" class="link-btn" onclick="abrirModalAuth('cadastro')">Primeiro acesso? Cadastrar</button>
-        </div>
-      </form>
-
-      <!-- FORM PRIMEIRO ACESSO / CADASTRO -->
-      <form id="formCadastroAuth" class="hidden" onsubmit="executarPrimeiroAcesso(event)">
-        <label id="labelDocCadastro" for="docCadastro">CPF do Candidato</label>
-        <input type="text" id="docCadastro" required placeholder="000.000.000-00">
-
-        <label for="emailCadastro">E-mail</label>
-        <input type="email" id="emailCadastro" required placeholder="seuemail@exemplo.com">
-
-        <label for="senhaCadastro">Senha</label>
-        <input type="password" id="senhaCadastro" required minlength="6" placeholder="Crie uma senha (mín. 6 caracteres)">
-
-        <div class="actions-row" style="margin-top:16px;">
-          <button type="submit" id="btnSubmitCadastro" class="btn btn-accent" style="flex:1;">Salvar e Continuar Cadastro</button>
-        </div>
-
-        <button type="button" class="link-btn" onclick="abrirModalAuth('login')">Já tenho conta — Fazer login</button>
-      </form>
-
-      <!-- FORM ESQUECI A SENHA -->
-      <form id="formRecuperarAuth" class="hidden" onsubmit="executarEsqueciSenha(event)">
-        <p style="margin:0 0 8px; font-size:0.92rem; color:var(--muted);">
-          Informe o e-mail cadastrado para receber o link de redefinição enviado pelo <strong>Supabase e RH Sem Limites</strong>.
-        </p>
-        <label for="emailRecuperar">E-mail cadastrado</label>
-        <input type="email" id="emailRecuperar" required placeholder="seuemail@exemplo.com">
-
-        <div class="actions-row" style="margin-top:16px;">
-          <button type="submit" id="btnSubmitRecuperar" class="btn" style="flex:1;">Enviar link de recuperação</button>
-        </div>
-
-        <button type="button" class="link-btn" onclick="abrirModalAuth('login')">Voltar para o login</button>
-      </form>
-
-      <div id="feedbackAuth" class="hidden" role="status" aria-live="polite"></div>
-    </div>
+  <div class="logo-container">
+    <img src="logo.jpg" alt="Logotipo da RH Sem Limites" class="logo-img">
   </div>
 
-  <script>
-    const SUPABASE_URL = "https://desahpmpvmvulacvjcsl.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7";
-    const CNPJ_REFERENCIA_EMPRESA = "61156979000186";
+  <h1>BEM-VINDO À RH SEM LIMITES</h1>
 
-    let modoAuthAtual = "login";
-    let perfilAuthAtual = "candidato";
-    let fonteAtual = 1;
-    let supabaseClient = null;
+  <div class="btn-group">
+    <button type="button" id="btnLogin" class="btn" aria-expanded="false" onclick="mostrarLogin()">Fazer Login</button>
+    <button type="button" id="btnPrimeiroAcesso" class="btn btn-primeiro-acesso" aria-expanded="false" onclick="mostrarPrimeiroAcesso()">Primeiro Acesso / Cadastre-se</button>
+  </div>
 
-    function obterSupabase() {
-      if (supabaseClient) return supabaseClient;
-      let url = SUPABASE_URL;
-      let key = SUPABASE_ANON_KEY;
-      try {
-        const cfg = JSON.parse(localStorage.getItem("rhSemLimites_configSistema") || "null");
-        if (cfg?.supabaseUrl) url = cfg.supabaseUrl.trim();
-        if (cfg?.supabaseAnonKey) key = cfg.supabaseAnonKey.trim();
-      } catch (e) {}
-      if (window.supabase?.createClient && url && key) {
-        supabaseClient = window.supabase.createClient(url, key);
+  <!-- LOGIN: APENAS PERFIL (CANDIDATO/EMPRESA) + E-MAIL + SENHA (SEM CPF/CNPJ) -->
+  <div id="boxLogin" class="box-opcao hidden" role="region" aria-label="Formulário de Login">
+    <h3>Acesse sua conta</h3>
+    <div class="radios-tipo">
+      <label><input type="radio" name="tipoLogin" value="candidato" checked onchange="mudarFormLogin('candidato')"> Candidato</label>
+      <label><input type="radio" name="tipoLogin" value="empresa" onchange="mudarFormLogin('empresa')"> Empresa</label>
+    </div>
+
+    <form id="formLogin" onsubmit="acaoLogin(event)">
+      <div class="form-group">
+        <label for="campoEmailLogin" id="labelEmailLogin">E-mail do Candidato *</label>
+        <input type="email" id="campoEmailLogin" placeholder="seuemail@exemplo.com" autocomplete="email" required aria-required="true" oninput="limparAvisosLogin()">
+      </div>
+
+      <div class="form-group">
+        <label for="campoSenhaLogin">Senha *</label>
+        <input type="password" id="campoSenhaLogin" autocomplete="current-password" required aria-required="true" oninput="limparAvisosLogin()">
+        <div class="senha-acoes">
+          <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('campoSenhaLogin', this)">👁️ Mostrar Senha</button>
+          <button type="button" class="link-sub" style="font-size: 0.9rem;" onclick="abrirRecuperarSenha()">Esqueci a senha</button>
+        </div>
+      </div>
+
+      <button type="submit" id="btnEntrarLogin" class="btn">Entrar</button>
+      <div id="msgConfirmacaoEmailLogin" class="aviso-confirmacao-email hidden" role="status"></div>
+      <p id="msgErroLogin" class="aviso-erro-login hidden" role="alert"></p>
+      <div id="atalhoCadastroLogin" class="hidden" style="margin-top: 10px; text-align: center;">
+        <button type="button" class="link-sub" onclick="irParaPrimeiroAcessoComEmail()">Ir para Primeiro Acesso / Cadastre-se</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- PRIMEIRO ACESSO: ESCOLHA -> CPF OU CNPJ + E-MAIL + SENHA -->
+  <div id="boxPrimeiroAcesso" class="box-opcao hidden" role="region" aria-label="Opções de Cadastro">
+    <h3>1º Escolha o tipo de cadastro:</h3>
+    <div class="radios-tipo">
+      <label><input type="radio" name="tipoCadastro" value="candidato" onchange="escolherCategoriaCadastro('candidato')"> Candidato (CPF)</label>
+      <label><input type="radio" name="tipoCadastro" value="empresa" onchange="escolherCategoriaCadastro('empresa')"> Empresa (CNPJ)</label>
+    </div>
+
+    <div id="blocoCredenciaisPrimeiroAcesso" class="hidden">
+      <h3 id="tituloCredenciaisCadastro">2º Preencha seu documento, e-mail e senha:</h3>
+      <form id="formPrimeiroAcessoCredenciais" onsubmit="salvarCredenciaisPrimeiroAcesso(event)">
+        <div class="form-group">
+          <label for="cadDocumento" id="labelCadDocumento">CPF *</label>
+          <input type="text" id="cadDocumento" placeholder="000.000.000-00" inputmode="numeric" oninput="formatarDocumentoCadastro(this)" required>
+        </div>
+
+        <div class="form-group">
+          <label for="cadEmail" id="labelCadEmail">E-mail *</label>
+          <input type="email" id="cadEmail" placeholder="seuemail@exemplo.com" autocomplete="email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="cadSenha">Senha *</label>
+          <input type="password" id="cadSenha" placeholder="Crie uma senha (mín. 6 caracteres)" minlength="6" autocomplete="new-password" required>
+          <div class="senha-acoes">
+            <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('cadSenha', this)">👁️ Mostrar Senha</button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnRegistrarAcesso" class="btn" style="background-color: var(--accent);">Registrar e Prosseguir</button>
+        <div id="msgConfirmacaoEmailCadastro" class="aviso-confirmacao-email hidden" role="status"></div>
+        <p id="msgRegistroPrimeiroAcesso" class="status-registro hidden" role="status"></p>
+      </form>
+
+      <div id="blocoProsseguirCadastro" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <a href="candidato.html" id="linkProsseguirCadastro" class="btn">Continuar para o Formulário Completo</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p>Dúvidas, suporte ou parcerias? <button type="button" class="link-sub" onclick="abrirFaleConosco()">Fale Conosco</button></p>
+  <p style="margin-top: 8px; font-size: 0.85rem;"><button type="button" class="link-sub" style="font-size: 0.85rem; color: #666;" onclick="abrirAdmin()">🔒 Área Restrita / ADM</button></p>
+</footer>
+
+<!-- MODAL FALE CONOSCO -->
+<div id="modalFaleConosco" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloFaleConosco" style="position: fixed; top: 10%; left: 5%; right: 5%; max-width: 450px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+  <h3 id="tituloFaleConosco">Fale Conosco - RH Sem Limites</h3>
+  <form action="https://formsubmit.co/rhsemlimites2024@gmail.com" method="POST">
+    <input type="hidden" name="_subject" value="Novo Contato pelo Site - RH Sem Limites">
+    <input type="hidden" name="_captcha" value="false">
+    <div class="form-group">
+      <label for="nomeContato">Nome *</label>
+      <input type="text" id="nomeContato" name="name" required>
+    </div>
+    <div class="form-group">
+      <label for="emailContato">E-mail *</label>
+      <input type="email" id="emailContato" name="email" required>
+    </div>
+    <div class="form-group">
+      <label for="whatsContato">WhatsApp *</label>
+      <input type="tel" id="whatsContato" name="whatsapp" required>
+    </div>
+    <div class="form-group">
+      <label for="msgContato">Mensagem *</label>
+      <input type="text" id="msgContato" name="message" required>
+    </div>
+    <button type="submit" class="btn">Enviar Mensagem</button>
+    <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharFaleConosco()">Fechar</button>
+  </form>
+</div>
+
+<!-- MODAL RECUPERAÇÃO DE SENHA -->
+<div id="modalRecuperarSenha" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloRecuperarSenha" style="position: fixed; top: 8%; left: 5%; right: 5%; max-width: 440px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-height: 85vh; overflow-y: auto;">
+  <h3 id="tituloRecuperarSenha">Recuperar Acesso / Senha</h3>
+  <p id="instrucaoRecuperacao" style="font-size: 0.9rem; color: #555;">Informe o <strong>e-mail cadastrado</strong>. Enviaremos um link de redefinição de senha para o seu e-mail:</p>
+
+  <form onsubmit="enviarRecuperacaoSenha(event)">
+    <div class="form-group" id="grupoEmailRecuperacao">
+      <label for="emailRecuperacao">E-mail cadastrado *</label>
+      <input type="email" id="emailRecuperacao" placeholder="seuemail@exemplo.com" required>
+    </div>
+
+    <div id="blocoContatoEncontrado" class="box-canais-recuperacao hidden">
+      <p id="resumoContatoUsuario" style="margin: 0 0 6px 0; font-weight: bold; color: var(--primary-dark);"></p>
+      <p id="detalhesCanaisUsuario" style="margin: 0; font-size: 0.86rem; color: #333;"></p>
+    </div>
+
+    <div id="blocoRedefinirSenhaUsuario" class="form-group hidden" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
+      <label for="novaSenhaUsuario">Nova Senha *</label>
+      <input type="password" id="novaSenhaUsuario" placeholder="Digite sua nova senha (mín. 6 caracteres)" minlength="6">
+      <div class="senha-acoes">
+        <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('novaSenhaUsuario', this)">👁️ Mostrar Senha</button>
+      </div>
+    </div>
+
+    <button type="submit" id="btnSalvarRecuperacao" class="btn" style="background-color: var(--accent);">Enviar Link de Recuperação</button>
+    <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharRecuperarSenha()">Cancelar</button>
+  </form>
+</div>
+
+<!-- MODAL ADMIN -->
+<div id="modalAdmin" class="box-opcao hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalAdmin" style="position: fixed; top: 15%; left: 5%; right: 5%; max-width: 400px; margin: auto; background: white; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+  <h3 id="tituloModalAdmin">Acesso Restrito - Administrador</h3>
+  <form onsubmit="acessarPainelAdmin(event)">
+    <div class="form-group">
+      <label for="usuarioAdmin">E-mail do Administrador *</label>
+      <input type="email" id="usuarioAdmin" placeholder="seuemail@exemplo.com" autocomplete="username" required>
+    </div>
+    <div class="form-group">
+      <label for="senhaAdmin">Senha de Acesso ADM *</label>
+      <input type="password" id="senhaAdmin" placeholder="Digite a senha" autocomplete="current-password" required>
+      <div class="senha-acoes">
+        <button type="button" class="btn-mostrar-senha" onclick="alternarSenha('senhaAdmin', this)">👁️ Mostrar Senha</button>
+        <button type="button" class="link-sub" style="font-size: 0.9rem;" onclick="abrirRecuperarSenhaAdmin()">Esqueci a senha</button>
+      </div>
+    </div>
+    <button type="submit" id="btnEntrarAdmin" class="btn" style="background-color: var(--primary-dark);">Entrar no ADM</button>
+    <button type="button" class="btn btn-primeiro-acesso" style="margin-top: 8px;" onclick="fecharAdmin()">Cancelar</button>
+  </form>
+</div>
+
+<script>
+  const SUPABASE_URL_PADRAO = 'https://desahpmpvmvulacvjcsl.supabase.co';
+  const SUPABASE_ANON_KEY_PADRAO = 'sb_publishable_e-uQY4q3GJqA_yHJOBrgoQ_0gR_-Fq7';
+  const REDIRECT_URL_PADRAO = 'https://www.rhsemlimites.com.br/';
+  const EMAIL_ADMIN_PADRAO = 'odacirsilveira79@gmail.com';
+  const CHAVE_PENDENTE_RECUPERACAO = 'rhSemLimites_recuperacaoPendente';
+
+  const MENSAGEM_CONFIRMACAO_EMAIL =
+    'Login necessita de confirmação via e-mail. Foi enviado um e-mail de confirmação na sua caixa de entrada ou spam. Confirme o e-mail e volte aqui com seu e-mail e senha para ter acesso.';
+
+  let categoriaCadastroSelecionada = null;
+  let supabaseClientInstance = null;
+  let modoRecuperacaoAdmin = false;
+  let modoRedefinirAposLink = false;
+  let usuarioRecuperacaoCache = null;
+
+  function obterConfigSupabase() {
+    let url = SUPABASE_URL_PADRAO;
+    let key = SUPABASE_ANON_KEY_PADRAO;
+    try {
+      const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || 'null');
+      if (cfg && typeof cfg.supabaseUrl === 'string' && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+      if (cfg && typeof cfg.supabaseAnonKey === 'string' && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+    } catch (e) {}
+    return { url, key };
+  }
+
+  function obterClienteSupabase() {
+    if (supabaseClientInstance) return supabaseClientInstance;
+    const { url, key } = obterConfigSupabase();
+    if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
+      supabaseClientInstance = window.supabase.createClient(url, key);
+      if (supabaseClientInstance.auth && typeof supabaseClientInstance.auth.onAuthStateChange === 'function') {
+        supabaseClientInstance.auth.onAuthStateChange(function (event, session) {
+          if (event === 'PASSWORD_RECOVERY') {
+            ativarModoNovaSenhaPeloLink(session && session.user ? session.user.email : '');
+          }
+        });
       }
-      return supabaseClient;
     }
+    return supabaseClientInstance;
+  }
 
-    function somenteDigitos(v) {
-      return String(v || "").replace(/\D/g, "");
+  function falarIndex(texto) {
+    const el = document.getElementById('avisoAcessibilidadeIndex');
+    if (!el) return;
+    el.textContent = '';
+    setTimeout(() => { el.textContent = texto; }, 35);
+  }
+
+  function limparAvisosLogin() {
+    const errEl = document.getElementById('msgErroLogin');
+    const confEl = document.getElementById('msgConfirmacaoEmailLogin');
+    const atalho = document.getElementById('atalhoCadastroLogin');
+    if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+    if (confEl) { confEl.textContent = ''; confEl.classList.add('hidden'); }
+    if (atalho) atalho.classList.add('hidden');
+  }
+
+  function exibirErroLogin(mensagem, mostrarAtalhoCadastro) {
+    limparAvisosLogin();
+    const el = document.getElementById('msgErroLogin');
+    const atalho = document.getElementById('atalhoCadastroLogin');
+    if (el) { el.textContent = mensagem; el.classList.remove('hidden'); }
+    if (atalho) atalho.classList.toggle('hidden', !mostrarAtalhoCadastro);
+    falarIndex(mensagem);
+  }
+
+  function exibirConfirmacaoEmail(alvoId, email) {
+    const el = document.getElementById(alvoId);
+    if (!el) return;
+    el.textContent = email
+      ? `${MENSAGEM_CONFIRMACAO_EMAIL} (${email})`
+      : MENSAGEM_CONFIRMACAO_EMAIL;
+    el.classList.remove('hidden');
+    falarIndex(el.textContent);
+  }
+
+  function formatarCPF(valor) {
+    const d = String(valor || '').replace(/\D/g, '').slice(0, 11);
+    return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  }
+
+  function formatarCNPJ(valor) {
+    const d = String(valor || '').replace(/\D/g, '').slice(0, 14);
+    return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/^(\d{2})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3/$4').replace(/^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d{1,2})$/, '$1.$2.$3/$4-$5');
+  }
+
+  function formatarDocumentoCadastro(input) {
+    input.value = categoriaCadastroSelecionada === 'empresa' ? formatarCNPJ(input.value) : formatarCPF(input.value);
+  }
+
+  function alternarSenha(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '🙈 Ocultar Senha';
+    } else {
+      input.type = 'password';
+      btn.textContent = '👁️ Mostrar Senha';
     }
+  }
 
-    function falar(msg) {
-      const el = document.getElementById("statusAcessibilidade");
-      if (!el) return;
-      el.textContent = "";
-      setTimeout(() => { el.textContent = msg; }, 30);
-    }
+  function mostrarLogin() {
+    limparAvisosLogin();
+    document.getElementById('boxLogin').classList.remove('hidden');
+    document.getElementById('boxPrimeiroAcesso').classList.add('hidden');
+    document.getElementById('btnLogin').setAttribute('aria-expanded', 'true');
+    document.getElementById('btnPrimeiroAcesso').setAttribute('aria-expanded', 'false');
+    const tipo = document.querySelector('input[name="tipoLogin"]:checked')?.value || 'candidato';
+    mudarFormLogin(tipo);
+    document.getElementById('campoEmailLogin').focus();
+  }
 
-    function alternarContraste() {
-      document.body.classList.toggle("high-contrast");
-    }
+  function mostrarPrimeiroAcesso(tipoPreSelecionado, emailPrePreenchido) {
+    document.getElementById('boxPrimeiroAcesso').classList.remove('hidden');
+    document.getElementById('boxLogin').classList.add('hidden');
+    document.getElementById('btnPrimeiroAcesso').setAttribute('aria-expanded', 'true');
+    document.getElementById('btnLogin').setAttribute('aria-expanded', 'false');
 
-    function ajustarFonte(delta) {
-      fonteAtual = Math.min(1.3, Math.max(0.9, Number((fonteAtual + delta).toFixed(1))));
-      document.documentElement.style.fontSize = fonteAtual + "rem";
-    }
-
-    function mostrarFeedback(tipo, html) {
-      const el = document.getElementById("feedbackAuth");
-      el.className = tipo === "ok" ? "aviso-ok" : (tipo === "erro" ? "aviso-erro" : "aviso-info");
-      el.innerHTML = html;
-      el.classList.remove("hidden");
-    }
-
-    function limparFeedback() {
-      const el = document.getElementById("feedbackAuth");
-      el.className = "hidden";
-      el.innerHTML = "";
-    }
-
-    function selecionarPerfilAuth(perfil) {
-      perfilAuthAtual = perfil === "empresa" ? "empresa" : "candidato";
-      const isEmp = perfilAuthAtual === "empresa";
-
-      document.getElementById("btnPerfilCandidato").classList.toggle("ativo", !isEmp);
-      document.getElementById("btnPerfilEmpresa").classList.toggle("ativo", isEmp);
-
-      const rotuloDoc = isEmp ? "CNPJ da Empresa" : "CPF do Candidato";
-      const placeholderDoc = isEmp ? "61.156.979/0001-86" : "000.000.000-00";
-
-      document.getElementById("labelDocLogin").textContent = rotuloDoc;
-      document.getElementById("docLogin").placeholder = placeholderDoc;
-
-      document.getElementById("labelDocCadastro").textContent = rotuloDoc;
-      document.getElementById("docCadastro").placeholder = placeholderDoc;
-    }
-
-    function abrirModalAuth(modo, perfilOpcional) {
-      modoAuthAtual = modo || "login";
-      if (perfilOpcional) selecionarPerfilAuth(perfilOpcional);
-      limparFeedback();
-
-      const formLogin = document.getElementById("formLoginAuth");
-      const formCad = document.getElementById("formCadastroAuth");
-      const formRec = document.getElementById("formRecuperarAuth");
-      const titulo = document.getElementById("tituloModalAuth");
-
-      formLogin.classList.toggle("hidden", modoAuthAtual !== "login");
-      formCad.classList.toggle("hidden", modoAuthAtual !== "cadastro");
-      formRec.classList.toggle("hidden", modoAuthAtual !== "recuperar");
-
-      if (modoAuthAtual === "cadastro") titulo.textContent = "Primeiro Acesso";
-      else if (modoAuthAtual === "recuperar") titulo.textContent = "Esqueci a Senha";
-      else titulo.textContent = "Entrar";
-
-      document.getElementById("modalAuth").classList.remove("hidden");
-      falar(titulo.textContent + " aberto.");
-    }
-
-    function fecharModalAuth() {
-      document.getElementById("modalAuth").classList.add("hidden");
-    }
-
-    function salvarPreCadastroLocal(perfil, docDigitos, email, senha) {
-      const payload = {
-        perfil,
-        documento: docDigitos,
-        documentoDigitos: docDigitos,
-        email: email.trim().toLowerCase(),
-        senha,
-        preenchidoEmIndex: true,
-        atualizadoEm: new Date().toISOString()
-      };
-      sessionStorage.setItem("rhSemLimites_preCadastro", JSON.stringify(payload));
-      localStorage.setItem("rhSemLimites_usuarioLogado", JSON.stringify(payload));
-
-      if (perfil === "empresa") {
-        const empAtual = JSON.parse(localStorage.getItem("rhSemLimites_empresaAtiva") || "{}");
-        const mesclada = { ...empAtual, cnpj: docDigitos, cnpjNormalizado: docDigitos, email: payload.email, senha };
-        localStorage.setItem("rhSemLimites_empresaAtiva", JSON.stringify(mesclada));
-      } else {
-        const candAtual = JSON.parse(localStorage.getItem("rhSemLimites_candidatoAtivo") || "{}");
-        const mesclado = { ...candAtual, cpf: docDigitos, cpfNormalizado: docDigitos, email: payload.email, senha };
-        localStorage.setItem("rhSemLimites_candidatoAtivo", JSON.stringify(mesclado));
+    if (tipoPreSelecionado === 'empresa' || tipoPreSelecionado === 'candidato') {
+      const radio = document.querySelector(`input[name="tipoCadastro"][value="${tipoPreSelecionado}"]`);
+      if (radio) radio.checked = true;
+      escolherCategoriaCadastro(tipoPreSelecionado);
+      if (emailPrePreenchido) {
+        document.getElementById('cadEmail').value = emailPrePreenchido;
       }
-      return payload;
+    }
+  }
+
+  function irParaPrimeiroAcessoComEmail() {
+    const tipoLogin = document.querySelector('input[name="tipoLogin"]:checked')?.value || 'candidato';
+    const emailAtual = document.getElementById('campoEmailLogin').value.trim();
+    mostrarPrimeiroAcesso(tipoLogin, emailAtual);
+  }
+
+  function mudarFormLogin(tipo) {
+    limparAvisosLogin();
+    const label = document.getElementById('labelEmailLogin');
+    if (label) {
+      label.textContent = tipo === 'empresa' ? 'E-mail da Empresa *' : 'E-mail do Candidato *';
+    }
+  }
+
+  function escolherCategoriaCadastro(tipo) {
+    categoriaCadastroSelecionada = tipo;
+    const labelDoc = document.getElementById('labelCadDocumento');
+    const inputDoc = document.getElementById('cadDocumento');
+    const linkProsseguir = document.getElementById('linkProsseguirCadastro');
+
+    document.getElementById('msgConfirmacaoEmailCadastro').classList.add('hidden');
+    document.getElementById('msgRegistroPrimeiroAcesso').classList.add('hidden');
+    document.getElementById('blocoProsseguirCadastro').classList.add('hidden');
+
+    if (tipo === 'empresa') {
+      labelDoc.textContent = 'CNPJ *';
+      inputDoc.placeholder = '00.000.000/0000-00';
+      inputDoc.value = formatarCNPJ(inputDoc.value);
+      linkProsseguir.href = 'empresa.html';
+      linkProsseguir.textContent = 'Continuar para o Cadastro da Empresa';
+    } else {
+      labelDoc.textContent = 'CPF *';
+      inputDoc.placeholder = '000.000.000-00';
+      inputDoc.value = formatarCPF(inputDoc.value);
+      linkProsseguir.href = 'candidato.html';
+      linkProsseguir.textContent = 'Continuar para o Cadastro do Candidato';
     }
 
-    async function sincronizarPerfilSupabase(perfil, docDigitos, email, authUserId) {
-      const client = obterSupabase();
-      if (!client) return false;
-      const agora = new Date().toISOString();
-      const emailLimpo = email.trim().toLowerCase();
-      try {
-        if (perfil === "empresa") {
-          const registroEmp = {
-            id: "emp_" + (docDigitos || Date.now()),
-            cnpj: docDigitos,
-            email: emailLimpo,
-            atualizado_em: agora,
-            dados_json: { cnpj: docDigitos, cnpjNormalizado: docDigitos, email: emailLimpo, atualizadoEm: agora }
-          };
-          const { error } = await client.from("empresas").upsert(registroEmp, { onConflict: "cnpj" });
-          return !error;
-        } else {
-          const registroCand = {
-            id: "cand_" + (docDigitos || Date.now()),
-            cpf: docDigitos,
-            cpf_normalizado: docDigitos || null,
-            email: emailLimpo,
-            atualizado_em: agora,
-            dados_json: { cpf: docDigitos, cpfNormalizado: docDigitos, email: emailLimpo, atualizadoEm: agora }
-          };
-          if (authUserId) registroCand.user_id = authUserId;
-          const { error } = await client.from("candidatos").upsert(registroCand, { onConflict: "id" });
-          return !error;
+    document.getElementById('blocoCredenciaisPrimeiroAcesso').classList.remove('hidden');
+    inputDoc.focus();
+  }
+
+  async function vincularPerfilNoSupabase(tipo, docDigitos, email, userId) {
+    const client = obterClienteSupabase();
+    if (!client) return null;
+    const tabela = tipo === 'empresa' ? 'empresas' : 'candidatos';
+    const docFormatado = tipo === 'empresa' ? formatarCNPJ(docDigitos) : formatarCPF(docDigitos);
+
+    try {
+      if (userId) {
+        const { data } = await client.from(tabela).select('*').eq('user_id', userId).limit(1);
+        if (Array.isArray(data) && data.length > 0) return data[0];
+      }
+      const { data: porEmail } = await client.from(tabela).select('*').eq('email', email).limit(1);
+      if (Array.isArray(porEmail) && porEmail.length > 0) {
+        const row = porEmail[0];
+        if (userId && !row.user_id) {
+          await client.from(tabela).update({ user_id: userId }).eq('id', row.id);
         }
-      } catch (e) {
-        return false;
+        return row;
       }
+      if (docDigitos) {
+        const payload = tipo === 'empresa'
+          ? {
+              id: `emp_${docDigitos}`,
+              user_id: userId || null,
+              cnpj: docDigitos,
+              email,
+              dados_json: { id: `emp_${docDigitos}`, user_id: userId || null, cnpj: docFormatado, cnpjNormalizado: docDigitos, email, tipo: 'empresa' }
+            }
+          : {
+              id: `cand_${docDigitos}`,
+              user_id: userId || null,
+              cpf: docDigitos,
+              cpf_normalizado: docDigitos,
+              email,
+              dados_json: { id: `cand_${docDigitos}`, user_id: userId || null, cpf: docFormatado, cpfNormalizado: docDigitos, email, tipo: 'candidato' }
+            };
+        await client.from(tabela).upsert(payload, { onConflict: 'id' });
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function salvarCredenciaisPrimeiroAcesso(e) {
+    e.preventDefault();
+    if (!categoriaCadastroSelecionada) return;
+
+    const docBruto = document.getElementById('cadDocumento').value.trim();
+    const docDigitos = docBruto.replace(/\D/g, '');
+    const email = document.getElementById('cadEmail').value.trim().toLowerCase();
+    const senha = document.getElementById('cadSenha').value.trim();
+
+    if (categoriaCadastroSelecionada === 'candidato' && docDigitos.length !== 11) {
+      alert('Informe um CPF válido com 11 dígitos.');
+      return;
+    }
+    if (categoriaCadastroSelecionada === 'empresa' && docDigitos.length !== 14) {
+      alert('Informe um CNPJ válido com 14 dígitos.');
+      return;
+    }
+    if (!email || !email.includes('@')) {
+      alert('Informe um e-mail válido.');
+      return;
+    }
+    if (senha.length < 6) {
+      alert('A senha deve ter pelo menos 6 caracteres.');
+      return;
     }
 
-    async function executarPrimeiroAcesso(e) {
-      e.preventDefault();
-      const docDigitos = somenteDigitos(document.getElementById("docCadastro").value) || (perfilAuthAtual === "empresa" ? CNPJ_REFERENCIA_EMPRESA : "");
-      const email = document.getElementById("emailCadastro").value.trim().toLowerCase();
-      const senha = document.getElementById("senhaCadastro").value;
+    const btn = document.getElementById('btnRegistrarAcesso');
+    if (btn) btn.disabled = true;
 
-      salvarPreCadastroLocal(perfilAuthAtual, docDigitos, email, senha);
+    try {
+      const client = obterClienteSupabase();
+      const docFormatado = categoriaCadastroSelecionada === 'empresa' ? formatarCNPJ(docDigitos) : formatarCPF(docDigitos);
 
-      let authUserId = null;
-      const client = obterSupabase();
-      if (client?.auth?.signUp) {
-        try {
-          const { data } = await client.auth.signUp({
-            email,
-            password: senha,
-            options: { data: { perfil: perfilAuthAtual, documento: docDigitos } }
-          });
-          authUserId = data?.user?.id || null;
-        } catch (err) {}
-      }
+      const primeiroAcessoObj = {
+        tipo: categoriaCadastroSelecionada,
+        documento: docFormatado,
+        documentoDigitos: docDigitos,
+        email,
+        registradoEm: new Date().toISOString()
+      };
+      localStorage.setItem('rhSemLimites_primeiroAcesso', JSON.stringify(primeiroAcessoObj));
 
-      await sincronizarPerfilSupabase(perfilAuthAtual, docDigitos, email, authUserId);
+      let userId = null;
+      let precisaConfirmarEmail = false;
 
-      const destino = perfilAuthAtual === "empresa"
-        ? `empresa.html?cnpj=${encodeURIComponent(docDigitos)}&email=${encodeURIComponent(email)}&primeiro_acesso=1`
-        : `candidato.html?cpf=${encodeURIComponent(docDigitos)}&email=${encodeURIComponent(email)}&primeiro_acesso=1`;
+      if (client && client.auth) {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password: senha,
+          options: {
+            emailRedirectTo: REDIRECT_URL_PADRAO,
+            data: {
+              tipo: categoriaCadastroSelecionada,
+              documento_normalizado: docDigitos
+            }
+          }
+        });
 
-      window.location.href = destino;
-    }
-
-    async function executarLogin(e) {
-      e.preventDefault();
-      const docDigitos = somenteDigitos(document.getElementById("docLogin").value) || (perfilAuthAtual === "empresa" ? CNPJ_REFERENCIA_EMPRESA : "");
-      const email = document.getElementById("emailLogin").value.trim().toLowerCase();
-      const senha = document.getElementById("senhaLogin").value;
-      const client = obterSupabase();
-
-      let authUserId = null;
-      if (client?.auth?.signInWithPassword) {
-        try {
-          const { data, error } = await client.auth.signInWithPassword({ email, password: senha });
-          if (error) {
-            const msgLower = String(error.message || "").toLowerCase();
-            if (msgLower.includes("confirm") || msgLower.includes("email not confirmed")) {
-              mostrarFeedback(
-                "info",
-                "Solicitamos confirmação no seu e-mail (enviado por <strong>Supabase e RH Sem Limites</strong>, não é spam). Clique no link de confirmação, volte aqui e faça seu login normal."
-              );
+        if (error) {
+          const msgLower = String(error.message || '').toLowerCase();
+          if (msgLower.includes('already') || msgLower.includes('registered')) {
+            const loginRes = await client.auth.signInWithPassword({ email, password: senha });
+            if (!loginRes.error && loginRes.data && loginRes.data.user) {
+              userId = loginRes.data.user.id;
+            } else if (String(loginRes.error && loginRes.error.message || '').toLowerCase().includes('confirm')) {
+              precisaConfirmarEmail = true;
+            } else {
+              alert('Este e-mail já está cadastrado. Use "Fazer Login" ou "Esqueci a senha".');
               return;
             }
           } else {
-            authUserId = data?.user?.id || null;
-          }
-        } catch (err) {}
-      }
-
-      salvarPreCadastroLocal(perfilAuthAtual, docDigitos, email, senha);
-      await sincronizarPerfilSupabase(perfilAuthAtual, docDigitos, email, authUserId);
-
-      const destino = perfilAuthAtual === "empresa"
-        ? `painel-empresa_2.html?cnpj=${encodeURIComponent(docDigitos)}&email=${encodeURIComponent(email)}`
-        : `painel-candidato_2.html?cpf=${encodeURIComponent(docDigitos)}&email=${encodeURIComponent(email)}`;
-
-      window.location.href = destino;
-    }
-
-    async function executarEsqueciSenha(e) {
-      e.preventDefault();
-      const email = document.getElementById("emailRecuperar").value.trim().toLowerCase();
-      const client = obterSupabase();
-
-      if (client?.auth?.resetPasswordForEmail) {
-        try {
-          const { error } = await client.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.origin + window.location.pathname
-          });
-          if (error) {
-            mostrarFeedback("erro", "Não foi possível enviar agora: " + error.message);
+            alert('Não foi possível registrar no Supabase: ' + error.message);
             return;
           }
-          mostrarFeedback(
-            "ok",
-            "Enviamos o link de redefinição para <strong>" + email + "</strong> (remetente: <strong>Supabase e RH Sem Limites</strong>). Após alterar, volte aqui para entrar."
-          );
-          return;
-        } catch (err) {}
+        } else if (data && data.user) {
+          userId = data.user.id;
+          precisaConfirmarEmail = !data.session;
+        }
       }
 
-      mostrarFeedback("info", "Solicitação registrada. Verifique sua caixa de entrada e spam.");
+      await vincularPerfilNoSupabase(categoriaCadastroSelecionada, docDigitos, email, userId);
+
+      const baseHref = categoriaCadastroSelecionada === 'empresa' ? 'empresa.html' : 'candidato.html';
+      const qs = new URLSearchParams({
+        tipo: categoriaCadastroSelecionada,
+        documento: docDigitos,
+        email
+      });
+      const destino = `${baseHref}?${qs.toString()}`;
+      document.getElementById('linkProsseguirCadastro').href = destino;
+
+      if (precisaConfirmarEmail) {
+        exibirConfirmacaoEmail('msgConfirmacaoEmailCadastro', email);
+        document.getElementById('blocoProsseguirCadastro').classList.remove('hidden');
+        return;
+      }
+
+      const msg = document.getElementById('msgRegistroPrimeiroAcesso');
+      msg.textContent = 'Acesso registrado! Redirecionando para o formulário completo...';
+      msg.classList.remove('hidden');
+      window.location.href = destino;
+    } finally {
+      if (btn) btn.disabled = false;
     }
-  </script>
+  }
+
+  async function resolverDestinoPorSupabase(tipo, user, email) {
+    const client = obterClienteSupabase();
+    const tabela = tipo === 'empresa' ? 'empresas' : 'candidatos';
+    let registro = null;
+
+    if (client) {
+      try {
+        if (user && user.id) {
+          const { data } = await client.from(tabela).select('*').eq('user_id', user.id).limit(1);
+          if (Array.isArray(data) && data.length > 0) registro = data[0];
+        }
+        if (!registro && email) {
+          const { data } = await client.from(tabela).select('*').eq('email', email).limit(1);
+          if (Array.isArray(data) && data.length > 0) {
+            registro = data[0];
+            if (user && user.id && !registro.user_id) {
+              await client.from(tabela).update({ user_id: user.id }).eq('id', registro.id);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    const dadosJson = (registro && registro.dados_json && typeof registro.dados_json === 'object') ? registro.dados_json : {};
+    const docDigitos = String(
+      (registro && (registro.cnpj || registro.cpf_normalizado || registro.cpf)) ||
+      dadosJson.cnpjNormalizado || dadosJson.cpfNormalizado || dadosJson.cnpj || dadosJson.cpf || ''
+    ).replace(/\D/g, '');
+
+    const sessao = {
+      tipo,
+      user_id: user ? user.id : null,
+      email,
+      documentoDigitos: docDigitos,
+      cpfNormalizado: tipo === 'candidato' ? docDigitos : '',
+      cnpjNormalizado: tipo === 'empresa' ? docDigitos : '',
+      autenticadoEm: new Date().toISOString()
+    };
+    localStorage.setItem('rhSemLimites_sessaoAtiva', JSON.stringify(sessao));
+    localStorage.setItem('rhSemLimites_usuarioLogado', JSON.stringify(sessao));
+
+    if (tipo === 'empresa') {
+      const qs = new URLSearchParams();
+      if (docDigitos) qs.set('cnpj', docDigitos);
+      if (email) qs.set('email', email);
+      window.location.href = `painel-empresa.html${qs.toString() ? '?' + qs.toString() : ''}`;
+    } else {
+      const qs = new URLSearchParams();
+      if (docDigitos) qs.set('cpf', docDigitos);
+      if (email) qs.set('email', email);
+      window.location.href = `painel-candidato.html${qs.toString() ? '?' + qs.toString() : ''}`;
+    }
+  }
+
+  async function acaoLogin(e) {
+    e.preventDefault();
+    limparAvisosLogin();
+
+    const tipo = document.querySelector('input[name="tipoLogin"]:checked')?.value || 'candidato';
+    const email = document.getElementById('campoEmailLogin').value.trim().toLowerCase();
+    const senha = document.getElementById('campoSenhaLogin').value;
+
+    if (!email || !email.includes('@')) {
+      exibirErroLogin('Informe um e-mail válido para entrar.', false);
+      return;
+    }
+    if (!senha) {
+      exibirErroLogin('Digite sua senha para entrar.', false);
+      return;
+    }
+
+    const client = obterClienteSupabase();
+    if (!client || !client.auth) {
+      exibirErroLogin('Serviço de autenticação indisponível no momento.', false);
+      return;
+    }
+
+    const btn = document.getElementById('btnEntrarLogin');
+    if (btn) btn.disabled = true;
+
+    try {
+      const { data, error } = await client.auth.signInWithPassword({ email, password: senha });
+
+      if (error) {
+        const msgLower = String(error.message || '').toLowerCase();
+        if (msgLower.includes('email not confirmed') || msgLower.includes('confirm')) {
+          exibirConfirmacaoEmail('msgConfirmacaoEmailLogin', email);
+          return;
+        }
+        exibirErroLogin('E-mail ou senha incorretos, ou conta ainda não cadastrada.', true);
+        return;
+      }
+
+      if (!data || !data.user || !data.session) {
+        exibirConfirmacaoEmail('msgConfirmacaoEmailLogin', email);
+        return;
+      }
+
+      await resolverDestinoPorSupabase(tipo, data.user, email);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function abrirFaleConosco() {
+    document.getElementById('modalFaleConosco').classList.remove('hidden');
+    document.getElementById('nomeContato').focus();
+  }
+
+  function fecharFaleConosco() {
+    document.getElementById('modalFaleConosco').classList.add('hidden');
+  }
+
+  function ativarModoNovaSenhaPeloLink(emailSessao) {
+    modoRecuperacaoAdmin = false;
+    modoRedefinirAposLink = true;
+    usuarioRecuperacaoCache = { email: String(emailSessao || '').trim().toLowerCase() };
+
+    document.getElementById('tituloRecuperarSenha').textContent = 'Definir Nova Senha';
+    document.getElementById('instrucaoRecuperacao').textContent = 'Link de recuperação confirmado. Digite sua nova senha abaixo:';
+    document.getElementById('grupoEmailRecuperacao').classList.add('hidden');
+    document.getElementById('emailRecuperacao').required = false;
+    document.getElementById('blocoContatoEncontrado').classList.add('hidden');
+    document.getElementById('blocoRedefinirSenhaUsuario').classList.remove('hidden');
+    document.getElementById('novaSenhaUsuario').required = true;
+    document.getElementById('btnSalvarRecuperacao').textContent = 'Salvar Nova Senha';
+    document.getElementById('modalRecuperarSenha').classList.remove('hidden');
+    document.getElementById('novaSenhaUsuario').focus();
+  }
+
+  function verificarRetornoLinkRecuperacaoNaUrl() {
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    if (hash.includes('type=recovery') || search.includes('type=recovery') || (search.includes('code=') && localStorage.getItem(CHAVE_PENDENTE_RECUPERACAO))) {
+      let pendente = null;
+      try { pendente = JSON.parse(localStorage.getItem(CHAVE_PENDENTE_RECUPERACAO) || 'null'); } catch (e) {}
+      ativarModoNovaSenhaPeloLink(pendente && pendente.email ? pendente.email : '');
+    }
+  }
+
+  function abrirRecuperarSenha() {
+    modoRecuperacaoAdmin = false;
+    modoRedefinirAposLink = false;
+    document.getElementById('tituloRecuperarSenha').textContent = 'Recuperar Acesso / Senha';
+    document.getElementById('instrucaoRecuperacao').innerHTML = 'Informe o <strong>e-mail cadastrado</strong>. Enviaremos um link de redefinição de senha:';
+    document.getElementById('grupoEmailRecuperacao').classList.remove('hidden');
+    document.getElementById('emailRecuperacao').required = true;
+    document.getElementById('emailRecuperacao').value = document.getElementById('campoEmailLogin')?.value.trim() || '';
+    document.getElementById('blocoRedefinirSenhaUsuario').classList.add('hidden');
+    document.getElementById('novaSenhaUsuario').required = false;
+    document.getElementById('blocoContatoEncontrado').classList.add('hidden');
+    document.getElementById('btnSalvarRecuperacao').textContent = 'Enviar Link de Recuperação';
+    document.getElementById('modalRecuperarSenha').classList.remove('hidden');
+    document.getElementById('emailRecuperacao').focus();
+  }
+
+  function abrirRecuperarSenhaAdmin() {
+    modoRecuperacaoAdmin = true;
+    modoRedefinirAposLink = false;
+    fecharAdmin();
+    document.getElementById('tituloRecuperarSenha').textContent = 'Recuperar Senha do Administrador';
+    document.getElementById('instrucaoRecuperacao').textContent = 'Informe o e-mail do administrador cadastrado no Supabase:';
+    document.getElementById('grupoEmailRecuperacao').classList.remove('hidden');
+    document.getElementById('emailRecuperacao').required = true;
+    document.getElementById('emailRecuperacao').value = EMAIL_ADMIN_PADRAO;
+    document.getElementById('blocoRedefinirSenhaUsuario').classList.add('hidden');
+    document.getElementById('novaSenhaUsuario').required = false;
+    document.getElementById('blocoContatoEncontrado').classList.add('hidden');
+    document.getElementById('btnSalvarRecuperacao').textContent = 'Enviar Link de Recuperação ADM';
+    document.getElementById('modalRecuperarSenha').classList.remove('hidden');
+    document.getElementById('emailRecuperacao').focus();
+  }
+
+  function fecharRecuperarSenha() {
+    modoRecuperacaoAdmin = false;
+    modoRedefinirAposLink = false;
+    document.getElementById('modalRecuperarSenha').classList.add('hidden');
+  }
+
+  async function enviarRecuperacaoSenha(e) {
+    e.preventDefault();
+    const client = obterClienteSupabase();
+    const btn = document.getElementById('btnSalvarRecuperacao');
+    if (btn) btn.disabled = true;
+
+    try {
+      if (modoRedefinirAposLink) {
+        const novaSenha = document.getElementById('novaSenhaUsuario').value;
+        if (!novaSenha || novaSenha.length < 6) {
+          alert('Digite uma nova senha com pelo menos 6 caracteres.');
+          return;
+        }
+        if (client && client.auth && typeof client.auth.updateUser === 'function') {
+          const { error } = await client.auth.updateUser({ password: novaSenha });
+          if (error) {
+            alert('Não foi possível atualizar a senha: ' + error.message);
+            return;
+          }
+          await client.auth.signOut();
+        }
+        localStorage.removeItem(CHAVE_PENDENTE_RECUPERACAO);
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        alert('Nova senha cadastrada com sucesso! Agora faça login com seu e-mail e nova senha.');
+        fecharRecuperarSenha();
+        mostrarLogin();
+        return;
+      }
+
+      const email = document.getElementById('emailRecuperacao').value.trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        alert('Informe um e-mail válido.');
+        return;
+      }
+      if (!client || !client.auth) {
+        alert('Serviço de recuperação indisponível.');
+        return;
+      }
+
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL_PADRAO });
+      if (error) {
+        alert('Não foi possível enviar o link agora: ' + error.message);
+        return;
+      }
+
+      localStorage.setItem(CHAVE_PENDENTE_RECUPERACAO, JSON.stringify({ email, enviadoEm: new Date().toISOString() }));
+      document.getElementById('resumoContatoUsuario').textContent = 'Link de recuperação enviado';
+      document.getElementById('detalhesCanaisUsuario').textContent =
+        'Confira sua caixa de entrada e spam. Ao clicar no link, você voltará para definir sua nova senha.';
+      document.getElementById('blocoContatoEncontrado').classList.remove('hidden');
+      alert('Link de recuperação enviado! Confira sua caixa de entrada e spam.');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function abrirAdmin() {
+    document.getElementById('usuarioAdmin').value = EMAIL_ADMIN_PADRAO;
+    document.getElementById('senhaAdmin').value = '';
+    document.getElementById('modalAdmin').classList.remove('hidden');
+    document.getElementById('senhaAdmin').focus();
+  }
+
+  function fecharAdmin() {
+    document.getElementById('modalAdmin').classList.add('hidden');
+    document.getElementById('senhaAdmin').value = '';
+  }
+
+  async function acessarPainelAdmin(e) {
+    e.preventDefault();
+    const email = document.getElementById('usuarioAdmin').value.trim().toLowerCase();
+    const senha = document.getElementById('senhaAdmin').value;
+    const client = obterClienteSupabase();
+    if (!client || !client.auth) return;
+
+    const btn = document.getElementById('btnEntrarAdmin');
+    if (btn) btn.disabled = true;
+    try {
+      const { data, error } = await client.auth.signInWithPassword({ email, password: senha });
+      if (error || !data || !data.session) {
+        alert('E-mail ou senha incorretos.');
+        return;
+      }
+      sessionStorage.setItem('rhSemLimites_masterLogado', 'true');
+      window.location.href = 'painel-administrador.html';
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  obterClienteSupabase();
+  verificarRetornoLinkRecuperacaoNaUrl();
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      if (!document.getElementById('modalFaleConosco').classList.contains('hidden')) fecharFaleConosco();
+      else if (!document.getElementById('modalRecuperarSenha').classList.contains('hidden')) fecharRecuperarSenha();
+      else if (!document.getElementById('modalAdmin').classList.contains('hidden')) fecharAdmin();
+    }
+  });
+</script>
+
 </body>
 </html>

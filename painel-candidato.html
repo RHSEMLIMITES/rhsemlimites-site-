@@ -50,6 +50,7 @@
     body.high-contrast .btn-sugestao-cidade,
     body.high-contrast .nvda-jardi-painel,
     body.high-contrast .apoio-sanfona-panel,
+    body.high-contrast .notif-box,
     body.high-contrast .btn-acess {
       background-color: var(--surface-soft);
       color: var(--text-color);
@@ -168,6 +169,70 @@
       margin-top: 0;
       border-bottom: 2px solid var(--primary);
       padding-bottom: 8px;
+    }
+
+    .notif-box {
+      background: #eef5fc;
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .notif-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .notif-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 14px;
+    }
+
+    .notif-lista {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0 0;
+    }
+
+    .notif-item {
+      background: var(--card-bg);
+      border-left: 4px solid var(--accent);
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      border-radius: 4px;
+      font-size: 0.92rem;
+    }
+
+    .notif-item.lida {
+      border-left-color: #9ca3af;
+      opacity: 0.85;
+    }
+
+    .vaga-card.vaga-nova {
+      border-left-color: var(--accent);
+      background: #f4fbf5;
+    }
+
+    .tag-nova-vaga {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      vertical-align: middle;
     }
 
     .jardi-box {
@@ -585,6 +650,7 @@
         CANDIDATURAS: "rhSemLimites_candidaturas",
         CONFIG_SISTEMA: "rhSemLimites_configSistema",
         CONFIG_MASTER: "rhSemLimites_configMaster",
+        JARDI_CONFIG: "rhSemLimites_jardiConfig",
         EMPRESA_ATIVA: "rhSemLimites_empresaAtiva"
       };
 
@@ -597,8 +663,12 @@
         let key = SUPABASE_ANON_KEY_PADRAO;
         try {
           const cfg = JSON.parse(localStorage.getItem(CHAVES.CONFIG_SISTEMA) || "null");
-          if (cfg && typeof cfg.supabaseUrl === "string" && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
-          if (cfg && typeof cfg.supabaseAnonKey === "string" && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+          if (cfg) {
+            if (typeof cfg.supabase_url === "string" && cfg.supabase_url.trim()) url = cfg.supabase_url.trim();
+            else if (typeof cfg.supabaseUrl === "string" && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+            if (typeof cfg.supabase_anon_key === "string" && cfg.supabase_anon_key.trim()) key = cfg.supabase_anon_key.trim();
+            else if (typeof cfg.supabaseAnonKey === "string" && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+          }
         } catch (e) {}
         if (global.supabase && typeof global.supabase.createClient === "function" && url && key) {
           clienteSupabase = global.supabase.createClient(url, key);
@@ -643,21 +713,23 @@
         const cidade = String(vagaBruta.cidade || emp.cidade || "").trim();
         const bairro = String(vagaBruta.bairro || emp.bairro || "").trim();
         const titulo = String(vagaBruta.titulo || vagaBruta.cargo || "").trim();
-        const publicoAfirmativo = String(vagaBruta.publicoAfirmativo || "geral").trim();
+        const publicoAfirmativo = String(vagaBruta.publicoAfirmativo || vagaBruta.foco || "geral").trim();
 
         const somentePcd = Boolean(
+          vagaBruta.pcd ||
           vagaBruta.somentePcd ||
           publicoAfirmativo === "pcd" ||
           publicoAfirmativo === "aprendiz_pcd"
         );
 
         const jovemAprendiz = Boolean(
+          vagaBruta.menor_aprendiz ||
           vagaBruta.jovemAprendiz ||
           publicoAfirmativo === "aprendiz" ||
           publicoAfirmativo === "aprendiz_pcd"
         );
 
-        const criadaEm = vagaBruta.criadaEm || new Date().toISOString();
+        const criadaEm = vagaBruta.criado_em || vagaBruta.criadaEm || new Date().toISOString();
         const duracaoDias = Number(vagaBruta.duracaoDias || 60);
         const expiraEm = vagaBruta.expiraEm || new Date(new Date(criadaEm).getTime() + duracaoDias * 86400000).toISOString();
 
@@ -666,8 +738,9 @@
           id: vagaBruta.id || ("vaga_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
           titulo,
           cargo: titulo,
-          empresa: String(vagaBruta.empresa || vagaBruta.nomeEmpresa || emp.nomeFantasia || emp.razaoSocial || "Empresa Parceira").trim(),
-          empresaCnpj: String(vagaBruta.empresaCnpj || vagaBruta.empresa_cnpj || emp.cnpjNormalizado || emp.cnpj || "").replace(/\D/g, ""),
+          empresa: String(vagaBruta.empresa || vagaBruta.nomeEmpresa || emp.nome_fantasia || emp.nomeFantasia || emp.razao_social || emp.razaoSocial || "Empresa Parceira").trim(),
+          empresa_cnpj: String(vagaBruta.empresa_cnpj || vagaBruta.empresaCnpj || emp.cnpj_normalizado || emp.cnpjNormalizado || emp.cnpj || "").replace(/\D/g, ""),
+          empresaCnpj: String(vagaBruta.empresa_cnpj || vagaBruta.empresaCnpj || emp.cnpj_normalizado || emp.cnpjNormalizado || emp.cnpj || "").replace(/\D/g, ""),
           uf,
           estado: uf,
           cidade,
@@ -678,12 +751,16 @@
           jornada: String(vagaBruta.jornada || "").trim(),
           descricao: String(vagaBruta.descricao || "").trim(),
           publicoAfirmativo,
+          pcd: somentePcd,
           somentePcd,
+          menor_aprendiz: jovemAprendiz,
           jovemAprendiz,
           status: vagaBruta.status || "ativa",
+          criado_em: criadaEm,
           criadaEm,
           expiraEm,
-          atualizadaEm: new Date().toISOString()
+          atualizado_em: vagaBruta.atualizado_em || new Date().toISOString(),
+          atualizadaEm: vagaBruta.atualizado_em || new Date().toISOString()
         };
       }
 
@@ -711,7 +788,7 @@
             const prep = prepararVagaParaPortal({
               ...base,
               id: row.id || base.id || ("rem_" + idx),
-              empresaCnpj: row.empresa_cnpj || base.empresaCnpj || ""
+              empresa_cnpj: row.empresa_cnpj || base.empresa_cnpj || base.empresaCnpj || ""
             });
             const existente = mapa.get(String(prep.id)) || {};
             mapa.set(String(prep.id), { ...existente, ...prep });
@@ -751,6 +828,57 @@
         }
       }
 
+      async function sincronizarJardiConfigComSupabase() {
+        const client = obterClienteSupabase();
+        if (!client || typeof client.from !== "function") return null;
+        try {
+          const { data, error } = await client.from("jardi_config").select("*").limit(1);
+          if (error || !Array.isArray(data) || !data.length) return null;
+          const registro = data[0];
+          if (!registro || typeof registro !== "object") return null;
+          localStorage.setItem(CHAVES.JARDI_CONFIG, JSON.stringify(registro));
+          return registro;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function sincronizarCandidaturasDoUsuarioComSupabase(cpfLimpo, emailLimpo, userId) {
+        const client = obterClienteSupabase();
+        const locais = lerArrayLocal(CHAVES.CANDIDATURAS);
+        if (!client || typeof client.from !== "function") return locais;
+        try {
+          let query = client.from("candidaturas").select("*");
+          if (userId) query = query.eq("candidato_user_id", userId);
+          else if (cpfLimpo) query = query.eq("cpf", cpfLimpo);
+          else return locais;
+
+          const { data, error } = await query;
+          if (error || !Array.isArray(data)) return locais;
+
+          const mapa = new Map();
+          locais.forEach((item, i) => {
+            if (!item) return;
+            const k = String(item.id || item.idCandidatura || ("loc_" + i));
+            mapa.set(k, item);
+          });
+          data.forEach((row, i) => {
+            if (!row) return;
+            const base = (row.dados_json && typeof row.dados_json === "object")
+              ? { ...row.dados_json, ...row }
+              : row;
+            const k = String(base.id || base.idCandidatura || ("rem_" + i));
+            mapa.set(k, { ...(mapa.get(k) || {}), ...base });
+          });
+
+          const combinadas = Array.from(mapa.values());
+          salvarArrayLocal(CHAVES.CANDIDATURAS, combinadas);
+          return combinadas;
+        } catch (e) {
+          return locais;
+        }
+      }
+
       function filtrarVagasPorPreferenciasCandidato(vagas, preferencias) {
         const pref = preferencias || {};
         const agora = Date.now();
@@ -780,8 +908,8 @@
             if (modFiltro && modVaga && modFiltro !== modVaga) return false;
           }
 
-          if (pref.somentePcd && !v.somentePcd) return false;
-          if (pref.jovemAprendiz && !v.jovemAprendiz) return false;
+          if (pref.somentePcd && !(v.somentePcd || v.pcd)) return false;
+          if (pref.jovemAprendiz && !(v.jovemAprendiz || v.menor_aprendiz)) return false;
 
           if (pref.palavraChave || pref.cargoDesejado) {
             const termo = normalizarTexto(pref.palavraChave || pref.cargoDesejado);
@@ -798,15 +926,15 @@
         const reg = (candidaturaRef && typeof candidaturaRef === "object") ? candidaturaRef : {};
         const end = (c.endereco && typeof c.endereco === "object") ? c.endereco : {};
 
-        const cpfLimpo = String(c.cpfNormalizado || c.cpf || reg.cpf || "").replace(/\D/g, "");
+        const cpfLimpo = String(c.cpf_normalizado || c.cpfNormalizado || c.cpf || reg.cpf || "").replace(/\D/g, "");
         const cidade = String(c.cidade || end.cidade || reg.cidade || "").trim();
         const uf = String(c.uf || c.estado || end.estado || reg.estado || "").trim().toUpperCase();
-        const possuiPcd = Boolean(c.possuiPcd ?? c.pcd ?? reg.pcd);
+        const possuiPcd = Boolean(c.pcd ?? c.possuiPcd ?? reg.pcd);
         const menorAprendiz = Boolean(c.menorAprendiz ?? c.jovemAprendiz ?? reg.jovemAprendiz);
 
         const profissoesStr = Array.isArray(c.profissoes) && c.profissoes.length
           ? c.profissoes.join(" - ")
-          : "";
+          : (c.profissao || "");
 
         const habilidades = String(
           c.habilidades || c.competencias || profissoesStr || c.cargoDesejado || c.areaAtuacao || ""
@@ -824,6 +952,7 @@
           ...c,
           id: c.id || cpfLimpo || c.email || reg.idCandidatura || ("cand_" + Date.now()),
           cpf: cpfLimpo || c.cpf || "",
+          cpf_normalizado: cpfLimpo || "",
           nome: String(c.nome || c.nomeCompleto || reg.nome || "Candidato(a)").trim(),
           email: String(c.email || reg.email || "").trim(),
           whatsapp: String(c.whatsapp || c.telefone || reg.whatsapp || "").trim(),
@@ -852,14 +981,14 @@
             ]);
 
             if (!resCand.error && Array.isArray(resCand.data) && resCand.data.length > 0) {
-              const nuvemCand = resCand.data.map(r => (r && r.dados_json && typeof r.dados_json === "object") ? r.dados_json : r);
+              const nuvemCand = resCand.data.map(r => (r && r.dados_json && typeof r.dados_json === "object") ? { ...r.dados_json, ...r } : r);
               const mapaCand = new Map();
               candidatosLocais.forEach((item, i) => {
-                const k = String((item && (item.cpfNormalizado || item.cpf || item.email || item.id)) || `lc_${i}`);
+                const k = String((item && (item.cpf_normalizado || item.cpfNormalizado || item.cpf || item.email || item.id)) || `lc_${i}`);
                 mapaCand.set(k, item);
               });
               nuvemCand.forEach((item, i) => {
-                const k = String((item && (item.cpfNormalizado || item.cpf || item.email || item.id)) || `nc_${i}`);
+                const k = String((item && (item.cpf_normalizado || item.cpfNormalizado || item.cpf || item.email || item.id)) || `nc_${i}`);
                 mapaCand.set(k, { ...(mapaCand.get(k) || {}), ...item });
               });
               candidatosLocais = Array.from(mapaCand.values());
@@ -879,17 +1008,17 @@
         const candidaturasDaVaga = todasCandidaturas.filter(item => {
           if (!item || typeof item !== "object") return false;
           const base = (item.dados_json && typeof item.dados_json === "object") ? { ...item, ...item.dados_json } : item;
-          const rId = String(base.vagaId || base.vaga_id || "").trim();
-          const rTitulo = normalizarTexto(base.vagaTitulo || base.vaga_titulo);
+          const rId = String(base.vaga_id || base.vagaId || "").trim();
+          const rTitulo = normalizarTexto(base.vaga_titulo || base.vagaTitulo);
           return (idVaga && rId && rId === idVaga) || (tituloVaga && rTitulo && rTitulo === tituloVaga);
         });
 
         const inscritosPorCandidatura = candidaturasDaVaga.map(reg => {
           const base = (reg.dados_json && typeof reg.dados_json === "object") ? { ...reg, ...reg.dados_json } : reg;
           const cInfo = (base.candidato && typeof base.candidato === "object") ? base.candidato : base;
-          const cpfBusca = String(cInfo.cpfNormalizado || cInfo.cpf || base.cpf || "").replace(/\D/g, "");
+          const cpfBusca = String(cInfo.cpf_normalizado || cInfo.cpfNormalizado || cInfo.cpf || base.cpf || "").replace(/\D/g, "");
           const cadBase = candidatosLocais.find(c => {
-            const bCpf = String((c && (c.cpfNormalizado || c.cpf)) || "").replace(/\D/g, "");
+            const bCpf = String((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf)) || "").replace(/\D/g, "");
             return cpfBusca && bCpf && bCpf === cpfBusca;
           }) || {};
           return normalizarCandidatoParaEmpresa({ ...cadBase, ...cInfo }, base);
@@ -926,6 +1055,8 @@
         prepararVagaParaPortal,
         sincronizarVagasComSupabase,
         sincronizarConfigMasterComSupabase,
+        sincronizarJardiConfigComSupabase,
+        sincronizarCandidaturasDoUsuarioComSupabase,
         filtrarVagasPorPreferenciasCandidato,
         normalizarCandidatoParaEmpresa,
         buscarCandidatosInscritosParaVaga
@@ -962,7 +1093,12 @@
       }, 20);
     }
 
-    function sairDoPainelCandidato() {
+    async function sairDoPainelCandidato() {
+      try {
+        if (window.clienteSupabasePainelCand && window.clienteSupabasePainelCand.auth) {
+          await window.clienteSupabasePainelCand.auth.signOut();
+        }
+      } catch (e) {}
       try {
         localStorage.removeItem('rhSemLimites_candidatoAtivo');
         localStorage.removeItem('rhSemLimites_sessaoAtiva');
@@ -1032,7 +1168,7 @@
       try {
         var cpf = '';
         if (typeof dadosCandidatoAtual !== 'undefined' && dadosCandidatoAtual) {
-          cpf = String(dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento || '').replace(/\D/g, '');
+          cpf = String(dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento || '').replace(/\D/g, '');
         }
         var registro = {
           tipo: tipo,
@@ -1321,6 +1457,26 @@
 
   <section class="section-card">
     <h2>3. Oportunidades Alinhadas ao seu Perfil</h2>
+
+    <div id="painelNotificacoesVagas" class="notif-box" role="region" aria-label="Notificações do quadro de vagas">
+      <div class="notif-topo">
+        <strong>Notificações do Quadro de Vagas</strong>
+        <span id="badgeNotificacoesVagas" class="notif-badge">0 novas</span>
+      </div>
+      <p id="resumoNotificacoesVagas" style="margin: 0 0 8px 0; font-size: 0.92rem;">
+        Nenhuma notificação pendente no momento. Quando novas vagas entrarem, você será avisado aqui.
+      </p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn-action btn-outline" style="padding: 6px 12px; font-size: 0.85rem;" onclick="atualizarQuadroENotificacoesManual()">
+          Atualizar Vagas
+        </button>
+        <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 0.85rem;" onclick="marcarNotificacoesVagasLidas()">
+          Marcar todas como lidas
+        </button>
+      </div>
+      <ul id="listaNotificacoesVagas" class="notif-lista"></ul>
+    </div>
+
     <p id="resumoFiltroVagas" style="font-weight: bold; color: var(--primary-dark); margin-bottom: 10px;">
       Escolha como deseja visualizar as vagas.
     </p>
@@ -1593,6 +1749,9 @@
   const cacheCidadesOrdenadasUf = {};
   let _timerBuscaCidade = null;
   let _ultimaSincronizacaoEdicao = 0;
+  let _canalRealtimeVagas = null;
+  let _canalRealtimeCandidaturas = null;
+  let _usuarioAuthId = '';
 
   window.configADM = {
     urlInstagram: LINK_INSTAGRAM_PADRAO,
@@ -1611,6 +1770,9 @@
   let dadosCandidatoAtual = null;
   window.jardiLiberada = false;
   let vagasPortalCache = [];
+  let notificacoesVagasCache = [];
+  let idsVagasConhecidas = [];
+  let statusCandidaturasConhecidos = {};
   let estadoSanfona = '';
   let cidadeSanfona = '';
   let filtroTodasCidade = false;
@@ -1625,14 +1787,254 @@
     let key = SUPABASE_ANON_KEY_PADRAO_CAND;
     try {
       const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configSistema') || 'null');
-      if (cfg && typeof cfg.supabaseUrl === 'string' && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
-      if (cfg && typeof cfg.supabaseAnonKey === 'string' && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+      if (cfg) {
+        if (typeof cfg.supabase_url === 'string' && cfg.supabase_url.trim()) url = cfg.supabase_url.trim();
+        else if (typeof cfg.supabaseUrl === 'string' && cfg.supabaseUrl.trim()) url = cfg.supabaseUrl.trim();
+        if (typeof cfg.supabase_anon_key === 'string' && cfg.supabase_anon_key.trim()) key = cfg.supabase_anon_key.trim();
+        else if (typeof cfg.supabaseAnonKey === 'string' && cfg.supabaseAnonKey.trim()) key = cfg.supabaseAnonKey.trim();
+      }
     } catch (e) {}
     if (window.supabase && typeof window.supabase.createClient === 'function' && url && key) {
       clienteSupabasePainelCand = window.supabase.createClient(url, key);
+      window.clienteSupabasePainelCand = clienteSupabasePainelCand;
       window.supabaseClient = clienteSupabasePainelCand;
     }
     return clienteSupabasePainelCand;
+  }
+
+  async function resolverSessaoAuthCandidato() {
+    const client = obterClienteSupabasePainelCand();
+    if (!client || !client.auth || typeof client.auth.getSession !== 'function') return '';
+    try {
+      const { data } = await client.auth.getSession();
+      const uid = (data && data.session && data.session.user && data.session.user.id) ? String(data.session.user.id) : '';
+      _usuarioAuthId = uid;
+      return uid;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function obterChaveNotifCandidato() {
+    const base = dadosCandidatoAtual || {};
+    const id = limparDigitos(base.cpf_normalizado || base.cpfNormalizado || base.cpf || '')
+      || String(base.email || _usuarioAuthId || 'geral').trim().toLowerCase();
+    return 'rhSemLimites_notifVagas_' + id;
+  }
+
+  function obterChaveSnapshotVagas() {
+    const base = dadosCandidatoAtual || {};
+    const id = limparDigitos(base.cpf_normalizado || base.cpfNormalizado || base.cpf || '')
+      || String(base.email || _usuarioAuthId || 'geral').trim().toLowerCase();
+    return 'rhSemLimites_vagasVistas_' + id;
+  }
+
+  function carregarEstadoNotificacoesLocal() {
+    try {
+      const rawNotif = JSON.parse(localStorage.getItem(obterChaveNotifCandidato()) || 'null');
+      if (rawNotif && typeof rawNotif === 'object') {
+        notificacoesVagasCache = Array.isArray(rawNotif.lista) ? rawNotif.lista : [];
+        statusCandidaturasConhecidos = (rawNotif.statusCandidaturas && typeof rawNotif.statusCandidaturas === 'object')
+          ? rawNotif.statusCandidaturas
+          : {};
+      } else {
+        notificacoesVagasCache = [];
+        statusCandidaturasConhecidos = {};
+      }
+    } catch (e) {
+      notificacoesVagasCache = [];
+      statusCandidaturasConhecidos = {};
+    }
+
+    try {
+      const rawVistas = JSON.parse(localStorage.getItem(obterChaveSnapshotVagas()) || '[]');
+      idsVagasConhecidas = Array.isArray(rawVistas) ? rawVistas : [];
+    } catch (e) {
+      idsVagasConhecidas = [];
+    }
+  }
+
+  function salvarEstadoNotificacoesLocal() {
+    try {
+      localStorage.setItem(obterChaveNotifCandidato(), JSON.stringify({
+        lista: notificacoesVagasCache.slice(0, 20),
+        statusCandidaturas: statusCandidaturasConhecidos,
+        atualizadoEm: new Date().toISOString()
+      }));
+      localStorage.setItem(obterChaveSnapshotVagas(), JSON.stringify(idsVagasConhecidas.slice(-300)));
+    } catch (e) {}
+  }
+
+  function adicionarNotificacaoVaga(titulo, mensagem, vagaId, anunciar) {
+    const idUnico = 'nv_' + normalizarTexto(vagaId || titulo) + '_' + normalizarTexto(mensagem).slice(0, 24);
+    const jaExiste = notificacoesVagasCache.some(function (n) { return n.id === idUnico && !n.lida; });
+    if (jaExiste) return;
+
+    notificacoesVagasCache.unshift({
+      id: idUnico,
+      vagaId: vagaId || '',
+      titulo: titulo || 'Atualização de Vagas',
+      mensagem: mensagem || '',
+      lida: false,
+      criadaEm: new Date().toISOString()
+    });
+    notificacoesVagasCache = notificacoesVagasCache.slice(0, 20);
+    salvarEstadoNotificacoesLocal();
+    renderizarNotificacoesVagas(Boolean(anunciar));
+  }
+
+  function marcarNotificacoesVagasLidas() {
+    notificacoesVagasCache = notificacoesVagasCache.map(function (n) {
+      return Object.assign({}, n, { lida: true });
+    });
+    salvarEstadoNotificacoesLocal();
+    renderizarNotificacoesVagas(false);
+    falarAviso('Notificações do quadro de vagas marcadas como lidas.');
+  }
+
+  function renderizarNotificacoesVagas(anunciar) {
+    const badge = document.getElementById('badgeNotificacoesVagas');
+    const resumo = document.getElementById('resumoNotificacoesVagas');
+    const lista = document.getElementById('listaNotificacoesVagas');
+    if (!badge || !resumo || !lista) return;
+
+    const naoLidas = notificacoesVagasCache.filter(function (n) { return !n.lida; });
+    badge.textContent = naoLidas.length + (naoLidas.length === 1 ? ' nova' : ' novas');
+
+    if (!notificacoesVagasCache.length) {
+      resumo.textContent = 'Nenhuma notificação pendente no momento. Quando novas vagas entrarem, você será avisado aqui.';
+      lista.innerHTML = '';
+      return;
+    }
+
+    resumo.textContent = naoLidas.length
+      ? ('Você tem ' + naoLidas.length + ' notificação(ões) não lida(s) no quadro de vagas.')
+      : 'Todas as notificações do quadro de vagas foram lidas.';
+
+    lista.innerHTML = notificacoesVagasCache.slice(0, 6).map(function (n) {
+      return '<li class="notif-item ' + (n.lida ? 'lida' : '') + '">'
+        + '<strong>' + escaparHtml(n.titulo) + '</strong>: ' + escaparHtml(n.mensagem)
+        + '</li>';
+    }).join('');
+
+    if (anunciar && naoLidas.length) {
+      falarAviso('Nova notificação no quadro de vagas: ' + naoLidas[0].mensagem);
+    }
+  }
+
+  function avaliarNovidadesVagasECandidaturas(anunciar) {
+    const ativas = (Array.isArray(vagasPortalCache) ? vagasPortalCache : []).filter(function (v) {
+      return v && v.ativa !== false && String(v.status || 'ativa').toLowerCase() !== 'encerrada' && String(v.status || 'ativa').toLowerCase() !== 'inativa' && String(v.status || 'ativa').toLowerCase() !== 'preenchida';
+    });
+
+    const idsAtuais = ativas.map(function (v) { return String(v.id || normalizarTexto(v.titulo || '')); }).filter(Boolean);
+    const primeiraLeitura = idsVagasConhecidas.length === 0;
+
+    if (!primeiraLeitura) {
+      const novas = ativas.filter(function (v) {
+        const idV = String(v.id || normalizarTexto(v.titulo || ''));
+        return idV && idsVagasConhecidas.indexOf(idV) === -1;
+      });
+
+      if (novas.length) {
+        const compativeis = novas.filter(function (v) {
+          const pcdMatch = (dadosCandidatoAtual && (dadosCandidatoAtual.pcd || dadosCandidatoAtual.possuiPcd)) ? vagaEhPcd(v) : false;
+          return pcdMatch || vagaCombinaComMeuCargo(v);
+        });
+        const focoMsg = compativeis.length
+          ? (compativeis.length + ' compatível(is) com seu perfil')
+          : 'confira no mural';
+        adicionarNotificacaoVaga(
+          'Nova vaga no quadro',
+          novas.length + ' nova(s) vaga(s) publicada(s) (' + focoMsg + ').',
+          novas[0].id,
+          anunciar
+        );
+      }
+    }
+
+    idsVagasConhecidas = idsAtuais;
+
+    try {
+      const inscritas = JSON.parse(localStorage.getItem('rhSemLimites_candidaturas') || '[]');
+      if (Array.isArray(inscritas)) {
+        const meuCpf = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || '');
+        inscritas.forEach(function (reg) {
+          if (!reg || typeof reg !== 'object') return;
+          const regCpf = limparDigitos(reg.cpf || (reg.candidato && reg.candidato.cpf) || '');
+          if (meuCpf && regCpf && meuCpf !== regCpf) return;
+          const idInsc = String(reg.id || reg.idCandidatura || reg.vaga_id || reg.vagaId || '');
+          const st = String(reg.status || 'enviada').trim();
+          if (!idInsc) return;
+          const anterior = statusCandidaturasConhecidos[idInsc];
+          if (anterior && anterior !== st) {
+            const tituloV = reg.vaga_titulo || reg.vagaTitulo || 'Vaga';
+            adicionarNotificacaoVaga(
+              'Atualização de candidatura',
+              'Sua candidatura para "' + tituloV + '" mudou para: ' + st + '.',
+              idInsc,
+              anunciar
+            );
+          }
+          statusCandidaturasConhecidos[idInsc] = st;
+        });
+      }
+    } catch (e) {}
+
+    salvarEstadoNotificacoesLocal();
+    renderizarNotificacoesVagas(false);
+  }
+
+  function configurarRealtimeVagasECandidaturas() {
+    const client = obterClienteSupabasePainelCand();
+    if (!client || typeof client.channel !== 'function') return;
+
+    try {
+      if (!_canalRealtimeVagas) {
+        _canalRealtimeVagas = client
+          .channel('rh-vagas-candidato')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'vagas' }, async function () {
+            if (window.RhSincronizacaoEmpresa && typeof window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase === 'function') {
+              await window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase();
+            }
+            carregarVagasDoPortal();
+            avaliarNovidadesVagasECandidaturas(true);
+            renderizarMuralVagas(false);
+          })
+          .subscribe();
+      }
+
+      if (!_canalRealtimeCandidaturas) {
+        _canalRealtimeCandidaturas = client
+          .channel('rh-candidaturas-candidato')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'candidaturas' }, async function () {
+            const cpf = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || '');
+            const email = String((dadosCandidatoAtual && dadosCandidatoAtual.email) || '').trim().toLowerCase();
+            if (window.RhSincronizacaoEmpresa && typeof window.RhSincronizacaoEmpresa.sincronizarCandidaturasDoUsuarioComSupabase === 'function') {
+              await window.RhSincronizacaoEmpresa.sincronizarCandidaturasDoUsuarioComSupabase(cpf, email, _usuarioAuthId);
+            }
+            avaliarNovidadesVagasECandidaturas(true);
+          })
+          .subscribe();
+      }
+    } catch (e) {}
+  }
+
+  async function atualizarQuadroENotificacoesManual() {
+    await resolverSessaoAuthCandidato();
+    if (window.RhSincronizacaoEmpresa) {
+      if (typeof window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase === 'function') {
+        await window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase();
+      }
+      const cpf = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || '');
+      const email = String((dadosCandidatoAtual && dadosCandidatoAtual.email) || '').trim().toLowerCase();
+      if (typeof window.RhSincronizacaoEmpresa.sincronizarCandidaturasDoUsuarioComSupabase === 'function') {
+        await window.RhSincronizacaoEmpresa.sincronizarCandidaturasDoUsuarioComSupabase(cpf, email, _usuarioAuthId);
+      }
+    }
+    carregarVagasDoPortal();
+    avaliarNovidadesVagasECandidaturas(true);
+    renderizarMuralVagas(true);
   }
 
   function lerSolicitacoesLocaisCand() {
@@ -1651,10 +2053,11 @@
   }
 
   async function registrarSolicitacaoAdmCandidato(dados) {
+    await resolverSessaoAuthCandidato();
     const base = dadosCandidatoAtual || {};
     const nomeAutor = dados.autorNome || String(base.nome || '').trim() || 'Candidato(a)';
     const contatoAutor = dados.autorContato || String(base.email || base.telefone || '').trim() || '';
-    const cpfAutor = limparDigitos(dados.autorIdentificador || base.cpfNormalizado || base.cpf || base.documento || '');
+    const cpfAutor = limparDigitos(dados.autorIdentificador || base.cpf_normalizado || base.cpfNormalizado || base.cpf || base.documento || '');
 
     const registro = {
       id: dados.id || ('msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
@@ -1663,6 +2066,7 @@
       autor_nome: nomeAutor,
       autor_contato: contatoAutor,
       autor_identificador: cpfAutor,
+      autor_user_id: _usuarioAuthId || null,
       assunto: dados.assunto || 'Solicitação do Candidato',
       mensagem: String(dados.mensagem || '').trim(),
       destinatario_email: dados.destinatarioEmail || '',
@@ -2005,6 +2409,7 @@
     if (window.RhSincronizacaoEmpresa && typeof window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase === 'function') {
       await window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase();
       carregarVagasDoPortal();
+      avaliarNovidadesVagasECandidaturas(true);
       renderizarMuralVagas(false);
     }
     if (!estadoSanfona) {
@@ -2058,8 +2463,8 @@
 
     listaEl.innerHTML = ranqueadas.map(function (item) {
       const ufRotulo = item.uf || estadoSanfona || 'BR';
-      const cidadeEsc = item.cidade.replace(/'/g, "\\'");
-      const ufEsc = ufRotulo.replace(/'/g, "\\'");
+      const cidadeEsc = item.cidade.replace(/'/g, "\'");
+      const ufEsc = ufRotulo.replace(/'/g, "\'");
       return '<button type="button" class="btn-sugestao-cidade" onclick="selecionarESalvarCidadeSugerida(\'' + cidadeEsc + '\', \'' + ufEsc + '\')">'
         + '<span>Selecionar: <strong>' + escaparHtml(item.cidade) + '</strong></span>'
         + '<span class="tag-uf-sugestao">' + escaparHtml(ufRotulo) + '</span>'
@@ -2102,7 +2507,7 @@
       delete cacheCidadesOrdenadasUf[ufLimpa || 'TODOS'];
     } catch (e) {}
 
-    registrarMetricaGeografica(ufLimpa, cidadeLimpa, limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || ''));
+    registrarMetricaGeografica(ufLimpa, cidadeLimpa, limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || ''));
 
     const statusBancoEl = document.getElementById('statusCidadeSalvaBanco');
     if (statusBancoEl) {
@@ -2185,7 +2590,7 @@
     if (estadoSanfona) {
       filtroTodasCidade = true;
       filtroTodasDisponiveis = false;
-      registrarMetricaGeografica(estadoSanfona, '', limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || ''));
+      registrarMetricaGeografica(estadoSanfona, '', limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || ''));
     } else {
       filtroTodasCidade = false;
     }
@@ -2245,6 +2650,9 @@
         if (String(p || '').trim()) cargos.push(String(p).trim());
       });
     }
+    if (typeof dadosCandidatoAtual.profissao === 'string' && dadosCandidatoAtual.profissao.trim()) {
+      cargos.push(dadosCandidatoAtual.profissao.trim());
+    }
     if (typeof dadosCandidatoAtual.cargoDesejado === 'string' && dadosCandidatoAtual.cargoDesejado.trim()) {
       cargos.push(dadosCandidatoAtual.cargoDesejado.trim());
     }
@@ -2271,35 +2679,42 @@
 
   function montarPacoteCandidaturaParaEmpresa(vagaObj, tituloFallback) {
     const base = dadosCandidatoAtual || {};
-    const cpf = limparDigitos(base.cpfNormalizado || base.cpf || base.documento || '');
+    const cpf = limparDigitos(base.cpf_normalizado || base.cpfNormalizado || base.cpf || base.documento || '');
     const email = String(base.email || '').trim();
     const curriculoSalvo = obterUltimoCurriculoGerado(cpf);
     const tituloVaga = String((vagaObj && (vagaObj.titulo || vagaObj.cargo || vagaObj.nome)) || tituloFallback || 'Oportunidade de Trabalho').trim();
-    const idVaga = String((vagaObj && (vagaObj.id || vagaObj.codigo || vagaObj.vagaId)) || normalizarTexto(tituloVaga)).trim();
-    const empresaCnpj = limparDigitos((vagaObj && (vagaObj.empresaCnpj || vagaObj.empresa_cnpj || vagaObj.cnpj)) || '');
+    const idVaga = String((vagaObj && (vagaObj.id || vagaObj.codigo || vagaObj.vaga_id || vagaObj.vagaId)) || normalizarTexto(tituloVaga)).trim();
+    const empresaCnpj = limparDigitos((vagaObj && (vagaObj.empresa_cnpj || vagaObj.empresaCnpj || vagaObj.cnpj)) || '');
     const nomeEmpresa = String((vagaObj && (vagaObj.empresa || vagaObj.nomeEmpresa)) || 'Empresa Parceira').trim();
+    const idCand = (cpf || 'anon') + '_' + normalizarTexto(idVaga || tituloVaga).replace(/[^a-z0-9]/g, '_');
+    const agoraIso = new Date().toISOString();
 
     return {
-      idCandidatura: (cpf || 'anon') + '_' + normalizarTexto(idVaga || tituloVaga).replace(/[^a-z0-9]/g, '_'),
+      id: idCand,
+      idCandidatura: idCand,
+      vaga_id: idVaga,
       vagaId: idVaga,
+      vaga_titulo: tituloVaga,
       vagaTitulo: tituloVaga,
       empresa: nomeEmpresa,
+      empresa_cnpj: empresaCnpj,
       empresaCnpj: empresaCnpj,
       cpf: cpf,
+      candidato_user_id: _usuarioAuthId || null,
       candidato: {
         cpf: cpf,
         nome: String(base.nome || 'Candidato(a)').trim(),
-        telefone: String(base.telefone || base.fone || base.celular || '').trim(),
+        telefone: String(base.telefone || base.whatsapp || base.fone || base.celular || '').trim(),
         email: email,
         cidade: String((base.endereco && base.endereco.cidade) || base.cidade || '').trim(),
         estado: String((base.endereco && base.endereco.estado) || base.uf || base.estado || '').trim().toUpperCase(),
         escolaridade: String(base.escolaridade || '').trim(),
-        profissoes: Array.isArray(base.profissoes) ? base.profissoes : [],
+        profissoes: Array.isArray(base.profissoes) ? base.profissoes : (base.profissao ? [base.profissao] : []),
         cargoDesejado: String(base.cargoDesejado || '').trim(),
         primeiroEmprego: Boolean(base.primeiroEmprego),
         menorAprendiz: Boolean(base.menorAprendiz),
-        possuiPcd: Boolean(base.possuiPcd),
-        tipoPcd: String(base.tipoPcd || '').trim(),
+        possuiPcd: Boolean(base.pcd || base.possuiPcd),
+        tipoPcd: String(base.tipo_deficiencia || base.tipoPcd || '').trim(),
         exibirPcdCurriculo: Boolean(base.exibirPcdCurriculo || base.mostrarPcdCurriculo || base.mostrarNoCurriculo),
         historicoProfissional: String(base.historicoProfissional || '').trim()
       },
@@ -2307,7 +2722,7 @@
         possuiCurriculo: true,
         tipo: curriculoSalvo.tipo || 'basico',
         resumo: curriculoSalvo.resumo || obterTextoExperienciaCurriculoGratuito(base),
-        geradoEm: curriculoSalvo.geradoEm || new Date().toISOString()
+        geradoEm: curriculoSalvo.geradoEm || agoraIso
       } : {
         possuiCurriculo: false,
         tipo: null,
@@ -2315,7 +2730,8 @@
         geradoEm: null
       },
       status: 'enviada',
-      criadoEm: new Date().toISOString()
+      criado_em: agoraIso,
+      criadoEm: agoraIso
     };
   }
 
@@ -2324,14 +2740,21 @@
       const client = obterClienteSupabasePainelCand();
       if (client && typeof client.from === 'function') {
         const linhaBanco = {
-          id: pacote.idCandidatura,
+          id: pacote.id,
           idCandidatura: pacote.idCandidatura,
-          vaga_id: pacote.vagaId,
-          vaga_titulo: pacote.vagaTitulo,
+          vaga_id: pacote.vaga_id,
+          vagaId: pacote.vagaId,
+          vaga_titulo: pacote.vaga_titulo,
+          vagaTitulo: pacote.vagaTitulo,
           empresa: pacote.empresa,
-          empresa_cnpj: pacote.empresaCnpj || '',
+          empresa_cnpj: pacote.empresa_cnpj || '',
           cpf: pacote.cpf || '',
+          candidato_user_id: _usuarioAuthId || null,
+          candidato: pacote.candidato,
+          curriculoGerado: pacote.curriculoGerado,
           status: pacote.status || 'enviada',
+          criado_em: pacote.criado_em,
+          criadoEm: pacote.criadoEm,
           dados_json: pacote
         };
         const { error } = await client.from('candidaturas').upsert(linhaBanco, { onConflict: 'id' });
@@ -2356,6 +2779,7 @@
   }
 
   async function candidatarVaga(tituloVaga, vagaIndex) {
+    await resolverSessaoAuthCandidato();
     const vagaObj = (typeof vagaIndex === 'number' && vagasPortalCache[vagaIndex]) ? vagasPortalCache[vagaIndex] : null;
     const pacote = montarPacoteCandidaturaParaEmpresa(vagaObj, tituloVaga);
 
@@ -2366,11 +2790,11 @@
     } catch (e) {}
 
     const jaInscrito = lista.some(function (item) {
-      return item && item.idCandidatura === pacote.idCandidatura;
+      return item && (item.id === pacote.id || item.idCandidatura === pacote.idCandidatura);
     });
 
     if (jaInscrito) {
-      const msgDuplicada = 'Você já enviou sua candidatura para "' + pacote.vagaTitulo + '". A empresa já tem seus dados.';
+      const msgDuplicada = 'Você já enviou sua candidatura para "' + pacote.vaga_titulo + '". A empresa já tem seus dados.';
       falarAviso(msgDuplicada);
       alert(msgDuplicada);
       return;
@@ -2382,11 +2806,13 @@
     } catch (e) {}
 
     await persistirCandidaturaNoSupabase(pacote);
+    statusCandidaturasConhecidos[pacote.id] = pacote.status;
+    adicionarNotificacaoVaga('Candidatura enviada', 'Você se candidatou para "' + pacote.vaga_titulo + '".', pacote.vaga_id, false);
 
     const extraCurriculo = pacote.curriculoGerado.possuiCurriculo
       ? ' Seu currículo também foi anexado para facilitar a análise.'
       : ' Seus dados cadastrais foram enviados (currículo não é obrigatório para se candidatar).';
-    const msgSucesso = 'Candidatura registrada para "' + pacote.vagaTitulo + '"!' + extraCurriculo;
+    const msgSucesso = 'Candidatura registrada para "' + pacote.vaga_titulo + '"!' + extraCurriculo;
     falarAviso(msgSucesso);
     alert(msgSucesso);
   }
@@ -2444,6 +2870,10 @@
       return;
     }
 
+    const vagasNaoLidasIds = notificacoesVagasCache
+      .filter(function (n) { return !n.lida && n.vagaId; })
+      .map(function (n) { return String(n.vagaId); });
+
     container.innerHTML = filtradas.map(function (v) {
       const indiceReal = vagasPortalCache.indexOf(v);
       const titulo = v.titulo || v.cargo || v.nome || 'Oportunidade de Trabalho';
@@ -2453,9 +2883,11 @@
       const local = [cidVaga, ufVaga].filter(Boolean).join(' - ') || 'Local a combinar';
       const focoTexto = vagaEhPcd(v) ? 'Vaga Inclusiva / PcD' : (v.foco || v.tipoVaga || 'Oportunidade');
       const desc = v.descricao || v.atividades || 'Consulte os detalhes da oportunidade ao candidatar-se.';
-      const tituloEsc = String(titulo).replace(/'/g, "\\'");
-      return '<article class="vaga-card">'
-        + '<h3>' + escaparHtml(titulo) + '</h3>'
+      const tituloEsc = String(titulo).replace(/'/g, "\'");
+      const ehNova = vagasNaoLidasIds.indexOf(String(v.id || '')) !== -1;
+
+      return '<article class="vaga-card ' + (ehNova ? 'vaga-nova' : '') + '">'
+        + '<h3>' + escaparHtml(titulo) + (ehNova ? '<span class="tag-nova-vaga">NOVA</span>' : '') + '</h3>'
         + '<p class="vaga-meta"><strong>Empresa:</strong> ' + escaparHtml(empresa) + ' • <strong>Local:</strong> ' + escaparHtml(local) + ' • <strong>Perfil:</strong> ' + escaparHtml(focoTexto) + '</p>'
         + '<p style="margin: 0 0 12px 0; font-size: 0.95rem;">' + escaparHtml(desc) + '</p>'
         + '<button type="button" class="btn-action btn-accent" onclick="candidatarVaga(\'' + tituloEsc + '\', ' + indiceReal + ')">Candidatar-me a esta Vaga</button>'
@@ -2485,7 +2917,7 @@
       if (link) {
         return '<a class="btn-action btn-mp" href="' + escaparHtml(link) + '" target="_blank" rel="noopener noreferrer">' + escaparHtml(rotulo) + '</a>';
       }
-      const rotuloEsc = String(rotulo).replace(/'/g, "\\'");
+      const rotuloEsc = String(rotulo).replace(/'/g, "\'");
       return '<button type="button" class="btn-action btn-mp" onclick="alert(\'Opção ' + rotuloEsc + ' ainda sem link configurado no Painel Master.\')">' + escaparHtml(rotulo) + '</button>';
     }).join('');
   }
@@ -2507,6 +2939,13 @@
     window.configADM.urlYoutubeLives = LINK_YOUTUBE_PADRAO;
 
     try {
+      const jardiCfg = JSON.parse(localStorage.getItem('rhSemLimites_jardiConfig') || 'null');
+      if (jardiCfg && jardiCfg.curriculo_prompt) {
+        window.configADM.diretrizCurriculo = String(jardiCfg.curriculo_prompt).trim();
+      }
+    } catch (e) {}
+
+    try {
       const cfg = JSON.parse(localStorage.getItem('rhSemLimites_configMaster') || 'null');
       if (!cfg || typeof cfg !== 'object') {
         renderizarOpcoesDoacao();
@@ -2521,7 +2960,7 @@
       window.configADM.jardiLiberada499 = cfg.jardiLiberada499 === true;
 
       const diretrizCurriculoMaster = (cfg.diretrizesJardiModos && cfg.diretrizesJardiModos.curriculo) || cfg.diretrizesJardi || '';
-      window.configADM.diretrizCurriculo = String(diretrizCurriculoMaster).trim();
+      if (diretrizCurriculoMaster) window.configADM.diretrizCurriculo = String(diretrizCurriculoMaster).trim();
 
       if (cfg.linkInstagram) window.configADM.urlInstagram = String(cfg.linkInstagram).trim();
       if (cfg.linkYoutube) {
@@ -2585,15 +3024,19 @@
   function normalizarRegistroCandidato(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const base = (raw.dados && typeof raw.dados === 'object') ? Object.assign({}, raw.dados, raw) : Object.assign({}, raw);
-    const cpfLimpo = limparDigitos(base.cpfNormalizado || base.cpf || base.documento || base.documentoDigitos || '');
+    const cpfLimpo = limparDigitos(base.cpf_normalizado || base.cpfNormalizado || base.cpf || base.documento || base.documentoDigitos || '');
     const emailLimpo = String(base.emailNormalizado || base.email || '').trim().toLowerCase();
     if (cpfLimpo) {
       base.cpf = base.cpf || cpfLimpo;
+      base.cpf_normalizado = cpfLimpo;
       base.cpfNormalizado = cpfLimpo;
     }
     if (emailLimpo) {
       base.email = base.email || emailLimpo;
       base.emailNormalizado = emailLimpo;
+    }
+    if (base.jardi_liberada === true) {
+      base.jardiLiberada = true;
     }
     if (!base.endereco || typeof base.endereco !== 'object') {
       base.endereco = {
@@ -2614,7 +3057,7 @@
   function mesclarCandidatoNaListaLocal(candidatoObj) {
     const normalizado = normalizarRegistroCandidato(candidatoObj);
     if (!normalizado) return null;
-    const cpfLimpo = limparDigitos(normalizado.cpfNormalizado || normalizado.cpf || '');
+    const cpfLimpo = limparDigitos(normalizado.cpf_normalizado || normalizado.cpfNormalizado || normalizado.cpf || '');
     const emailLimpo = String(normalizado.emailNormalizado || normalizado.email || '').trim().toLowerCase();
     if (!cpfLimpo && !emailLimpo) return normalizado;
 
@@ -2623,7 +3066,7 @@
       const lista = Array.isArray(rawLista) ? rawLista.map(normalizarRegistroCandidato).filter(Boolean) : [];
       let encontrou = false;
       const atualizada = lista.map(function (item) {
-        const iCpf = limparDigitos(item.cpfNormalizado || item.cpf || '');
+        const iCpf = limparDigitos(item.cpf_normalizado || item.cpfNormalizado || item.cpf || '');
         const iEmail = String(item.emailNormalizado || item.email || '').trim().toLowerCase();
         const mesmo = (cpfLimpo && iCpf === cpfLimpo) || (!cpfLimpo && emailLimpo && iEmail === emailLimpo);
         if (mesmo) {
@@ -2642,16 +3085,23 @@
   async function consultarCandidatoNoSupabase(cpfInformado, emailInformado) {
     const cpfLimpo = limparDigitos(cpfInformado || '');
     const emailLimpo = String(emailInformado || '').trim().toLowerCase();
-    if (!cpfLimpo && !emailLimpo) return null;
+    if (!cpfLimpo && !emailLimpo && !_usuarioAuthId) return null;
 
     const client = obterClienteSupabasePainelCand();
     if (!client || typeof client.from !== 'function') return null;
 
     try {
+      if (_usuarioAuthId) {
+        const resUid = await client.from('candidatos').select('*').eq('user_id', _usuarioAuthId).limit(1);
+        if (!resUid.error && Array.isArray(resUid.data) && resUid.data.length) {
+          const r = resUid.data[0];
+          return normalizarRegistroCandidato((r && r.dados_json && typeof r.dados_json === 'object') ? Object.assign({}, r.dados_json, r) : r);
+        }
+      }
       if (cpfLimpo) {
-        const { data, error } = await client.from('candidatos').select('*').eq('cpfNormalizado', cpfLimpo).limit(1);
-        if (!error && Array.isArray(data) && data.length) {
-          const r = data[0];
+        const resSnake = await client.from('candidatos').select('*').eq('cpf_normalizado', cpfLimpo).limit(1);
+        if (!resSnake.error && Array.isArray(resSnake.data) && resSnake.data.length) {
+          const r = resSnake.data[0];
           return normalizarRegistroCandidato((r && r.dados_json && typeof r.dados_json === 'object') ? Object.assign({}, r.dados_json, r) : r);
         }
         const resCpf = await client.from('candidatos').select('*').eq('cpf', cpfLimpo).limit(1);
@@ -2689,8 +3139,8 @@
 
       const cpfInformado = cpfUrl
         || limparDigitos(
-          (sessao && (sessao.cpfNormalizado || sessao.cpf)) ||
-          (ativoSalvo && (ativoSalvo.cpfNormalizado || ativoSalvo.cpf || ativoSalvo.documento)) ||
+          (sessao && (sessao.cpf_normalizado || sessao.cpfNormalizado || sessao.cpf)) ||
+          (ativoSalvo && (ativoSalvo.cpf_normalizado || ativoSalvo.cpfNormalizado || ativoSalvo.cpf || ativoSalvo.documento)) ||
           (logado && (logado.documentoDigitos || logado.documento)) ||
           (edicaoInfo && edicaoInfo.cpf) || ''
         );
@@ -2715,7 +3165,7 @@
       } catch (e) {}
 
       const encontrado = candidatosRegistrados.find(function (c) {
-        const cCpf = limparDigitos((c && (c.cpfNormalizado || c.cpf || c.documento)) || '');
+        const cCpf = limparDigitos((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf || c.documento)) || '');
         const cEmail = String((c && c.email) || '').trim().toLowerCase();
         if (cpfInformado && cCpf === cpfInformado) return true;
         if (!cpfInformado && emailInformado && cEmail === emailInformado) return true;
@@ -2726,13 +3176,13 @@
       let candidatoFinal = null;
 
       if (encontrado && ativoNorm) {
-        const aCpf = limparDigitos(ativoNorm.cpfNormalizado || ativoNorm.cpf || '');
-        const eCpf = limparDigitos(encontrado.cpfNormalizado || encontrado.cpf || '');
+        const aCpf = limparDigitos(ativoNorm.cpf_normalizado || ativoNorm.cpfNormalizado || ativoNorm.cpf || '');
+        const eCpf = limparDigitos(encontrado.cpf_normalizado || encontrado.cpfNormalizado || encontrado.cpf || '');
         candidatoFinal = (aCpf && eCpf && aCpf === eCpf) ? Object.assign({}, encontrado, ativoNorm) : encontrado;
       } else if (encontrado) {
         candidatoFinal = encontrado;
       } else if (ativoNorm && (
-        (cpfInformado && limparDigitos(ativoNorm.cpfNormalizado || ativoNorm.cpf || '') === cpfInformado) ||
+        (cpfInformado && limparDigitos(ativoNorm.cpf_normalizado || ativoNorm.cpfNormalizado || ativoNorm.cpf || '') === cpfInformado) ||
         (!cpfInformado && emailInformado && String(ativoNorm.email || '').trim().toLowerCase() === emailInformado)
       )) {
         candidatoFinal = ativoNorm;
@@ -2759,9 +3209,14 @@
     if ((agora - _ultimaSincronizacaoEdicao) < 500) return;
     _ultimaSincronizacaoEdicao = agora;
 
+    await resolverSessaoAuthCandidato();
+
     if (window.RhSincronizacaoEmpresa) {
       if (typeof window.RhSincronizacaoEmpresa.sincronizarConfigMasterComSupabase === 'function') {
         await window.RhSincronizacaoEmpresa.sincronizarConfigMasterComSupabase();
+      }
+      if (typeof window.RhSincronizacaoEmpresa.sincronizarJardiConfigComSupabase === 'function') {
+        await window.RhSincronizacaoEmpresa.sincronizarJardiConfigComSupabase();
       }
       if (typeof window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase === 'function') {
         await window.RhSincronizacaoEmpresa.sincronizarVagasComSupabase();
@@ -2776,13 +3231,13 @@
     try { edicaoInfo = JSON.parse(sessionStorage.getItem(CHAVE_EDICAO_SESSAO_CAND) || 'null'); } catch (e) {}
 
     const cpfAlvo = cpfUrl
-      || limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || '')
+      || limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf)) || '')
       || limparDigitos((edicaoInfo && edicaoInfo.cpf) || '');
     const emailAlvo = emailUrl
       || String((dadosCandidatoAtual && dadosCandidatoAtual.email) || '').trim().toLowerCase()
       || String((edicaoInfo && edicaoInfo.email) || '').trim().toLowerCase();
 
-    if (cpfAlvo || emailAlvo) {
+    if (cpfAlvo || emailAlvo || _usuarioAuthId) {
       const remoto = await consultarCandidatoNoSupabase(cpfAlvo, emailAlvo);
       if (remoto) {
         dadosCandidatoAtual = mesclarCandidatoNaListaLocal(remoto) || remoto;
@@ -2790,12 +3245,17 @@
         const localAtualizado = carregarCandidatoPorCpfOuNovoUsuario();
         if (localAtualizado) dadosCandidatoAtual = localAtualizado;
       }
+      if (window.RhSincronizacaoEmpresa && typeof window.RhSincronizacaoEmpresa.sincronizarCandidaturasDoUsuarioComSupabase === 'function') {
+        await window.RhSincronizacaoEmpresa.sincronizarCandidaturasDoUsuarioComSupabase(cpfAlvo, emailAlvo, _usuarioAuthId);
+      }
     }
 
+    carregarEstadoNotificacoesLocal();
     sincronizarConfigComAdmin();
     identificarESaudarUsuario();
     carregarEstadoJardi();
     carregarVagasDoPortal();
+    avaliarNovidadesVagasECandidaturas(false);
     renderizarMuralVagas(false);
 
     if (anunciarRetorno && (edicaoInfo || params.get('editado') === '1' || params.get('salvo') === '1')) {
@@ -2813,7 +3273,7 @@
   }
 
   function obterChaveEstadoJardi() {
-    const cpfLimpo = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento)) || '');
+    const cpfLimpo = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento)) || '');
     const identificador = cpfLimpo || (dadosCandidatoAtual && (dadosCandidatoAtual.emailNormalizado || dadosCandidatoAtual.email)) || 'novo_usuario_zerado';
     return 'rhSemLimites_jardiLiberada_' + identificador;
   }
@@ -2839,7 +3299,7 @@
       if (!dadosCandidatoAtual) {
         const ultimo = JSON.parse(localStorage.getItem('rhSemLimites_jardiLiberada_ultimo') || 'null');
         window.jardiLiberada = Boolean(ultimo && ultimo.liberada === true);
-      } else if (dadosCandidatoAtual.jardiLiberada === true || dadosCandidatoAtual.pagamentoJardiConfirmado === true) {
+      } else if (dadosCandidatoAtual.jardi_liberada === true || dadosCandidatoAtual.jardiLiberada === true || dadosCandidatoAtual.pagamentoJardiConfirmado === true) {
         window.jardiLiberada = true;
       } else {
         const raw = localStorage.getItem(obterChaveEstadoJardi());
@@ -2921,17 +3381,22 @@
   }
 
   async function excluirDadosNoSupabase(cpfLimpo, emailLimpo) {
-    if (!cpfLimpo && !emailLimpo) return false;
+    if (!cpfLimpo && !emailLimpo && !_usuarioAuthId) return false;
     try {
       const client = obterClienteSupabasePainelCand();
       if (client && typeof client.from === 'function') {
         if (cpfLimpo) {
           await client.from('candidaturas').delete().eq('cpf', cpfLimpo);
-          await client.from('candidatos').delete().eq('cpfNormalizado', cpfLimpo);
+          await client.from('solicitacoes_mensagens').delete().eq('autor_identificador', cpfLimpo);
+          await client.from('candidatos').delete().eq('cpf_normalizado', cpfLimpo);
           await client.from('candidatos').delete().eq('cpf', cpfLimpo);
         } else if (emailLimpo) {
-          await client.from('candidaturas').delete().eq('candidato->>email', emailLimpo);
+          await client.from('solicitacoes_mensagens').delete().eq('autor_contato', emailLimpo);
           await client.from('candidatos').delete().eq('email', emailLimpo);
+        } else if (_usuarioAuthId) {
+          await client.from('candidaturas').delete().eq('candidato_user_id', _usuarioAuthId);
+          await client.from('solicitacoes_mensagens').delete().eq('autor_user_id', _usuarioAuthId);
+          await client.from('candidatos').delete().eq('user_id', _usuarioAuthId);
         }
         return true;
       }
@@ -2944,15 +3409,19 @@
       if (cpfLimpo) {
         localStorage.removeItem('rhSemLimites_jardiLiberada_' + cpfLimpo);
         localStorage.removeItem('rhSemLimites_curriculo_' + cpfLimpo);
+        localStorage.removeItem('rhSemLimites_notifVagas_' + cpfLimpo);
+        localStorage.removeItem('rhSemLimites_vagasVistas_' + cpfLimpo);
       }
       if (emailLimpo) {
         localStorage.removeItem('rhSemLimites_jardiLiberada_' + emailLimpo);
+        localStorage.removeItem('rhSemLimites_notifVagas_' + emailLimpo);
+        localStorage.removeItem('rhSemLimites_vagasVistas_' + emailLimpo);
       }
 
       const rawCand = JSON.parse(localStorage.getItem('rhSemLimites_candidatos') || '[]');
       if (Array.isArray(rawCand)) {
         const filtrados = rawCand.filter(function (c) {
-          const cCpf = limparDigitos((c && (c.cpfNormalizado || c.cpf || c.documento)) || '');
+          const cCpf = limparDigitos((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf || c.documento)) || '');
           const cEmail = String((c && c.email) || '').trim().toLowerCase();
           if (cpfLimpo && cCpf === cpfLimpo) return false;
           if (emailLimpo && cEmail === emailLimpo) return false;
@@ -2964,7 +3433,7 @@
       const rawInsc = JSON.parse(localStorage.getItem('rhSemLimites_candidaturas') || '[]');
       if (Array.isArray(rawInsc)) {
         const filtradas = rawInsc.filter(function (item) {
-          const iCpf = limparDigitos((item && item.candidato && item.candidato.cpf) || '');
+          const iCpf = limparDigitos((item && (item.cpf || (item.candidato && item.candidato.cpf))) || '');
           const iEmail = String((item && item.candidato && item.candidato.email) || '').trim().toLowerCase();
           if (cpfLimpo && iCpf === cpfLimpo) return false;
           if (emailLimpo && iEmail === emailLimpo) return false;
@@ -2978,6 +3447,9 @@
   function zerarSistemaParaProximoCandidato() {
     dadosCandidatoAtual = null;
     window.jardiLiberada = false;
+    notificacoesVagasCache = [];
+    idsVagasConhecidas = [];
+    statusCandidaturasConhecidos = {};
     estadoSanfona = '';
     cidadeSanfona = '';
     filtroTodasCidade = false;
@@ -2991,6 +3463,7 @@
     inicializarEstadosSanfona();
     atualizarVisibilidadeEtapasSanfona();
     sincronizarCheckboxesSanfona();
+    renderizarNotificacoesVagas(false);
     renderizarMuralVagas(false);
     if (window.history && typeof window.history.replaceState === 'function') {
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -3074,7 +3547,7 @@
   }
 
   function editarCadastroCandidato() {
-    const cpf = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento)) || '');
+    const cpf = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento)) || '');
     const email = String((dadosCandidatoAtual && dadosCandidatoAtual.email) || '').trim();
     const retornoPainel = encodeURIComponent(window.location.pathname + (cpf ? ('?cpf=' + cpf + '&email=' + encodeURIComponent(email) + '&editado=1') : ''));
     try {
@@ -3100,7 +3573,7 @@
       return;
     }
 
-    const cpfLimpo = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento)) || '');
+    const cpfLimpo = limparDigitos((dadosCandidatoAtual && (dadosCandidatoAtual.cpf_normalizado || dadosCandidatoAtual.cpfNormalizado || dadosCandidatoAtual.cpf || dadosCandidatoAtual.documento)) || '');
     const emailLimpo = String((dadosCandidatoAtual && dadosCandidatoAtual.email) || '').trim().toLowerCase();
 
     const excluiuSupabase = await excluirDadosNoSupabase(cpfLimpo, emailLimpo);
@@ -3254,10 +3727,10 @@
   }
 
   function obterBlocoPcdAutorizado(c) {
-    const marcouPcd = Boolean(c.possuiPcd);
+    const marcouPcd = Boolean(c.pcd || c.possuiPcd);
     const autorizouExibir = c.exibirPcdCurriculo === true || c.mostrarPcdCurriculo === true || c.mostrarNoCurriculo === true;
     if (!marcouPcd || !autorizouExibir) return '';
-    const detalhe = String(c.tipoPcd || c.detalhePcd || c.deficiencia || '').trim();
+    const detalhe = String(c.tipo_deficiencia || c.tipoPcd || c.detalhePcd || c.deficiencia || '').trim();
     return '<p><strong>Pessoa com Deficiência (PcD):</strong> ' + escaparHtml(detalhe ? corrigirOrtografiaSimples(detalhe) : 'Sim (exibição autorizada pelo candidato)') + '</p>';
   }
 
@@ -3392,13 +3865,13 @@
     const uf = String((c.endereco && c.endereco.estado) || c.uf || c.estado || '').trim().toUpperCase();
     const localBase = [cidade, bairro].filter(Boolean).join(' / ') || 'Não informada';
     const localCompleto = uf ? (localBase + ' - ' + uf) : localBase;
-    const fone = String(c.telefone || c.fone || c.celular || '').trim() || 'Não informado';
+    const fone = String(c.telefone || c.whatsapp || c.fone || c.celular || '').trim() || 'Não informado';
     const email = String(c.email || '').trim() || 'Não informado';
     const linkedin = String(c.linkedin || c.urlLinkedin || '').trim();
     const formacao = corrigirOrtografiaSimples(c.escolaridade || 'Não informada');
     const profissoesLista = Array.isArray(c.profissoes) && c.profissoes.length
       ? c.profissoes.map(function (p) { return corrigirOrtografiaSimples(p); }).filter(Boolean)
-      : (c.cargoDesejado ? [corrigirOrtografiaSimples(c.cargoDesejado)] : ['A definir']);
+      : (c.profissao ? [corrigirOrtografiaSimples(c.profissao)] : (c.cargoDesejado ? [corrigirOrtografiaSimples(c.cargoDesejado)] : ['A definir']));
     const profissoesBarra = profissoesLista.join(' / ');
     const experienciaDireta = corrigirOrtografiaSimples(resumoCustomizado || obterTextoExperienciaJardi(c));
     const blocoPcd = obterBlocoPcdAutorizado(c);
@@ -3542,6 +4015,7 @@
   function iniciarPainelCandidato() {
     obterClienteSupabasePainelCand();
     dadosCandidatoAtual = carregarCandidatoPorCpfOuNovoUsuario();
+    carregarEstadoNotificacoesLocal();
     limparCamposFormulario();
     sincronizarConfigComAdmin();
     identificarESaudarUsuario();
@@ -3550,8 +4024,10 @@
     carregarVagasDoPortal();
     inicializarEstadosSanfona();
     sincronizarCheckboxesSanfona();
+    renderizarNotificacoesVagas(false);
     renderizarMuralVagas(false);
     sincronizarEdicaoAoVoltarParaPainel(true);
+    configurarRealtimeVagasECandidaturas();
     falarAviso('Seja bem-vindo ao painel na RH Sem Limites.');
   }
 

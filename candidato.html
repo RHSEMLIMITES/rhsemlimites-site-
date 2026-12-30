@@ -441,11 +441,6 @@
       </div>
 
       <div class="form-group">
-        <label for="senhaAcesso">Senha de Acesso (para entrar em outros aparelhos)</label>
-        <input type="password" id="senhaAcesso" name="senhaAcesso" autocomplete="new-password" minlength="6" placeholder="Mínimo 6 caracteres (opcional se já autenticado)">
-      </div>
-
-      <div class="form-group">
         <label for="telefone">Telefone / WhatsApp *</label>
         <input type="tel" id="telefone" name="telefone" maxlength="15" inputmode="tel" autocomplete="off" placeholder="(00) 00000-0000" required aria-required="true" oninput="mascaraTelefone(this)" onkeyup="mascaraTelefone(this)">
       </div>
@@ -857,26 +852,6 @@
       .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
   }
 
-  function obterSenhaRegistradaCandidato(cpfLimpo) {
-    const candidatos = [cpfLimpo, formatarCpfDigitos(cpfLimpo)].filter(Boolean);
-    try {
-      const primeiro = JSON.parse(localStorage.getItem("rhSemLimites_primeiroAcesso") || "null");
-      if (primeiro && candidatos.includes(limparDigitos(primeiro.cpf || primeiro.documento || "")) && primeiro.senha) {
-        return String(primeiro.senha).trim();
-      }
-    } catch (e) {}
-
-    try {
-      const usuarios = JSON.parse(localStorage.getItem("rhSemLimites_usuariosCadastrados") || "[]");
-      if (Array.isArray(usuarios)) {
-        const achado = usuarios.find(u => candidatos.includes(limparDigitos(u.cpf || u.documento || "")) && u.senha);
-        if (achado) return String(achado.senha).trim();
-      }
-    } catch (e) {}
-
-    return "";
-  }
-
   async function obterSessaoAuthCandidato() {
     const client = obterClienteSupabase();
     if (!client || !client.auth || typeof client.auth.getSession !== "function") return null;
@@ -885,39 +860,6 @@
       if (!error && data && data.session && data.session.user) return data.session;
     } catch (e) {}
     return null;
-  }
-
-  async function autenticarOuVincularCandidatoSupabase(email, senhaInformada, cpfLimpo, nome) {
-    const client = obterClienteSupabase();
-    const sessaoAtual = await obterSessaoAuthCandidato();
-    if (sessaoAtual && sessaoAtual.user) {
-      return { ok: true, userId: sessaoAtual.user.id, email: sessaoAtual.user.email || email };
-    }
-    const senha = (senhaInformada || obterSenhaRegistradaCandidato(cpfLimpo) || "").trim();
-    if (!client || !email || !senha) {
-      return { ok: false, motivo: "sem_credenciais_auth" };
-    }
-    const login = await client.auth.signInWithPassword({ email, password: senha });
-    if (!login.error && login.data && login.data.user) {
-      return { ok: true, userId: login.data.user.id, email: login.data.user.email || email };
-    }
-    const cadastro = await client.auth.signUp({
-      email,
-      password: senha,
-      options: { data: { nome, cpf_normalizado: cpfLimpo, tipo: "candidato" } }
-    });
-    if (!cadastro.error && cadastro.data && cadastro.data.user) {
-      return {
-        ok: true,
-        userId: cadastro.data.user.id,
-        email: cadastro.data.user.email || email,
-        aguardandoConfirmacaoEmail: !cadastro.data.session
-      };
-    }
-    return {
-      ok: false,
-      motivo: (login.error && login.error.message) || (cadastro.error && cadastro.error.message) || "falha_auth"
-    };
   }
 
   function exibirAvisoSincronizacao(msg) {
@@ -936,7 +878,7 @@
   function extrairPayloadDeLinhaCandidato(row, emailFallback = "") {
     if (!row || typeof row !== "object") return null;
     const dados = (row.dados_json && typeof row.dados_json === "object") ? { ...row.dados_json } : {};
-    const cpfLimpo = limparDigitos(dados.cpfNormalizado || dados.cpf || row.cpf || "");
+    const cpfLimpo = limparDigitos(row.cpf_normalizado || dados.cpf_normalizado || dados.cpfNormalizado || dados.cpf || row.cpf || "");
     const emailLimpo = String(dados.email || row.email || emailFallback || "").trim().toLowerCase();
 
     return {
@@ -944,6 +886,7 @@
       user_id: row.user_id || dados.user_id || null,
       nome: dados.nome || row.nome || "",
       cpf: dados.cpf || (cpfLimpo ? formatarCpfDigitos(cpfLimpo) : ""),
+      cpf_normalizado: cpfLimpo,
       cpfNormalizado: cpfLimpo,
       email: emailLimpo,
       emailNormalizado: emailLimpo,
@@ -976,16 +919,13 @@
         }
       }
       if (cpfLimpo) {
-        const candidatosCpf = [cpfLimpo, formatarCpfDigitos(cpfLimpo)];
-        for (const docBusca of candidatosCpf) {
-          const { data, error } = await client
-            .from("candidatos")
-            .select("*")
-            .eq("cpf", docBusca)
-            .limit(1);
-          if (!error && Array.isArray(data) && data.length > 0) {
-            return extrairPayloadDeLinhaCandidato(data[0], emailLimpo || authEmail);
-          }
+        const { data, error } = await client
+          .from("candidatos")
+          .select("*")
+          .eq("cpf_normalizado", cpfLimpo)
+          .limit(1);
+        if (!error && Array.isArray(data) && data.length > 0) {
+          return extrairPayloadDeLinhaCandidato(data[0], emailLimpo || authEmail);
         }
       }
       if (emailLimpo || authEmail) {
@@ -1011,10 +951,12 @@
       const authUserId = (sessao && sessao.user && sessao.user.id) || payload.user_id || null;
       const ufSigla = (payload.endereco && payload.endereco.estado ? payload.endereco.estado : "").toUpperCase();
       const cidadeNome = payload.endereco && payload.endereco.cidade ? payload.endereco.cidade : "";
-      const cpfLimpo = limparDigitos(payload.cpfNormalizado || payload.cpf || "");
+      const cpfLimpo = limparDigitos(payload.cpf_normalizado || payload.cpfNormalizado || payload.cpf || "");
       const dadosLimpos = { ...payload };
       delete dadosLimpos.senha;
+      delete dadosLimpos.senhaAcesso;
       if (authUserId) dadosLimpos.user_id = authUserId;
+      if (cpfLimpo) dadosLimpos.cpf_normalizado = cpfLimpo;
 
       const registroBanco = {
         id: payload.id || (cpfLimpo ? `cand_${cpfLimpo}` : undefined),
@@ -1360,7 +1302,7 @@
     }
     if (dados.email) form.email.value = dados.email;
 
-    const cpfBruto = dados.cpf || dados.cpfNormalizado || "";
+    const cpfBruto = dados.cpf || dados.cpf_normalizado || dados.cpfNormalizado || "";
     if (cpfBruto) {
       form.cpf.value = cpfBruto;
       mascaraCPF(form.cpf);
@@ -1602,7 +1544,7 @@
     } catch (e) {}
 
     const cpfBusca = cpfParam || (modoEdicaoParam
-      ? limparDigitos((candidatoAtivo && (candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf)) || (sessaoAtiva && (sessaoAtiva.cpfNormalizado || sessaoAtiva.cpf)) || "")
+      ? limparDigitos((candidatoAtivo && (candidatoAtivo.cpf_normalizado || candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf)) || (sessaoAtiva && (sessaoAtiva.cpf_normalizado || sessaoAtiva.cpfNormalizado || sessaoAtiva.cpf)) || "")
       : "");
     const emailBusca = emailParam || (modoEdicaoParam
       ? ((candidatoAtivo && (candidatoAtivo.emailNormalizado || candidatoAtivo.email)) || (sessaoAtiva && (sessaoAtiva.emailNormalizado || sessaoAtiva.email)) || "").toLowerCase()
@@ -1619,12 +1561,12 @@
     let localEncontrado = null;
 
     if (cpfBusca) {
-      localEncontrado = lista.find(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === cpfBusca);
+      localEncontrado = lista.find(c => limparDigitos(c.cpf_normalizado || c.cpfNormalizado || c.cpf || "") === cpfBusca);
     }
     if (!localEncontrado && emailBusca) {
       localEncontrado = lista.find(c => (c.emailNormalizado || c.email || "").toLowerCase() === emailBusca);
     }
-    if (!localEncontrado && candidatoAtivo && cpfBusca && limparDigitos(candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf || "") === cpfBusca) {
+    if (!localEncontrado && candidatoAtivo && cpfBusca && limparDigitos(candidatoAtivo.cpf_normalizado || candidatoAtivo.cpfNormalizado || candidatoAtivo.cpf || "") === cpfBusca) {
       localEncontrado = candidatoAtivo;
     }
 
@@ -1643,7 +1585,8 @@
     }
 
     if (encontrado && (encontrado.nome || encontrado.cpf || encontrado.email)) {
-      const idx = lista.findIndex(c => limparDigitos(c.cpfNormalizado || c.cpf || "") === limparDigitos(encontrado.cpfNormalizado || encontrado.cpf || cpfBusca));
+      const cpfEncontrado = limparDigitos(encontrado.cpf_normalizado || encontrado.cpfNormalizado || encontrado.cpf || cpfBusca);
+      const idx = lista.findIndex(c => limparDigitos(c.cpf_normalizado || c.cpfNormalizado || c.cpf || "") === cpfEncontrado);
       if (idx >= 0) lista[idx] = encontrado;
       else if (encontrado.nome) lista.push(encontrado);
       try {
@@ -2109,10 +2052,10 @@
       const emailInformado = form.email.value.trim();
       const emailLimpo = emailInformado.toLowerCase();
       const nomeInformado = form.nome.value.trim();
-      const senhaDigitada = document.getElementById("senhaAcesso")?.value.trim() || "";
       const candidatoId = gerarIdCandidato(cpfLimpo, emailLimpo);
 
-      const authRes = await autenticarOuVincularCandidatoSupabase(emailLimpo, senhaDigitada, cpfLimpo, nomeInformado);
+      const sessaoAuth = await obterSessaoAuthCandidato();
+      const userIdSessao = sessaoAuth && sessaoAuth.user ? sessaoAuth.user.id : null;
 
       const dataNasc = form.dataNascimento.value;
       const idade = calcularIdade(dataNasc);
@@ -2149,12 +2092,12 @@
 
       const listaExistente = lerListaCandidatos();
       const registroAnterior = listaExistente.find(
-        c => c.id === candidatoId || (limparDigitos(c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
+        c => c.id === candidatoId || (limparDigitos(c.cpf_normalizado || c.cpfNormalizado || c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
       );
       let registroRemotoAtual = registroRemotoCache;
       if (!registroRemotoAtual && cpfLimpo) registroRemotoAtual = await buscarCandidatoNoSupabase(cpfLimpo, emailLimpo);
 
-      const userIdAtual = authRes.userId || (registroRemotoAtual && registroRemotoAtual.user_id) || (registroAnterior && registroAnterior.user_id) || null;
+      const userIdAtual = userIdSessao || (registroRemotoAtual && registroRemotoAtual.user_id) || (registroAnterior && registroAnterior.user_id) || null;
       const prefsAnteriores = (registroAnterior && registroAnterior.preferenciasCurriculo) || (registroRemotoAtual && registroRemotoAtual.preferenciasCurriculo) || {};
       const jardiAnteriores = (registroAnterior && registroAnterior.jardiConfig) || (registroRemotoAtual && registroRemotoAtual.jardiConfig) || {};
       const carimboAtualizacao = new Date().toISOString();
@@ -2163,6 +2106,7 @@
         id: candidatoId,
         user_id: userIdAtual,
         tipo: "candidato",
+        cpf_normalizado: cpfLimpo,
         cpfNormalizado: cpfLimpo,
         emailNormalizado: emailLimpo,
         primeiroAcessoConcluido: true,
@@ -2227,7 +2171,7 @@
 
       try {
         const idx = listaExistente.findIndex(
-          c => c.id === candidatoId || (limparDigitos(c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
+          c => c.id === candidatoId || (limparDigitos(c.cpf_normalizado || c.cpfNormalizado || c.cpf) === cpfLimpo && (c.email || "").toLowerCase() === emailLimpo)
         );
         if (idx >= 0) listaExistente[idx] = payloadCandidato;
         else listaExistente.push(payloadCandidato);
@@ -2237,6 +2181,7 @@
         localStorage.setItem("rhSemLimites_perfilSalvoComando", JSON.stringify({
           id: candidatoId,
           cpf: cpfFormatado,
+          cpf_normalizado: cpfLimpo,
           cpfNormalizado: cpfLimpo,
           email: emailInformado,
           emailNormalizado: emailLimpo,
@@ -2248,6 +2193,7 @@
           user_id: userIdAtual,
           tipo: "candidato",
           cpf: cpfFormatado,
+          cpf_normalizado: cpfLimpo,
           cpfNormalizado: cpfLimpo,
           email: emailInformado,
           emailNormalizado: emailLimpo,
@@ -2259,18 +2205,11 @@
 
       const syncRes = await sincronizarCandidatoSupabase(payloadCandidato);
       if (!syncRes.ok) {
-        const detalheAuth = !authRes.ok
-          ? " Informe uma senha (mín. 6 caracteres) ou confirme o login no Supabase Auth para acessar de outro aparelho."
+        const detalheSessao = !userIdAtual
+          ? " Se o e-mail ainda não foi confirmado, confira caixa de entrada/spam e faça login na tela inicial."
           : "";
         exibirAvisoSincronizacao(
-          `Seus dados ficaram salvos neste aparelho, mas falhou a sincronização na nuvem (${syncRes.motivo}).${detalheAuth}`
-        );
-        return;
-      }
-
-      if (authRes.aguardandoConfirmacaoEmail) {
-        exibirAvisoSincronizacao(
-          "Cadastro salvo na nuvem! Confira seu e-mail para confirmar a conta e conseguir entrar em outro aparelho."
+          `Seus dados ficaram salvos neste aparelho, mas falhou a sincronização na nuvem (${syncRes.motivo}).${detalheSessao}`
         );
         return;
       }

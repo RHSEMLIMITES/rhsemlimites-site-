@@ -317,7 +317,7 @@
     </form>
   </div>
 
-  <!-- PRIMEIRO ACESSO: ESCOLHA -> CPF OU CNPJ + E-MAIL + SENHA -->
+  <!-- PRIMEIRO ACESSO: ESCOLHA -> CPF OU CNPJ + E-MAIL + SENHA (SEM AVISO DE CONFIRMAÇÃO, REDIRECIONA DIRETO) -->
   <div id="boxPrimeiroAcesso" class="box-opcao hidden" role="region" aria-label="Opções de Cadastro">
     <h3>1º Escolha o tipo de cadastro:</h3>
     <div class="radios-tipo">
@@ -347,13 +347,8 @@
         </div>
 
         <button type="submit" id="btnRegistrarAcesso" class="btn" style="background-color: var(--accent);">Registrar e Prosseguir</button>
-        <div id="msgConfirmacaoEmailCadastro" class="aviso-confirmacao-email hidden" role="status"></div>
         <p id="msgRegistroPrimeiroAcesso" class="status-registro hidden" role="status"></p>
       </form>
-
-      <div id="blocoProsseguirCadastro" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
-        <a href="candidato.html" id="linkProsseguirCadastro" class="btn">Continuar para o Formulário Completo</a>
-      </div>
     </div>
   </div>
 </main>
@@ -448,7 +443,7 @@
   const CHAVE_PENDENTE_RECUPERACAO = 'rhSemLimites_recuperacaoPendente';
 
   const MENSAGEM_CONFIRMACAO_EMAIL =
-    'Login necessita de confirmação via e-mail. Foi enviado um e-mail de confirmação na sua caixa de entrada ou spam. Confirme o e-mail e volte aqui com seu e-mail e senha para ter acesso.';
+    'Para seguir, clique no seu e-mail para confirmar seu cadastro e seguir para o seu painel. Confira a caixa de entrada e spam e clique em confirmar e-mail pelo Supabase / RH Sem Limites.';
 
   let categoriaCadastroSelecionada = null;
   let supabaseClientInstance = null;
@@ -589,24 +584,17 @@
     categoriaCadastroSelecionada = tipo;
     const labelDoc = document.getElementById('labelCadDocumento');
     const inputDoc = document.getElementById('cadDocumento');
-    const linkProsseguir = document.getElementById('linkProsseguirCadastro');
 
-    document.getElementById('msgConfirmacaoEmailCadastro').classList.add('hidden');
     document.getElementById('msgRegistroPrimeiroAcesso').classList.add('hidden');
-    document.getElementById('blocoProsseguirCadastro').classList.add('hidden');
 
     if (tipo === 'empresa') {
       labelDoc.textContent = 'CNPJ *';
       inputDoc.placeholder = '00.000.000/0000-00';
       inputDoc.value = formatarCNPJ(inputDoc.value);
-      linkProsseguir.href = 'empresa.html';
-      linkProsseguir.textContent = 'Continuar para o Cadastro da Empresa';
     } else {
       labelDoc.textContent = 'CPF *';
       inputDoc.placeholder = '000.000.000-00';
       inputDoc.value = formatarCPF(inputDoc.value);
-      linkProsseguir.href = 'candidato.html';
-      linkProsseguir.textContent = 'Continuar para o Cadastro do Candidato';
     }
 
     document.getElementById('blocoCredenciaisPrimeiroAcesso').classList.remove('hidden');
@@ -638,8 +626,9 @@
               id: `emp_${docDigitos}`,
               user_id: userId || null,
               cnpj: docDigitos,
+              cnpj_normalizado: docDigitos,
               email,
-              dados_json: { id: `emp_${docDigitos}`, user_id: userId || null, cnpj: docFormatado, cnpjNormalizado: docDigitos, email, tipo: 'empresa' }
+              dados_json: { id: `emp_${docDigitos}`, user_id: userId || null, cnpj: docFormatado, cnpj_normalizado: docDigitos, email, tipo: 'empresa' }
             }
           : {
               id: `cand_${docDigitos}`,
@@ -647,7 +636,7 @@
               cpf: docDigitos,
               cpf_normalizado: docDigitos,
               email,
-              dados_json: { id: `cand_${docDigitos}`, user_id: userId || null, cpf: docFormatado, cpfNormalizado: docDigitos, email, tipo: 'candidato' }
+              dados_json: { id: `cand_${docDigitos}`, user_id: userId || null, cpf: docFormatado, cpf_normalizado: docDigitos, email, tipo: 'candidato' }
             };
         await client.from(tabela).upsert(payload, { onConflict: 'id' });
       }
@@ -698,7 +687,6 @@
       localStorage.setItem('rhSemLimites_primeiroAcesso', JSON.stringify(primeiroAcessoObj));
 
       let userId = null;
-      let precisaConfirmarEmail = false;
 
       if (client && client.auth) {
         const { data, error } = await client.auth.signUp({
@@ -719,9 +707,7 @@
             const loginRes = await client.auth.signInWithPassword({ email, password: senha });
             if (!loginRes.error && loginRes.data && loginRes.data.user) {
               userId = loginRes.data.user.id;
-            } else if (String(loginRes.error && loginRes.error.message || '').toLowerCase().includes('confirm')) {
-              precisaConfirmarEmail = true;
-            } else {
+            } else if (!String(loginRes.error && loginRes.error.message || '').toLowerCase().includes('confirm')) {
               alert('Este e-mail já está cadastrado. Use "Fazer Login" ou "Esqueci a senha".');
               return;
             }
@@ -731,7 +717,6 @@
           }
         } else if (data && data.user) {
           userId = data.user.id;
-          precisaConfirmarEmail = !data.session;
         }
       }
 
@@ -744,13 +729,6 @@
         email
       });
       const destino = `${baseHref}?${qs.toString()}`;
-      document.getElementById('linkProsseguirCadastro').href = destino;
-
-      if (precisaConfirmarEmail) {
-        exibirConfirmacaoEmail('msgConfirmacaoEmailCadastro', email);
-        document.getElementById('blocoProsseguirCadastro').classList.remove('hidden');
-        return;
-      }
 
       const msg = document.getElementById('msgRegistroPrimeiroAcesso');
       msg.textContent = 'Acesso registrado! Redirecionando para o formulário completo...';
@@ -786,8 +764,8 @@
 
     const dadosJson = (registro && registro.dados_json && typeof registro.dados_json === 'object') ? registro.dados_json : {};
     const docDigitos = String(
-      (registro && (registro.cnpj || registro.cpf_normalizado || registro.cpf)) ||
-      dadosJson.cnpjNormalizado || dadosJson.cpfNormalizado || dadosJson.cnpj || dadosJson.cpf || ''
+      (registro && (registro.cnpj_normalizado || registro.cnpj || registro.cpf_normalizado || registro.cpf)) ||
+      dadosJson.cnpj_normalizado || dadosJson.cpf_normalizado || dadosJson.cnpjNormalizado || dadosJson.cpfNormalizado || dadosJson.cnpj || dadosJson.cpf || ''
     ).replace(/\D/g, '');
 
     const sessao = {
@@ -795,8 +773,8 @@
       user_id: user ? user.id : null,
       email,
       documentoDigitos: docDigitos,
-      cpfNormalizado: tipo === 'candidato' ? docDigitos : '',
-      cnpjNormalizado: tipo === 'empresa' ? docDigitos : '',
+      cpf_normalizado: tipo === 'candidato' ? docDigitos : '',
+      cnpj_normalizado: tipo === 'empresa' ? docDigitos : '',
       autenticadoEm: new Date().toISOString()
     };
     localStorage.setItem('rhSemLimites_sessaoAtiva', JSON.stringify(sessao));

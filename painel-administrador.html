@@ -596,7 +596,8 @@
       </div>
     </div>
   </section>
-<section class="section-card">
+
+  <section class="section-card">
     <h2>2. Gestão de Vagas Publicadas &amp; Comandos da Jardi</h2>
 
     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
@@ -1264,10 +1265,17 @@
             const mapa = new Map();
             secundarias.forEach(item => { if (item && item.id) mapa.set(item.id, item); });
             lista.forEach(item => { if (item && item.id) mapa.set(item.id, item); });
-            data.forEach(item => { if (item && item.id) mapa.set(item.id, item); });
-            lista = Array.from(mapa.values()).sort(
-              (a, b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0)
-            );
+            data.forEach(item => {
+              if (!item || !item.id) return;
+              const anterior = mapa.get(item.id);
+              const statusFinal = (anterior && anterior.status === "excluido_local")
+                ? "excluido_local"
+                : (item.status || (anterior && anterior.status) || "pendente");
+              mapa.set(item.id, { ...anterior, ...item, status: statusFinal });
+            });
+            lista = Array.from(mapa.values())
+              .filter(item => item.status !== "excluido_local")
+              .sort((a, b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
             salvarCacheLocal(lista);
           }
         } catch (e) {}
@@ -1336,6 +1344,8 @@
   ];
 
   let supabaseClientMaster = null;
+  let realtimeChannelMaster = null;
+  let realtimeDebounceTimer = null;
   let candidatosCache = [];
   let vagasCache = [];
   let empresasCache = [];
@@ -1424,9 +1434,35 @@
         supabaseClientMaster = window.supabase.createClient(url, key);
         supabaseClientMaster.__rhUrl = url;
         supabaseClientMaster.__rhKey = key;
+        configurarRealtimeMaster(supabaseClientMaster);
       }
     }
     return { url: url.replace(/\/$/, ''), key, client: supabaseClientMaster };
+  }
+
+  function configurarRealtimeMaster(client) {
+    if (!client || typeof client.channel !== 'function') return;
+    try {
+      if (realtimeChannelMaster) {
+        client.removeChannel(realtimeChannelMaster);
+        realtimeChannelMaster = null;
+      }
+      const agendarSync = () => {
+        clearTimeout(realtimeDebounceTimer);
+        realtimeDebounceTimer = setTimeout(() => {
+          sincronizarTudoAdm(false);
+        }, 250);
+      };
+      realtimeChannelMaster = client
+        .channel('master-sync-all')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'empresas' }, agendarSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'candidatos' }, agendarSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'vagas' }, agendarSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'solicitacoes_mensagens' }, agendarSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'jardi_config' }, agendarSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'config_master' }, agendarSync)
+        .subscribe();
+    } catch (e) {}
   }
 
   function espelharConfigSistemaLocal(configObj) {
@@ -1448,50 +1484,113 @@
     } catch (e) {}
   }
 
+  async function sincronizarDiretrizesJardiTabela(configObj) {
+    const { client } = obterConexaoSupabase();
+    if (!client || !configObj) return;
+    const modos = configObj.diretrizesJardiModos || {};
+    try {
+      await client.from('jardi_config').upsert({
+        id: 'default',
+        curriculo_prompt: modos.curriculo || configObj.diretrizesJardi || '',
+        vaga_prompt: modos.vaga || '',
+        triagem_prompt: modos.triagem || '',
+        mensagem_prompt: modos.mensagem || '',
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
+    } catch (e) {}
+  }
+
   async function sincronizarConfigNoSupabase(configObj) {
     const { client } = obterConexaoSupabase();
     if (!client || !configObj) {
       return { ok: false, motivo: 'Cliente do Supabase não inicializado (verifique o SDK ou URL/Chave).' };
     }
+    const agora = new Date().toISOString();
+    let okSistema = false;
+    let erroMsg = '';
+
     try {
-      const payload = {
+      const payloadSistema = {
         id: 'master_config',
         chave: 'master_config',
         supabase_url: configObj.supabaseUrl || SUPABASE_URL_PADRAO,
         supabase_anon_key: configObj.supabaseAnonKey || SUPABASE_ANON_KEY_PADRAO,
         dados_json: configObj,
-        atualizado_em: new Date().toISOString()
+        atualizado_em: agora
       };
-      const { error } = await client
-        .from('config_sistema')
-        .upsert(payload, { onConflict: 'id' });
-      if (error) {
-        return { ok: false, motivo: error.message || 'Erro ao gravar em config_sistema.' };
-      }
-      return { ok: true };
+      const resSys = await client.from('config_sistema').upsert(payloadSistema, { onConflict: 'id' });
+      if (!resSys.error) okSistema = true;
+      else erroMsg = resSys.error.message || 'Erro ao gravar em config_sistema.';
     } catch (e) {
-      return { ok: false, motivo: (e && e.message) || 'Falha de rede ao conectar ao Supabase.' };
+      erroMsg = (e && e.message) || 'Falha de rede ao conectar ao Supabase.';
     }
+
+    try {
+      await client.from('config_master').upsert({
+        id: 'master_config',
+        dados_json: configObj,
+        atualizado_em: agora
+      }, { onConflict: 'id' });
+    } catch (e) {}
+
+    await sincronizarDiretrizesJardiTabela(configObj);
+
+    if (okSistema) return { ok: true };
+    return { ok: false, motivo: erroMsg || 'Falha ao sincronizar configuração.' };
   }
 
   async function carregarConfigDoSupabase() {
     const { client } = obterConexaoSupabase();
     if (!client) return null;
+    let merged = null;
+    try {
+      const { data: masterRow } = await client
+        .from('config_master')
+        .select('*')
+        .eq('id', 'master_config')
+        .maybeSingle();
+      if (masterRow && masterRow.dados_json && typeof masterRow.dados_json === 'object') {
+        merged = { ...masterRow.dados_json };
+      }
+    } catch (e) {}
+
     try {
       const { data, error } = await client
         .from('config_sistema')
         .select('*')
         .eq('id', 'master_config')
         .maybeSingle();
-      if (error || !data || !data.dados_json || typeof data.dados_json !== 'object') return null;
-      return {
-        ...data.dados_json,
-        supabaseUrl: data.supabase_url || data.dados_json.supabaseUrl || SUPABASE_URL_PADRAO,
-        supabaseAnonKey: data.supabase_anon_key || data.dados_json.supabaseAnonKey || SUPABASE_ANON_KEY_PADRAO
-      };
-    } catch (e) {
-      return null;
-    }
+      if (!error && data && data.dados_json && typeof data.dados_json === 'object') {
+        merged = {
+          ...(merged || {}),
+          ...data.dados_json,
+          supabaseUrl: data.supabase_url || data.dados_json.supabaseUrl || (merged && merged.supabaseUrl) || SUPABASE_URL_PADRAO,
+          supabaseAnonKey: data.supabase_anon_key || data.dados_json.supabaseAnonKey || (merged && merged.supabaseAnonKey) || SUPABASE_ANON_KEY_PADRAO
+        };
+      }
+    } catch (e) {}
+
+    try {
+      const { data: jardiRow } = await client
+        .from('jardi_config')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
+      if (jardiRow) {
+        merged = merged || {};
+        merged.diretrizesJardiModos = {
+          curriculo: jardiRow.curriculo_prompt ?? (merged.diretrizesJardiModos && merged.diretrizesJardiModos.curriculo) ?? '',
+          vaga: jardiRow.vaga_prompt ?? (merged.diretrizesJardiModos && merged.diretrizesJardiModos.vaga) ?? '',
+          triagem: jardiRow.triagem_prompt ?? (merged.diretrizesJardiModos && merged.diretrizesJardiModos.triagem) ?? '',
+          mensagem: jardiRow.mensagem_prompt ?? (merged.diretrizesJardiModos && merged.diretrizesJardiModos.mensagem) ?? ''
+        };
+        if (merged.diretrizesJardiModos.curriculo) {
+          merged.diretrizesJardi = merged.diretrizesJardiModos.curriculo;
+        }
+      }
+    } catch (e) {}
+
+    return merged;
   }
 
   document.addEventListener('keydown', (e) => {
@@ -1681,8 +1780,8 @@
       try {
         const unico = JSON.parse(localStorage.getItem(chaveUnico) || 'null');
         if (unico && typeof unico === 'object') {
-          const idUnico = unico.id || unico.cpf || unico.cpfNormalizado || unico.cnpj || unico.email;
-          const jaExiste = idUnico && lista.some(x => (x.id || x.cpf || x.cpfNormalizado || x.cnpj || x.email) === idUnico);
+          const idUnico = unico.id || unico.cpf || unico.cpf_normalizado || unico.cpfNormalizado || unico.cnpj || unico.cnpj_normalizado || unico.email;
+          const jaExiste = idUnico && lista.some(x => (x.id || x.cpf || x.cpf_normalizado || x.cpfNormalizado || x.cnpj || x.cnpj_normalizado || x.email) === idUnico);
           if (!jaExiste) lista.unshift(unico);
         }
       } catch (e) {}
@@ -1694,13 +1793,18 @@
     const mapa = new Map();
     (listaLocal || []).forEach((item, idx) => {
       if (!item || typeof item !== 'object') return;
-      const chave = item.id || item.cpf || item.cpfNormalizado || item.cnpj || item.titulo || `local_${idx}`;
+      const chave = item.id || item.cpf || item.cpf_normalizado || item.cpfNormalizado || item.cnpj || item.cnpj_normalizado || item.titulo || `local_${idx}`;
       mapa.set(String(chave), item);
     });
     (listaRemota || []).forEach((item, idx) => {
       if (!item || typeof item !== 'object') return;
       const base = (item.dados_json && typeof item.dados_json === 'object') ? { ...item.dados_json, ...item } : { ...item };
-      const chave = base.id || base.cpf || base.cpfNormalizado || base.cnpj || base.titulo || `remoto_${idx}`;
+      if (typeof base.publicacao_liberada === 'boolean') base.publicacaoLiberada = base.publicacao_liberada;
+      if (base.fluxos_liberados && typeof base.fluxos_liberados === 'object') {
+        base.fluxosLiberados = { ...(base.fluxosLiberados || {}), ...base.fluxos_liberados };
+      }
+      if (typeof base.jardi_liberada === 'boolean') base.jardiLiberada = base.jardi_liberada;
+      const chave = base.id || base.cpf || base.cpf_normalizado || base.cpfNormalizado || base.cnpj || base.cnpj_normalizado || base.titulo || `remoto_${idx}`;
       const anterior = mapa.get(String(chave)) || {};
       mapa.set(String(chave), { ...anterior, ...base });
     });
@@ -1729,12 +1833,12 @@
   function obterTipoDeficienciaCandidato(c) {
     if (!c || typeof c !== 'object') return '';
     const direto = String(
-      c.tipoPcd || c.tipoDeficiencia || c.detalhePcd || c.deficiencia || c.pcdTipo || c.cid || ''
+      c.tipo_deficiencia || c.tipoPcd || c.tipoDeficiencia || c.detalhePcd || c.deficiencia || c.pcdTipo || c.cid || ''
     ).trim();
     if (direto && !['nao', 'não', 'nenhuma', 'false', '0'].includes(direto.toLowerCase())) {
       return direto;
     }
-    if (c.possuiPcd === true || c.pcd === true || c.ehPcd === true) {
+    if (c.pcd === true || c.possuiPcd === true || c.ehPcd === true) {
       return 'Deficiência informada (sem detalhe)';
     }
     return '';
@@ -1742,7 +1846,7 @@
 
   function ehPcdCandidato(c) {
     if (!c || typeof c !== 'object') return false;
-    if (c.possuiPcd === true || c.pcd === true || c.ehPcd === true || c.possuiDeficiencia === true) {
+    if (c.pcd === true || c.possuiPcd === true || c.ehPcd === true || c.possuiDeficiencia === true) {
       return true;
     }
     const detalhe = obterTipoDeficienciaCandidato(c);
@@ -1758,7 +1862,7 @@
 
   function ehMenorAprendiz(item) {
     const texto = [item.foco, item.tipoVaga, item.categoria, item.titulo, item.cargo, item.modalidade].join(' ').toLowerCase();
-    return Boolean(item.menorAprendiz || item.aprendiz || texto.includes('aprendiz'));
+    return Boolean(item.menor_aprendiz || item.menorAprendiz || item.aprendiz || texto.includes('aprendiz'));
   }
 
   function ehFilantropica(item) {
@@ -2186,7 +2290,7 @@
 
   function obterCnpjEmpresa(emp) {
     if (!emp || typeof emp !== 'object') return '';
-    return somenteDigitos(emp.cnpj || emp.cnpjNormalizado || emp.documento || emp.cpfCnpj || '');
+    return somenteDigitos(emp.cnpj_normalizado || emp.cnpj || emp.cnpjNormalizado || emp.documento || emp.cpfCnpj || '');
   }
 
   function formatarCnpjDisplay(digitos) {
@@ -2263,7 +2367,7 @@
     if (!boxRes || !emp) return;
 
     const cnpjDig = obterCnpjEmpresa(emp);
-    const fantasia = emp.nomeFantasia || emp.razaoSocial || emp.nome || 'Empresa sem nome';
+    const fantasia = emp.nome_fantasia || emp.nomeFantasia || emp.razao_social || emp.razaoSocial || emp.nome || 'Empresa sem nome';
     const email = emp.email || emp.contatoEmail || '—';
     const zap = emp.whatsapp || emp.telefone || emp.celular || '—';
 
@@ -2302,11 +2406,20 @@
       const { client } = obterConexaoSupabase();
       if (client) {
         try {
-          const { data, error } = await client
+          let { data, error } = await client
             .from('empresas')
             .select('*')
-            .ilike('cnpj', `%${digitos}%`)
+            .eq('cnpj_normalizado', digitos)
             .limit(1);
+          if (error || !Array.isArray(data) || data.length === 0) {
+            const resFallback = await client
+              .from('empresas')
+              .select('*')
+              .ilike('cnpj', `%${digitos}%`)
+              .limit(1);
+            data = resFallback.data;
+            error = resFallback.error;
+          }
 
           if (!error && Array.isArray(data) && data.length > 0) {
             const empRemota = (data[0].dados_json && typeof data[0].dados_json === 'object')
@@ -2364,7 +2477,9 @@
       return;
     }
 
-    const fluxos = (emp.fluxosLiberados && typeof emp.fluxosLiberados === 'object') ? emp.fluxosLiberados : {};
+    const fluxos = (emp.fluxos_liberados && typeof emp.fluxos_liberados === 'object')
+      ? emp.fluxos_liberados
+      : ((emp.fluxosLiberados && typeof emp.fluxosLiberados === 'object') ? emp.fluxosLiberados : {});
     const liberado = Boolean(fluxos[fluxo]);
     const rotuloFluxo = obterDescricaoFluxoDetalhada(fluxo);
     resumo.textContent = `Fluxo "${rotuloFluxo}": ${liberado ? '🔓 DESBLOQUEADO' : '🔒 BLOQUEADO'}`;
@@ -2378,39 +2493,65 @@
     if (!emp) return alert('Localize primeiro uma empresa pelo CNPJ.');
     if (!fluxo) return alert('Escolha na sanfona qual modalidade/fluxo deseja desbloquear ou bloquear.');
 
-    if (!emp.fluxosLiberados || typeof emp.fluxosLiberados !== 'object') {
-      emp.fluxosLiberados = {};
-    }
-    emp.fluxosLiberados[fluxo] = Boolean(desbloquear);
+    const fluxosAtuais = (emp.fluxos_liberados && typeof emp.fluxos_liberados === 'object')
+      ? { ...emp.fluxos_liberados }
+      : ((emp.fluxosLiberados && typeof emp.fluxosLiberados === 'object') ? { ...emp.fluxosLiberados } : {});
+    fluxosAtuais[fluxo] = Boolean(desbloquear);
+    emp.fluxos_liberados = fluxosAtuais;
+    emp.fluxosLiberados = fluxosAtuais;
     emp.ultimoFluxoAtualizado = {
       fluxo,
       desbloqueado: Boolean(desbloquear),
       atualizadoEm: new Date().toISOString()
     };
     if (desbloquear) {
+      emp.publicacao_liberada = true;
       emp.publicacaoLiberada = true;
     }
 
     localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresasCache));
 
     const { client } = obterConexaoSupabase();
-    if (client && emp.id) {
+    let gravouRemoto = false;
+    if (client) {
       try {
-        await client
-          .from('empresas')
-          .update({
-            fluxos_liberados: emp.fluxosLiberados,
-            publicacao_liberada: Boolean(emp.publicacaoLiberada)
-          })
-          .eq('id', emp.id);
-      } catch (e) {}
+        const cnpjDig = obterCnpjEmpresa(emp);
+        const dadosAtualizados = Object.assign({}, emp.dados_json || {}, emp, {
+          fluxos_liberados: fluxosAtuais,
+          fluxosLiberados: fluxosAtuais,
+          publicacao_liberada: Boolean(emp.publicacao_liberada),
+          publicacaoLiberada: Boolean(emp.publicacao_liberada),
+          atualizadoEm: new Date().toISOString()
+        });
+        const payload = {
+          fluxos_liberados: fluxosAtuais,
+          publicacao_liberada: Boolean(emp.publicacao_liberada),
+          dados_json: dadosAtualizados,
+          atualizado_em: new Date().toISOString()
+        };
+        let res;
+        if (emp.id) {
+          res = await client.from('empresas').update(payload).eq('id', emp.id);
+        } else if (cnpjDig) {
+          res = await client.from('empresas').update(payload).eq('cnpj_normalizado', cnpjDig);
+          if (res && res.error) {
+            res = await client.from('empresas').update(payload).ilike('cnpj', `%${cnpjDig}%`);
+          }
+        }
+        gravouRemoto = !(res && res.error);
+      } catch (e) {
+        gravouRemoto = false;
+      }
     }
 
     atualizarResumoFluxoEmpresa();
     renderizarEmpresasCotas();
     const rotuloFluxo = obterDescricaoFluxoDetalhada(fluxo);
-    anunciarNvda(`${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} para ${emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
-    alert(`${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} com sucesso para esta empresa!`);
+    anunciarNvda(`${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} para ${emp.nome_fantasia || emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
+    alert(
+      `${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} com sucesso!` +
+      (gravouRemoto ? '\nSincronizado no Supabase (acesso remoto liberado).' : '\nAtenção: salvo localmente, verifique a conexão com o Supabase.')
+    );
   }
 
   function classificarPorteEmpresa(e) {
@@ -2427,7 +2568,7 @@
   }
 
   function classificarStatusFinanceiro(e) {
-    const st = String(e.statusFinanceiro || e.situacaoFinanceira || e.financeiro || e.status || 'ativo').toLowerCase();
+    const st = String(e.status_financeiro || e.statusFinanceiro || e.situacaoFinanceira || e.financeiro || e.status || 'ativo').toLowerCase();
     if (st.includes('aviso') || st.includes('15')) return 'aviso15';
     if (st.includes('pend') || st.includes('atras')) return 'pendente';
     if (st.includes('renov') || st.includes('7')) return 'renovacao7';
@@ -2475,12 +2616,14 @@
       return;
     }
 
-    tbody.innerHTML = filtradas.map((e, idx) => {
-      const nome = e.nomeFantasia || e.razaoSocial || e.nome || 'Empresa';
+    tbody.innerHTML = filtradas.map((e) => {
+      const realIdx = empresasCache.indexOf(e);
+      const idx = realIdx >= 0 ? realIdx : 0;
+      const nome = e.nome_fantasia || e.nomeFantasia || e.razao_social || e.razaoSocial || e.nome || 'Empresa';
       const seg = classificarPorteEmpresa(e);
       const fin = classificarStatusFinanceiro(e);
       const badgeFin = fin === 'ativo' ? '🟢 Ativo' : (fin === 'aviso15' ? '🟡 Aviso 15 Dias' : (fin === 'pendente' ? '🟠 Parcela Pendente' : '🔴 Renovação 7 Dias'));
-      const liberada = Boolean(e.publicacaoLiberada);
+      const liberada = Boolean(e.publicacao_liberada ?? e.publicacaoLiberada);
       const resp = e.responsavel || e.contatoNome || '—';
       const whats = e.whatsapp || e.telefone || '—';
       const email = e.email || '—';
@@ -2508,6 +2651,7 @@
   async function alternarPublicacaoEmpresa(idx, liberar) {
     const emp = empresasCache[idx];
     if (!emp) return;
+    emp.publicacao_liberada = Boolean(liberar);
     emp.publicacaoLiberada = Boolean(liberar);
     localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresasCache));
     renderizarEmpresasCotas();
@@ -2518,14 +2662,21 @@
         const cnpjDig = obterCnpjEmpresa(emp);
         const payload = {
           publicacao_liberada: Boolean(liberar),
-          dados_json: Object.assign({}, emp.dados_json || {}, emp, { publicacaoLiberada: Boolean(liberar) })
+          dados_json: Object.assign({}, emp.dados_json || {}, emp, {
+            publicacao_liberada: Boolean(liberar),
+            publicacaoLiberada: Boolean(liberar)
+          }),
+          atualizado_em: new Date().toISOString()
         };
         if (emp.id) {
           await client.from('empresas').update(payload).eq('id', emp.id);
         } else if (cnpjDig) {
-          await client.from('empresas').update(payload).ilike('cnpj', `%${cnpjDig}%`);
+          const resNorm = await client.from('empresas').update(payload).eq('cnpj_normalizado', cnpjDig);
+          if (resNorm && resNorm.error) {
+            await client.from('empresas').update(payload).ilike('cnpj', `%${cnpjDig}%`);
+          }
         }
-        anunciarNvda(`Publicação ${liberar ? 'liberada' : 'bloqueada'} no Supabase para ${emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
+        anunciarNvda(`Publicação ${liberar ? 'liberada' : 'bloqueada'} no Supabase para ${emp.nome_fantasia || emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
       } catch (e) {
         anunciarNvda('Status salvo localmente, mas houve erro ao sincronizar com o Supabase.');
       }
@@ -2617,7 +2768,7 @@
     localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagasCache));
     const { client } = obterConexaoSupabase();
     if (client && vaga.id) {
-      try { await client.from('vagas').update({ status: novoStatus }).eq('id', vaga.id); } catch (e) {}
+      try { await client.from('vagas').update({ status: novoStatus, atualizado_em: new Date().toISOString() }).eq('id', vaga.id); } catch (e) {}
     }
     sincronizarTudoAdm(false);
   }
@@ -2637,7 +2788,7 @@
     salvarLixeira([itemLixeira, ...lixeiraCache]);
     const { client } = obterConexaoSupabase();
     if (client && vaga.id) {
-      try { await client.from('vagas').delete().eq('id', vaga.id); } catch (e) {}
+      try { await client.from('vagas').update({ status: 'arquivada', atualizado_em: new Date().toISOString() }).eq('id', vaga.id); } catch (e) {}
     }
     sincronizarTudoAdm(false);
   }
@@ -2724,8 +2875,10 @@
     try {
       const rawSolic = JSON.parse(localStorage.getItem('rhSemLimites_solicitacoesMensagens') || '[]');
       if (Array.isArray(rawSolic)) {
-        const filtradosSolic = rawSolic.filter(item => String(item.id || '') !== idAlvo);
-        localStorage.setItem('rhSemLimites_solicitacoesMensagens', JSON.stringify(filtradosSolic));
+        const marcados = rawSolic.map(item =>
+          String(item.id || '') === idAlvo ? { ...item, status: 'excluido_local' } : item
+        );
+        localStorage.setItem('rhSemLimites_solicitacoesMensagens', JSON.stringify(marcados));
       }
     } catch (e) {}
 
@@ -2749,6 +2902,7 @@
     const { client } = obterConexaoSupabase();
     if (client) {
       try { await client.from('solicitacoes_mensagens').delete().eq('id', idAlvo); } catch (e) {}
+      try { await client.from('leads').delete().eq('id', idAlvo); } catch (e) {}
     }
 
     renderizarLeadsSuporte();
@@ -2763,6 +2917,7 @@
     const vistos = new Set();
 
     solicitacoesCache.forEach((item, idx) => {
+      if (item && item.status === 'excluido_local') return;
       const chave = String(item.id || `solic_${idx}_${item.autor_contato || ''}_${item.criado_em || ''}`);
       if (!vistos.has(chave)) {
         vistos.add(chave);
@@ -2866,7 +3021,8 @@
     sel.innerHTML = '<option value="">Selecione um candidato cadastrado...</option>' +
       base.map(({ c, idx }) => {
         const nome = c.nome || c.nomeCompleto || `Candidato ${idx + 1}`;
-        const status = c.jardiLiberada ? '🔓 Cadeado Aberto' : '🔒 Cadeado Fechado';
+        const liberada = Boolean(c.jardi_liberada ?? c.jardiLiberada);
+        const status = liberada ? '🔓 Cadeado Aberto' : '🔒 Cadeado Fechado';
         return `<option value="${idx}">${escaparHtml(nome)} — ${escaparHtml(status)}</option>`;
       }).join('');
   }
@@ -2886,14 +3042,14 @@
     const cpfBusca = somenteDigitos(document.getElementById('buscaCpfJardiCandidato').value);
     const sel = document.getElementById('selectCandidatoJardiManual');
     if (!cpfBusca || !sel) return;
-    const idx = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.cpfNormalizado || c.documento || '').includes(cpfBusca));
+    const idx = candidatosCache.findIndex(c => somenteDigitos(c.cpf_normalizado || c.cpf || c.cpfNormalizado || c.documento || '').includes(cpfBusca));
     if (idx !== -1) sel.value = String(idx);
   }
 
   function aplicarCadeadoCpfCandidato(liberar) {
     const cpfBusca = somenteDigitos(document.getElementById('buscaCpfJardiCandidato').value);
     if (!cpfBusca) return alert('Digite o CPF do candidato para localizar.');
-    const idx = candidatosCache.findIndex(c => somenteDigitos(c.cpf || c.cpfNormalizado || c.documento || '').includes(cpfBusca));
+    const idx = candidatosCache.findIndex(c => somenteDigitos(c.cpf_normalizado || c.cpf || c.cpfNormalizado || c.documento || '').includes(cpfBusca));
     if (idx === -1) return alert('Candidato não encontrado com esse CPF.');
     document.getElementById('selectCandidatoJardiManual').value = String(idx);
     alterarStatusJardiCandidato(liberar);
@@ -2905,6 +3061,7 @@
     if (isNaN(idx) || !candidatosCache[idx]) return alert('Selecione um candidato cadastrado primeiro.');
 
     const cand = candidatosCache[idx];
+    cand.jardi_liberada = Boolean(liberar);
     cand.jardiLiberada = Boolean(liberar);
     localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(candidatosCache));
     popularSelectCandidatosJardi();
@@ -2913,9 +3070,13 @@
     let gravouSupabase = false;
     if (client) {
       try {
-        const cpfDig = somenteDigitos(cand.cpf || cand.cpfNormalizado || cand.documento || '');
-        const novoDadosJson = Object.assign({}, cand.dados_json || {}, cand, { jardiLiberada: Boolean(liberar) });
+        const cpfDig = somenteDigitos(cand.cpf_normalizado || cand.cpf || cand.cpfNormalizado || cand.documento || '');
+        const novoDadosJson = Object.assign({}, cand.dados_json || {}, cand, {
+          jardi_liberada: Boolean(liberar),
+          jardiLiberada: Boolean(liberar)
+        });
         const payload = {
+          jardi_liberada: Boolean(liberar),
           dados_json: novoDadosJson,
           atualizado_em: new Date().toISOString()
         };
@@ -2924,7 +3085,10 @@
         if (cand.id) {
           res = await client.from('candidatos').update(payload).eq('id', cand.id);
         } else if (cpfDig) {
-          res = await client.from('candidatos').update(payload).ilike('cpf', `%${cpfDig}%`);
+          res = await client.from('candidatos').update(payload).eq('cpf_normalizado', cpfDig);
+          if (res && res.error) {
+            res = await client.from('candidatos').update(payload).ilike('cpf', `%${cpfDig}%`);
+          }
         }
         gravouSupabase = !(res && res.error);
       } catch (e) {
@@ -2991,8 +3155,17 @@
       vagasCache.unshift(item.payload);
       localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagasCache));
     } else if (item.tipoLixeira === 'solicitacao' && item.payload && item.payload.id) {
-      solicitacoesCache.unshift({ ...item.payload, status: item.payload.status || 'pendente' });
-      localStorage.setItem('rhSemLimites_solicitacoesMensagens', JSON.stringify(solicitacoesCache));
+      const restaurado = { ...item.payload, status: 'pendente' };
+      solicitacoesCache.unshift(restaurado);
+      try {
+        const rawSolic = JSON.parse(localStorage.getItem('rhSemLimites_solicitacoesMensagens') || '[]');
+        if (Array.isArray(rawSolic)) {
+          const idxExist = rawSolic.findIndex(x => String(x.id || '') === String(restaurado.id));
+          if (idxExist >= 0) rawSolic[idxExist] = restaurado;
+          else rawSolic.unshift(restaurado);
+          localStorage.setItem('rhSemLimites_solicitacoesMensagens', JSON.stringify(rawSolic));
+        }
+      } catch (e) {}
     }
     salvarLixeira(lixeiraCache.filter((_, i) => i !== idx));
     sincronizarTudoAdm(false);
@@ -3040,10 +3213,11 @@
 
     const { client } = obterConexaoSupabase();
     if (client) {
-      const [rCand, rEmp, rVagas] = await Promise.allSettled([
+      const [rCand, rEmp, rVagas, rLeads] = await Promise.allSettled([
         client.from('candidatos').select('*'),
         client.from('empresas').select('*'),
-        client.from('vagas').select('*')
+        client.from('vagas').select('*'),
+        client.from('leads').select('*')
       ]);
 
       if (rCand.status === 'fulfilled' && rCand.value && !rCand.value.error && Array.isArray(rCand.value.data)) {
@@ -3055,6 +3229,9 @@
       if (rVagas.status === 'fulfilled' && rVagas.value && !rVagas.value.error && Array.isArray(rVagas.value.data)) {
         vagasCache = mesclarRegistrosPorId(vagasCache, rVagas.value.data);
         localStorage.setItem('rhSemLimites_vagas', JSON.stringify(vagasCache));
+      }
+      if (rLeads.status === 'fulfilled' && rLeads.value && !rLeads.value.error && Array.isArray(rLeads.value.data)) {
+        leadsCache = mesclarRegistrosPorId(leadsCache, rLeads.value.data);
       }
     }
 
@@ -3131,70 +3308,6 @@
       alert('Configurações salvas no navegador, mas o Supabase retornou: ' + resSupa.motivo);
     }
   }
-
-
-/* === PATCH ADM: LIBERAÇÃO POR CNPJ 100% SINCRONIZADA NO SUPABASE === */
-alterarFluxoEmpresaCnpj = async function(desbloquear) {
-  const emp = empresasCache[empresaSelecionadaCnpjIdx];
-  const sel = document.getElementById('selectFluxoPagamentoEmpresa');
-  const fluxo = sel ? sel.value : '';
-
-  if (!emp) return alert('Localize primeiro uma empresa pelo CNPJ.');
-  if (!fluxo) return alert('Escolha na sanfona qual modalidade/fluxo deseja desbloquear ou bloquear.');
-
-  if (!emp.fluxosLiberados || typeof emp.fluxosLiberados !== 'object') {
-    emp.fluxosLiberados = {};
-  }
-  emp.fluxosLiberados[fluxo] = Boolean(desbloquear);
-  emp.ultimoFluxoAtualizado = {
-    fluxo,
-    desbloqueado: Boolean(desbloquear),
-    atualizadoEm: new Date().toISOString()
-  };
-  if (desbloquear) {
-    emp.publicacaoLiberada = true;
-  }
-
-  localStorage.setItem('rhSemLimites_empresas', JSON.stringify(empresasCache));
-
-  const { client } = obterConexaoSupabase();
-  let gravouRemoto = false;
-  if (client) {
-    try {
-      const cnpjDig = obterCnpjEmpresa(emp);
-      const dadosAtualizados = Object.assign({}, emp.dados_json || {}, emp, {
-        fluxosLiberados: emp.fluxosLiberados,
-        publicacaoLiberada: Boolean(emp.publicacaoLiberada),
-        atualizadoEm: new Date().toISOString()
-      });
-      const payload = {
-        fluxos_liberados: emp.fluxosLiberados,
-        publicacao_liberada: Boolean(emp.publicacaoLiberada),
-        dados_json: dadosAtualizados,
-        atualizado_em: new Date().toISOString()
-      };
-      let res;
-      if (emp.id) {
-        res = await client.from('empresas').update(payload).eq('id', emp.id);
-      } else if (cnpjDig) {
-        res = await client.from('empresas').update(payload).ilike('cnpj', `%${cnpjDig}%`);
-      }
-      gravouRemoto = !(res && res.error);
-    } catch (e) {
-      gravouRemoto = false;
-    }
-  }
-
-  atualizarResumoFluxoEmpresa();
-  renderizarEmpresasCotas();
-  const rotuloFluxo = obterDescricaoFluxoDetalhada(fluxo);
-  anunciarNvda(`${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} para ${emp.nomeFantasia || emp.razaoSocial || 'a empresa'}.`);
-  alert(
-    `${rotuloFluxo} ${desbloquear ? 'desbloqueado' : 'bloqueado'} com sucesso!` +
-    (gravouRemoto ? '\nSincronizado no Supabase (acesso remoto liberado).' : '\nAtenção: salvo localmente, verifique a conexão com o Supabase.')
-  );
-};
-
 </script>
 </body>
 </html>

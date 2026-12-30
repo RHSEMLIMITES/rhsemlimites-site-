@@ -538,7 +538,7 @@
         <textarea rows="5" id="vagaDescricao" required></textarea>
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <button type="submit" id="btnSubmitPublicarVaga" class="btn-action btn-accent">Cadastrar e Publicar Vaga</button>
+          <button type="submit" id="btnSubmitPublicarVaga" class="btn-action btn-accent hidden" disabled>Cadastrar e Publicar Vaga</button>
           <button type="button" class="btn-action" style="background-color: #333;" onclick="document.getElementById('vagaTitulo').focus()">✏️ Editar Informações</button>
           <button type="button" class="btn-action" style="background-color: #c62828;" onclick="descartarRascunhoVaga()">🗑️ Excluir / Limpar</button>
         </div>
@@ -934,7 +934,7 @@
     <h3 id="tituloModalCurriculo" style="margin-top: 0; color: var(--primary-dark);">📄 Currículo do Candidato</h3>
     <div id="conteudoCurriculoCandidato" style="background: #f8f9fa; border: 1px solid #ddd; border-radius: 8px; padding: 14px; margin-bottom: 14px;"></div>
     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-      <button type="button" id="btnBaixarCurriculoModal" class="btn-action btn-accent btn-small">⬇️ Baixar Currículo</button>
+      <button type="button" id="btnBaixarCurriculoModal" class="btn-action btn-accent btn-small">⬇️ Baixar em PDF</button>
       <button type="button" id="btnSalvarCurriculoModal" class="btn-action btn-small" style="background-color: var(--primary);">💾 Salvar Candidato</button>
       <button type="button" class="btn-action btn-small" style="background-color: #555;" onclick="fecharModalCurriculo()">Fechar</button>
     </div>
@@ -999,7 +999,11 @@
   const MENSAGEM_PADRAO_INVESTIDOR = "Desejo apoiar o projeto e ser um investidor anjo, vamos marcar uma reunião!";
 
   let supabaseClientPainelEmpresa = null;
+  let sessaoAuthEmpresa = null;
   let candidaturasRemotasCache = [];
+  let jardiConfigCache = {};
+  let canalRealtimeEmpresa = null;
+  let timerSyncEmpresa = null;
 
   function obterClienteSupabasePainelEmpresa() {
     if (supabaseClientPainelEmpresa) return supabaseClientPainelEmpresa;
@@ -1014,6 +1018,19 @@
       supabaseClientPainelEmpresa = window.supabase.createClient(url, key);
     }
     return supabaseClientPainelEmpresa;
+  }
+
+  async function obterSessaoAuthEmpresa() {
+    const client = obterClienteSupabasePainelEmpresa();
+    if (!client || !client.auth || typeof client.auth.getSession !== 'function') return null;
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (!error && data && data.session) {
+        sessaoAuthEmpresa = data.session;
+        return data.session;
+      }
+    } catch (e) {}
+    return null;
   }
 
   function lerSolicitacoesLocaisEmp() {
@@ -1033,9 +1050,11 @@
 
   async function registrarSolicitacaoAdmEmpresa(dados) {
     const base = empresaAtiva || {};
+    const session = sessaoAuthEmpresa || await obterSessaoAuthEmpresa();
     const nomeAutor = dados.autorNome || String(base.nomeFantasia || base.razaoSocial || '').trim() || 'Empresa Parceira';
     const contatoAutor = dados.autorContato || String(base.email || base.whatsapp || base.telefone || '').trim() || '';
-    const cnpjAutor = String(dados.autorIdentificador || base.cnpjNormalizado || base.cnpj || '').replace(/\D/g, '');
+    const cnpjAutor = String(dados.autorIdentificador || base.cnpjNormalizado || base.cnpj_normalizado || base.cnpj || '').replace(/\D/g, '');
+    const userId = (session && session.user && session.user.id) ? session.user.id : (base.user_id || null);
 
     const registro = {
       id: dados.id || ('msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
@@ -1051,6 +1070,7 @@
       status: 'pendente',
       criado_em: new Date().toISOString()
     };
+    if (userId) registro.autor_user_id = userId;
 
     const atual = lerSolicitacoesLocaisEmp();
     atual.unshift(registro);
@@ -1350,17 +1370,27 @@
     if (!client || !objetoVaga) return false;
     try {
       const ufSigla = String(objetoVaga.uf || objetoVaga.estado || '').toUpperCase();
-      const cnpjLimpo = String(objetoVaga.empresaCnpj || '').replace(/\D/g, '');
+      const cnpjLimpo = String(objetoVaga.empresaCnpj || objetoVaga.empresa_cnpj || '').replace(/\D/g, '');
+      const ehPcd = Boolean(objetoVaga.somentePcd || objetoVaga.pcd || objetoVaga.publicoAfirmativo === 'pcd' || objetoVaga.publicoAfirmativo === 'aprendiz_pcd');
+      const ehAprendiz = Boolean(objetoVaga.jovemAprendiz || objetoVaga.menor_aprendiz || objetoVaga.publicoAfirmativo === 'aprendiz' || objetoVaga.publicoAfirmativo === 'aprendiz_pcd');
+      const agoraIso = new Date().toISOString();
+
       const registroBanco = {
         id: objetoVaga.id,
+        empresa_id: cnpjLimpo ? ('emp_' + cnpjLimpo) : (objetoVaga.empresa_id || null),
+        empresa_cnpj: cnpjLimpo || null,
         titulo: objetoVaga.titulo,
         cargo: objetoVaga.cargo || objetoVaga.titulo,
         empresa: objetoVaga.empresa,
-        empresa_cnpj: cnpjLimpo,
         cidade: objetoVaga.cidade,
         estado: ufSigla,
         uf: ufSigla,
+        foco: objetoVaga.foco || objetoVaga.tipoVaga || 'Ampla Concorrência',
+        pcd: ehPcd,
+        menor_aprendiz: ehAprendiz,
         status: objetoVaga.status || 'ativa',
+        criado_em: objetoVaga.criadaEm || objetoVaga.criado_em || agoraIso,
+        atualizado_em: agoraIso,
         dados_json: objetoVaga
       };
       const { error } = await client
@@ -1387,12 +1417,16 @@
   }
 
   function montarPayloadBancoEmpresa(empObj) {
-    const cnpjLimpo = String(empObj.cnpjNormalizado || empObj.cnpj || '').replace(/\D/g, '');
+    const cnpjLimpo = String(empObj.cnpj_normalizado || empObj.cnpjNormalizado || empObj.cnpj || '').replace(/\D/g, '');
     const ufSigla = String(empObj.uf || empObj.estado || '').trim().toUpperCase();
     const agoraIso = empObj.atualizadoEm || new Date().toISOString();
-    return {
+    const dadosJsonLimpo = { ...empObj, cnpj_normalizado: cnpjLimpo, atualizadoEm: agoraIso };
+    delete dadosJsonLimpo.senha;
+
+    const payload = {
       id: empObj.id || (cnpjLimpo ? ('emp_' + cnpjLimpo) : ('emp_' + Date.now())),
-      cnpj: cnpjLimpo || empObj.cnpj || '',
+      cnpj: cnpjLimpo.length === 14 ? formatarCNPJTexto(cnpjLimpo) : (empObj.cnpj || ''),
+      cnpj_normalizado: cnpjLimpo || null,
       razao_social: empObj.razaoSocial || empObj.razosocial || '',
       nome_fantasia: empObj.nomeFantasia || '',
       email: empObj.email || '',
@@ -1400,29 +1434,39 @@
       cidade: empObj.cidade || '',
       estado: ufSigla,
       uf: ufSigla,
+      segmento: empObj.segmento || empObj.ramo || '',
+      status_financeiro: empObj.status_financeiro || empObj.statusFinanceiro || 'pendente',
+      publicacao_liberada: Boolean(empObj.publicacao_liberada ?? empObj.publicacaoLiberada),
+      fluxos_liberados: empObj.fluxos_liberados || empObj.fluxosLiberados || {},
       atualizado_em: agoraIso,
-      dados_json: { ...empObj, atualizadoEm: agoraIso }
+      dados_json: dadosJsonLimpo
     };
+    if (empObj.user_id) payload.user_id = empObj.user_id;
+    return payload;
   }
 
   async function sincronizarEmpresaPlanoSupabase() {
     const client = obterClienteSupabasePainelEmpresa();
     if (!client || !empresaAtiva) return false;
     try {
-      const cnpjLimpo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+      const cnpjLimpo = String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
       if (!cnpjLimpo) return false;
+      const liberado = Boolean(estadoEmpresa.pagamentoConfirmado || estaLiberadaPeloAdm());
       const empresaAtualizada = {
         ...empresaAtiva,
         cnpjNormalizado: cnpjLimpo,
+        cnpj_normalizado: cnpjLimpo,
         estadoPlano: { ...estadoEmpresa },
-        statusFinanceiro: (estadoEmpresa.pagamentoConfirmado || estaLiberadaPeloAdm()) ? 'ativo' : (empresaAtiva.statusFinanceiro || 'pendente'),
+        statusFinanceiro: liberado ? 'ativo' : (empresaAtiva.statusFinanceiro || 'pendente'),
+        status_financeiro: liberado ? 'ativo' : (empresaAtiva.status_financeiro || 'pendente'),
         atualizadoEm: new Date().toISOString()
       };
+      delete empresaAtualizada.senha;
       empresaAtiva = empresaAtualizada;
       localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(empresaAtualizada));
       const { error } = await client
         .from('empresas')
-        .upsert(montarPayloadBancoEmpresa(empresaAtualizada), { onConflict: 'cnpj' });
+        .upsert(montarPayloadBancoEmpresa(empresaAtualizada), { onConflict: 'id' });
       return !error;
     } catch (e) {
       return false;
@@ -1436,7 +1480,7 @@
       const { error } = await client
         .from('empresas')
         .delete()
-        .eq('cnpj', cnpjDigitos);
+        .eq('cnpj_normalizado', cnpjDigitos);
       return !error;
     } catch (e) {
       return false;
@@ -1445,7 +1489,7 @@
 
   function aplicarDadosEmpresaNaTelaEFormulario(emp) {
     if (!emp || typeof emp !== 'object') return;
-    const nomeExibicao = emp.nomeFantasia || emp.razaoSocial || 'Empresa Parceira';
+    const nomeExibicao = emp.nomeFantasia || emp.nome_fantasia || emp.razaoSocial || emp.razao_social || 'Empresa Parceira';
     document.getElementById('nomeEmpresaHeader').innerText = `Bem-vinda, ${nomeExibicao}!`;
     document.getElementById('subtituloEmpresaHeader').innerHTML =
       `Painel Administrativo Corporativo na <strong>RH Sem Limites</strong>.`;
@@ -1461,12 +1505,39 @@
     }
   }
 
+  function assinarRealtimeEmpresa() {
+    const client = obterClienteSupabasePainelEmpresa();
+    if (!client || typeof client.channel !== 'function' || canalRealtimeEmpresa) return;
+    try {
+      canalRealtimeEmpresa = client
+        .channel('rh_painel_empresa_sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'empresas' }, () => {
+          sincronizarPainelEmpresaComSupabase();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'vagas' }, () => {
+          sincronizarPainelEmpresaComSupabase();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'config_master' }, () => {
+          sincronizarPainelEmpresaComSupabase();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'jardi_config' }, () => {
+          sincronizarPainelEmpresaComSupabase();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'candidaturas' }, () => {
+          sincronizarPainelEmpresaComSupabase();
+        })
+        .subscribe();
+    } catch (e) {}
+  }
+
   async function sincronizarPainelEmpresaComSupabase() {
     const client = obterClienteSupabasePainelEmpresa();
     if (!client) return;
 
+    await obterSessaoAuthEmpresa();
+
     try {
-      const { data: cfgRows } = await client.from('config_sistema').select('*').limit(1);
+      const { data: cfgRows } = await client.from('config_master').select('*').limit(1);
       if (Array.isArray(cfgRows) && cfgRows.length > 0) {
         const row = cfgRows[0];
         const cfgNuvem = (row.dados_json && typeof row.dados_json === 'object') ? row.dados_json : row;
@@ -1479,8 +1550,15 @@
     } catch (e) {}
 
     try {
+      const { data: jardiRows, error: errJardi } = await client.from('jardi_config').select('*').limit(1);
+      if (!errJardi && Array.isArray(jardiRows) && jardiRows.length > 0) {
+        jardiConfigCache = jardiRows[0] || {};
+      }
+    } catch (e) {}
+
+    try {
       const cnpjAtivo = empresaAtiva
-        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
+        ? String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
         : '';
       const emailAtivo = empresaAtiva
         ? String(empresaAtiva.email || '').trim().toLowerCase()
@@ -1488,8 +1566,16 @@
       if (cnpjAtivo || emailAtivo) {
         let empRows = [];
         if (cnpjAtivo) {
-          const resCnpj = await client.from('empresas').select('*').eq('cnpj', cnpjAtivo).limit(1);
-          if (!resCnpj.error && Array.isArray(resCnpj.data)) empRows = resCnpj.data;
+          const resNorm = await client.from('empresas').select('*').eq('cnpj_normalizado', cnpjAtivo).limit(1);
+          if (!resNorm.error && Array.isArray(resNorm.data) && resNorm.data.length) empRows = resNorm.data;
+          if (!empRows.length) {
+            const resId = await client.from('empresas').select('*').eq('id', 'emp_' + cnpjAtivo).limit(1);
+            if (!resId.error && Array.isArray(resId.data) && resId.data.length) empRows = resId.data;
+          }
+          if (!empRows.length) {
+            const resCnpj = await client.from('empresas').select('*').eq('cnpj', cnpjAtivo).limit(1);
+            if (!resCnpj.error && Array.isArray(resCnpj.data)) empRows = resCnpj.data;
+          }
         }
         if (!empRows.length && emailAtivo) {
           const resEmail = await client.from('empresas').select('*').eq('email', emailAtivo).limit(1);
@@ -1500,7 +1586,7 @@
           const empNuvem = (rowEmp.dados_json && typeof rowEmp.dados_json === 'object')
             ? { ...rowEmp.dados_json, ...rowEmp }
             : rowEmp;
-          const cnpjFinal = String(empNuvem.cnpjNormalizado || empNuvem.cnpj || cnpjAtivo || '').replace(/\D/g, '');
+          const cnpjFinal = String(empNuvem.cnpj_normalizado || empNuvem.cnpjNormalizado || empNuvem.cnpj || cnpjAtivo || '').replace(/\D/g, '');
           const fluxosRemotos = (rowEmp.fluxos_liberados && typeof rowEmp.fluxos_liberados === 'object')
             ? rowEmp.fluxos_liberados
             : ((empNuvem.fluxosLiberados && typeof empNuvem.fluxosLiberados === 'object') ? empNuvem.fluxosLiberados : {});
@@ -1512,15 +1598,18 @@
             ...(empresaAtiva || {}),
             ...empNuvem,
             cnpjNormalizado: cnpjFinal,
+            cnpj_normalizado: cnpjFinal,
             fluxosLiberados: { ...((empresaAtiva && empresaAtiva.fluxosLiberados) || {}), ...fluxosRemotos },
-            publicacaoLiberada: pubRemota || Boolean(empresaAtiva && empresaAtiva.publicacaoLiberada)
+            fluxos_liberados: { ...((empresaAtiva && empresaAtiva.fluxos_liberados) || {}), ...fluxosRemotos },
+            publicacaoLiberada: pubRemota,
+            publicacao_liberada: pubRemota
           };
           localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(empresaAtiva));
 
           try {
             const listaEmp = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
             const arrEmp = Array.isArray(listaEmp) ? listaEmp : [];
-            const idxEmp = arrEmp.findIndex(item => String(item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '') === cnpjFinal);
+            const idxEmp = arrEmp.findIndex(item => String(item.cnpj_normalizado || item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '') === cnpjFinal);
             if (idxEmp >= 0) arrEmp[idxEmp] = { ...arrEmp[idxEmp], ...empresaAtiva };
             else if (cnpjFinal) arrEmp.push(empresaAtiva);
             localStorage.setItem('rhSemLimites_empresas', JSON.stringify(arrEmp));
@@ -1541,7 +1630,7 @@
     try {
       const { data: vagasRows } = await client.from('vagas').select('*');
       if (Array.isArray(vagasRows) && vagasRows.length > 0) {
-        const vagasNuvem = vagasRows.map(r => (r && r.dados_json && typeof r.dados_json === 'object') ? r.dados_json : r);
+        const vagasNuvem = vagasRows.map(r => (r && r.dados_json && typeof r.dados_json === 'object') ? { ...r.dados_json, id: r.id || r.dados_json.id, status: r.status || r.dados_json.status } : r);
         const locais = obterTodasVagasGlobais();
         const mapa = new Map();
         locais.forEach(v => { if (v && v.id) mapa.set(v.id, v); });
@@ -1553,15 +1642,15 @@
     try {
       const { data: candRows } = await client.from('candidatos').select('*');
       if (Array.isArray(candRows) && candRows.length > 0) {
-        const candsNuvem = candRows.map(r => (r && r.dados_json && typeof r.dados_json === 'object') ? r.dados_json : r);
+        const candsNuvem = candRows.map(r => (r && r.dados_json && typeof r.dados_json === 'object') ? { ...r.dados_json, ...r } : r);
         const locais = obterBaseCandidatos();
         const mapa = new Map();
         locais.forEach((c, idx) => {
-          const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `local_${idx}`);
+          const chave = String((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf || c.email || c.id)) || `local_${idx}`);
           mapa.set(chave, c);
         });
         candsNuvem.forEach((c, idx) => {
-          const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `nuvem_${idx}`);
+          const chave = String((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf || c.email || c.id)) || `nuvem_${idx}`);
           mapa.set(chave, { ...(mapa.get(chave) || {}), ...c });
         });
         localStorage.setItem('rhSemLimites_candidatos', JSON.stringify(Array.from(mapa.values())));
@@ -1625,9 +1714,9 @@
     const fontes = [empresaAtiva];
     try {
       const lista = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
-      const cnpjAlvo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+      const cnpjAlvo = String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
       const empLocal = Array.isArray(lista)
-        ? lista.find(e => cnpjAlvo && String(e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') === cnpjAlvo)
+        ? lista.find(e => cnpjAlvo && String(e.cnpj_normalizado || e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') === cnpjAlvo)
         : null;
       if (empLocal) fontes.push(empLocal);
     } catch (e) {}
@@ -1649,9 +1738,9 @@
     if (!pubDireta) {
       try {
         const lista = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
-        const cnpjAlvo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+        const cnpjAlvo = String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
         const empLocal = Array.isArray(lista)
-          ? lista.find(e => cnpjAlvo && String(e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') === cnpjAlvo)
+          ? lista.find(e => cnpjAlvo && String(e.cnpj_normalizado || e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') === cnpjAlvo)
           : null;
         if (empLocal && (empLocal.publicacaoLiberada || empLocal.publicacao_liberada)) {
           pubDireta = true;
@@ -1732,9 +1821,7 @@
           registradoEm: new Date().toISOString()
         });
 
-        if (ufLimpa) {
-          estados[ufLimpa] = Number(estados[ufLimpa] || 0) + 1;
-        }
+        if (ufLimpa) estados[ufLimpa] = Number(estados[ufLimpa] || 0) + 1;
         if (cidLimpa) {
           const chaveCid = ufLimpa ? `${cidLimpa} - ${ufLimpa}` : cidLimpa;
           cidades[chaveCid] = Number(cidades[chaveCid] || 0) + 1;
@@ -1750,9 +1837,7 @@
             cargosPorLocal[chaveCargoLocal] = Number(cargosPorLocal[chaveCargoLocal] || 0) + 1;
           }
         }
-        if (tipoLimpo) {
-          tiposVaga[tipoLimpo] = Number(tiposVaga[tipoLimpo] || 0) + 1;
-        }
+        if (tipoLimpo) tiposVaga[tipoLimpo] = Number(tiposVaga[tipoLimpo] || 0) + 1;
         if (contaComoVaga) {
           const chaveLocalVaga = `${ufLimpa || 'UF'} | ${cidLimpa || 'Cidade'} | ${tipoLimpo || 'Ampla Concorrência'}`;
           vagasDisponiveisPorLocal[chaveLocalVaga] = Number(vagasDisponiveisPorLocal[chaveLocalVaga] || 0) + 1;
@@ -1763,8 +1848,8 @@
       candidatos.forEach((c, i) => {
         const ufC = String((c && c.endereco && c.endereco.estado) || (c && (c.uf || c.estado)) || '').trim().toUpperCase();
         const cidC = String((c && c.endereco && c.endereco.cidade) || (c && c.cidade) || '').trim();
-        const cargoC = String((c && (c.cargoDesejado || c.cargo || c.areaAtuacao || c.area)) || '').trim();
-        const idC = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_geo_${i}`).trim();
+        const cargoC = String((c && (c.profissao || c.cargoDesejado || c.cargo || c.areaAtuacao || c.area)) || '').trim();
+        const idC = String((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_geo_${i}`).trim();
         registrarOcorrencia(ufC, cidC, cargoC, '', 'candidato', idC, false);
       });
 
@@ -1793,14 +1878,9 @@
 
       const payload = {
         totalVagasDisponiveis: vagas.filter(v => String((v && v.status) || 'ativa') !== 'preenchida').length,
-        estados: estados,
-        cidades: cidades,
-        cargos: cargos,
-        tiposVaga: tiposVaga,
-        vagasDisponiveisPorLocal: vagasDisponiveisPorLocal,
-        cargosPorLocal: cargosPorLocal,
-        cargosPorEstado: cargosPorEstado,
-        registros: registros,
+        estados, cidades, cargos, tiposVaga,
+        vagasDisponiveisPorLocal, cargosPorLocal, cargosPorEstado,
+        registros,
         atualizadoEm: new Date().toISOString()
       };
       localStorage.setItem('rhSemLimites_metricasGeograficas', JSON.stringify(payload));
@@ -1821,7 +1901,7 @@
   function sincronizarStatusFinanceiroInvisivel() {
     try {
       const cnpjChave = empresaAtiva
-        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
+        ? String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
         : '';
       const nomeEmpresa = empresaAtiva
         ? (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira')
@@ -1871,7 +1951,7 @@
       mapaAtual[chaveRegistro] = {
         chave: chaveRegistro,
         cnpj: cnpjChave,
-        nomeEmpresa: nomeEmpresa,
+        nomeEmpresa,
         email: emailEmpresa,
         cidade: empresaAtiva ? (empresaAtiva.cidade || '') : '',
         uf: empresaAtiva ? (empresaAtiva.uf || empresaAtiva.estado || '') : '',
@@ -1884,9 +1964,9 @@
         vagasUsadasNoCiclo: Number(estadoEmpresa.vagasUsadasNoCiclo || 0),
         mesesCicloAnual: Number(estadoEmpresa.mesesCicloAnual || 0),
         cicloAnualConcluido12Meses: Boolean(estadoEmpresa.cicloAnualConcluido12Meses),
-        situacaoFinanceira: situacaoFinanceira,
-        rotuloFinanceiro: rotuloFinanceiro,
-        emDebito: emDebito,
+        situacaoFinanceira,
+        rotuloFinanceiro,
+        emDebito,
         dataUltimaConfirmacaoPagamento: estadoEmpresa.dataUltimaConfirmacaoPagamento || null,
         proximoVencimentoPagamento: estadoEmpresa.proximoVencimentoPagamento || null,
         ultimoCheckoutIniciado: estadoEmpresa.ultimoCheckoutIniciado || null,
@@ -1971,7 +2051,7 @@
 
       const docAlvo = String(
         cnpjFiltroUrl ||
-        (direta && (direta.cnpjNormalizado || direta.cnpj)) ||
+        (direta && (direta.cnpj_normalizado || direta.cnpjNormalizado || direta.cnpj)) ||
         (logado && (logado.documentoDigitos || logado.documento)) ||
         ''
       ).replace(/\D/g, '');
@@ -1984,23 +2064,20 @@
       ).trim().toLowerCase();
 
       const naLista = listaEmpresas.find(emp => {
-        const iCnpj = String(emp.cnpjNormalizado || emp.cnpj || '').replace(/\D/g, '');
+        const iCnpj = String(emp.cnpj_normalizado || emp.cnpjNormalizado || emp.cnpj || '').replace(/\D/g, '');
         const iEmail = String(emp.email || '').trim().toLowerCase();
         if (docAlvo && iCnpj === docAlvo) return true;
         if (!docAlvo && emailAlvo && iEmail === emailAlvo) return true;
         return false;
       });
 
-      if (naLista && direta && String(direta.cnpjNormalizado || direta.cnpj || '').replace(/\D/g, '') === String(naLista.cnpjNormalizado || naLista.cnpj || '').replace(/\D/g, '')) {
+      if (naLista && direta && String(direta.cnpj_normalizado || direta.cnpjNormalizado || direta.cnpj || '').replace(/\D/g, '') === String(naLista.cnpj_normalizado || naLista.cnpjNormalizado || naLista.cnpj || '').replace(/\D/g, '')) {
         const mesclada = { ...naLista, ...direta };
         localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(mesclada));
         return mesclada;
       }
 
-      if (direta && (direta.nomeFantasia || direta.razaoSocial || direta.cnpj)) {
-        return direta;
-      }
-
+      if (direta && (direta.nomeFantasia || direta.razaoSocial || direta.cnpj)) return direta;
       if (naLista) {
         localStorage.setItem('rhSemLimites_empresaAtiva', JSON.stringify(naLista));
         return naLista;
@@ -2033,20 +2110,18 @@
       const expira = v.expiraEm ? new Date(v.expiraEm).getTime() : (criada + duracaoMs);
       return expira > agora;
     });
-    if (validas.length !== todas.length) {
-      salvarTodasVagasGlobais(validas);
-    }
+    if (validas.length !== todas.length) salvarTodasVagasGlobais(validas);
   }
 
   function obterVagasDaEmpresaAtual() {
     const todas = obterTodasVagasGlobais();
     if (!empresaAtiva) return todas;
 
-    const cnpjAtivo = String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
+    const cnpjAtivo = String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '');
     const nomeAtivo = String(empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || '').trim().toLowerCase();
 
     return todas.filter(v => {
-      const cnpjVaga = String(v.empresaCnpj || '').replace(/\D/g, '');
+      const cnpjVaga = String(v.empresaCnpj || v.empresa_cnpj || '').replace(/\D/g, '');
       const nomeVaga = String(v.empresa || v.nomeEmpresa || '').trim().toLowerCase();
       if (cnpjAtivo && cnpjVaga) return cnpjAtivo === cnpjVaga;
       if (nomeAtivo && nomeVaga) return nomeAtivo === nomeVaga;
@@ -2080,24 +2155,18 @@
     if (configMasterCache.linkLinkedin) document.getElementById('linkLinkedinEmpresa').href = configMasterCache.linkLinkedin;
     if (configMasterCache.linkYoutube) document.getElementById('linkYoutubeEmpresa').href = configMasterCache.linkYoutube;
 
-    if (configMasterCache.tituloLiveEmpresa) {
-      document.getElementById('tituloLiveEmpresa').textContent = configMasterCache.tituloLiveEmpresa;
-    }
+    if (configMasterCache.tituloLiveEmpresa) document.getElementById('tituloLiveEmpresa').textContent = configMasterCache.tituloLiveEmpresa;
     if (configMasterCache.descricaoLiveEmpresa) {
       const descLive = document.getElementById('descricaoLiveEmpresa');
       descLive.textContent = configMasterCache.descricaoLiveEmpresa;
       descLive.classList.remove('hidden');
     }
-    if (configMasterCache.linkLiveEmpresa) {
-      document.getElementById('linkLiveEmpresa').href = configMasterCache.linkLiveEmpresa;
-    }
+    if (configMasterCache.linkLiveEmpresa) document.getElementById('linkLiveEmpresa').href = configMasterCache.linkLiveEmpresa;
 
     if (configMasterCache.linkJardiVideo) {
       const urlVideo = configMasterCache.linkJardiVideo;
       const matchYt = urlVideo.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
-      document.getElementById('iframeVideoJardi').src = matchYt
-        ? `https://www.youtube.com/embed/${matchYt[1]}`
-        : urlVideo;
+      document.getElementById('iframeVideoJardi').src = matchYt ? `https://www.youtube.com/embed/${matchYt[1]}` : urlVideo;
     }
 
     const badgeAvulso = document.getElementById('badgeJardiAvulso');
@@ -2115,19 +2184,15 @@
     const veioDeEdicao = params.get('editado') === '1';
 
     empresaAtiva = resolverEmpresaAtiva(cnpjUrl, emailUrl);
-    if (empresaAtiva) {
-      aplicarDadosEmpresaNaTelaEFormulario(empresaAtiva);
-    }
+    if (empresaAtiva) aplicarDadosEmpresaNaTelaEFormulario(empresaAtiva);
 
     try {
-      const cnpjChave = empresaAtiva && (empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj)
-        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj).replace(/\D/g, '')
+      const cnpjChave = empresaAtiva && (empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj)
+        ? String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj).replace(/\D/g, '')
         : '';
       const chavePlano = cnpjChave ? `rhSemLimites_estadoPlano_${cnpjChave}` : 'rhSemLimites_estadoPlanoEmpresa';
       const estadoSalvo = JSON.parse(localStorage.getItem(chavePlano) || localStorage.getItem('rhSemLimites_estadoPlanoEmpresa') || 'null');
-      if (estadoSalvo) {
-        estadoEmpresa = { ...estadoEmpresa, ...estadoSalvo };
-      }
+      if (estadoSalvo) estadoEmpresa = { ...estadoEmpresa, ...estadoSalvo };
       selecionadosPorVaga = JSON.parse(localStorage.getItem('rhSemLimites_selecionadosEmpresa') || '{}');
       candidatosSalvosEmpresa = JSON.parse(localStorage.getItem('rhSemLimites_candidatosSalvosEmpresa') || '[]');
     } catch (e) {}
@@ -2140,21 +2205,20 @@
     salvarEstadoPlano();
     atualizarBadgeEControlesPublicacao();
     renderizarListaVagasEmpresa();
-    if (veioDeEdicao) {
-      falarPainelEmpresa('Cadastro da empresa atualizado e carregado no painel corporativo.');
-    }
+    if (veioDeEdicao) falarPainelEmpresa('Cadastro da empresa atualizado e carregado no painel corporativo.');
+
     sincronizarPainelEmpresaComSupabase();
+    assinarRealtimeEmpresa();
+    timerSyncEmpresa = setInterval(sincronizarPainelEmpresaComSupabase, 20000);
   });
 
   function salvarEstadoPlano() {
     try {
       localStorage.setItem('rhSemLimites_estadoPlanoEmpresa', JSON.stringify(estadoEmpresa));
-      const cnpjChave = empresaAtiva && (empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj)
-        ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj).replace(/\D/g, '')
+      const cnpjChave = empresaAtiva && (empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj)
+        ? String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj).replace(/\D/g, '')
         : '';
-      if (cnpjChave) {
-        localStorage.setItem(`rhSemLimites_estadoPlano_${cnpjChave}`, JSON.stringify(estadoEmpresa));
-      }
+      if (cnpjChave) localStorage.setItem(`rhSemLimites_estadoPlano_${cnpjChave}`, JSON.stringify(estadoEmpresa));
     } catch (e) {}
     sincronizarStatusFinanceiroInvisivel();
     atualizarBadgeEControlesPublicacao();
@@ -2201,18 +2265,13 @@
   function obterStatusPublicacao() {
     verificarRenovacaoCiclo90Dias();
 
-    // Fluxo automático (mantido como prioridade padrão)
     if (estadoEmpresa.planoRecorrente && estadoEmpresa.pagamentoConfirmado) {
       const plano = CATALOGO_PLANOS[estadoEmpresa.planoCodigo] || CATALOGO_PLANOS.base;
       if (plano.limiteTrimestre === null || estadoEmpresa.vagasUsadasNoCiclo < plano.limiteTrimestre) {
         return { podePublicar: true, motivo: 'dentro_plano', mensagem: '' };
       }
-      if (temVagaAvulsaDisponivel()) {
-        return { podePublicar: true, motivo: 'avulsa_excedente_plano', mensagem: '' };
-      }
-      if (estaLiberadaPeloAdm()) {
-        return { podePublicar: true, motivo: 'liberado_adm', mensagem: '' };
-      }
+      if (temVagaAvulsaDisponivel()) return { podePublicar: true, motivo: 'avulsa_excedente_plano', mensagem: '' };
+      if (estaLiberadaPeloAdm()) return { podePublicar: true, motivo: 'liberado_adm', mensagem: '' };
       return {
         podePublicar: false,
         motivo: 'limite_trimestre_esgotado',
@@ -2221,19 +2280,13 @@
       };
     }
 
-    if (temVagaAvulsaDisponivel()) {
-      return { podePublicar: true, motivo: 'avulsa_unica', mensagem: '' };
-    }
-
-    // Liberação manual de suporte enviada pelo Painel ADM (quando houver problema no pagamento)
-    if (estaLiberadaPeloAdm()) {
-      return { podePublicar: true, motivo: 'liberado_adm', mensagem: '' };
-    }
+    if (temVagaAvulsaDisponivel()) return { podePublicar: true, motivo: 'avulsa_unica', mensagem: '' };
+    if (estaLiberadaPeloAdm()) return { podePublicar: true, motivo: 'liberado_adm', mensagem: '' };
 
     return {
       podePublicar: false,
       motivo: 'sem_pagamento',
-      mensagem: 'Pagamento não identificado. Conclua a contratação do plano ou da vaga avulsa (1 publicação única por 60 dias) via Mercado Pago para liberar a publicação.'
+      mensagem: 'Pagamento não identificado. Conclua a contratação do plano ou da vaga avulsa (1 publicação única por 60 dias) via Mercado Pago para liberar o botão de publicar.'
     };
   }
 
@@ -2243,6 +2296,7 @@
     const textoStatus = document.getElementById('textoStatusPublicacaoForm');
     const acoesBox = document.getElementById('acoesLiberarPublicacao');
     const btnPublicar = document.getElementById('btnSubmitPublicarVaga');
+    const editandoId = document.getElementById('vagaEditandoId') ? document.getElementById('vagaEditandoId').value.trim() : '';
 
     const status = obterStatusPublicacao();
     const planoAtual = CATALOGO_PLANOS[estadoEmpresa.planoCodigo] || CATALOGO_PLANOS.base;
@@ -2263,12 +2317,15 @@
 
     atualizarVisibilidadeJardiPainel();
 
-    if (status.podePublicar) {
+    const podeExibirBotaoPublicar = status.podePublicar || Boolean(editandoId);
+    if (podeExibirBotaoPublicar) {
       btnPublicar.disabled = false;
+      btnPublicar.classList.remove('hidden');
       boxStatus.classList.add('hidden');
       acoesBox.innerHTML = '';
     } else {
       btnPublicar.disabled = true;
+      btnPublicar.classList.add('hidden');
       boxStatus.classList.remove('hidden');
       textoStatus.innerText = status.mensagem;
 
@@ -2315,11 +2372,8 @@
     alternarBloco('formPublicarVaga', btn, 'Formulário de publicação de vaga');
     atualizarBadgeEControlesPublicacao();
     if (!document.getElementById('formPublicarVaga').classList.contains('hidden')) {
-      if (jardiLiberadaNoContextoAtual()) {
-        document.getElementById('btnSimJardiVaga').focus();
-      } else {
-        document.getElementById('vagaTitulo').focus();
-      }
+      if (jardiLiberadaNoContextoAtual()) document.getElementById('btnSimJardiVaga').focus();
+      else document.getElementById('vagaTitulo').focus();
     }
   }
 
@@ -2390,9 +2444,7 @@
       [/\bpj\b/gi, 'PJ']
     ];
     let limpo = texto.trim();
-    substituicoes.forEach(([regex, alvo]) => {
-      limpo = limpo.replace(regex, alvo);
-    });
+    substituicoes.forEach(([regex, alvo]) => { limpo = limpo.replace(regex, alvo); });
     return limpo;
   }
 
@@ -2413,68 +2465,41 @@
     const temPcd = /\bpcd\b|pessoa com defici|defici[êe]ncia|inclusiva/i.test(lower);
     const temAprendiz = /aprendiz|menor aprendiz|jovem aprendiz/i.test(lower);
 
-    if (temPcd && temAprendiz) {
-      document.getElementById('vagaPublicoAfirmativo').value = 'aprendiz_pcd';
-    } else if (temAprendiz) {
-      document.getElementById('vagaPublicoAfirmativo').value = 'aprendiz';
-    } else if (temPcd) {
-      document.getElementById('vagaPublicoAfirmativo').value = 'pcd';
-    } else {
-      document.getElementById('vagaPublicoAfirmativo').value = 'geral';
-    }
+    if (temPcd && temAprendiz) document.getElementById('vagaPublicoAfirmativo').value = 'aprendiz_pcd';
+    else if (temAprendiz) document.getElementById('vagaPublicoAfirmativo').value = 'aprendiz';
+    else if (temPcd) document.getElementById('vagaPublicoAfirmativo').value = 'pcd';
+    else document.getElementById('vagaPublicoAfirmativo').value = 'geral';
     atualizarDicaPublicoAfirmativo();
 
     let cargoDetectado = '';
     const matchCargo = texto.match(/(?:preciso de|vaga para|buscamos|contratamos|oportunidade para)\s+(?:um|uma)?\s*([^,.;]+?)(?=\s+(?:para trabalhar|na unidade|em\s+|no\s+|com\s+sal[áa]rio|modalidade|turno|hor[áa]rio|$))/i);
-    if (matchCargo && matchCargo[1]) {
-      cargoDetectado = matchCargo[1].trim();
-    } else {
-      cargoDetectado = texto.split(/[,.;]/)[0].replace(/^(preciso de|vaga para|buscamos)\s+(um|uma)?\s*/i, '').trim();
-    }
+    if (matchCargo && matchCargo[1]) cargoDetectado = matchCargo[1].trim();
+    else cargoDetectado = texto.split(/[,.;]/)[0].replace(/^(preciso de|vaga para|buscamos)\s+(um|uma)?\s*/i, '').trim();
     cargoDetectado = cargoDetectado.charAt(0).toUpperCase() + cargoDetectado.slice(1);
     document.getElementById('vagaTitulo').value = cargoDetectado;
 
-    if (temAprendiz) {
-      document.getElementById('vagaNivel').value = 'aprendiz';
-    } else if (lower.includes('gerente') || lower.includes('supervisor') || lower.includes('líder') || lower.includes('coordenador') || lower.includes('gestão')) {
-      document.getElementById('vagaNivel').value = 'gestao';
-    } else if (lower.includes('técnico') || lower.includes('analista') || lower.includes('especialista')) {
-      document.getElementById('vagaNivel').value = 'tecnico';
-    } else {
-      document.getElementById('vagaNivel').value = 'operacional';
-    }
+    if (temAprendiz) document.getElementById('vagaNivel').value = 'aprendiz';
+    else if (lower.includes('gerente') || lower.includes('supervisor') || lower.includes('líder') || lower.includes('coordenador') || lower.includes('gestão')) document.getElementById('vagaNivel').value = 'gestao';
+    else if (lower.includes('técnico') || lower.includes('analista') || lower.includes('especialista')) document.getElementById('vagaNivel').value = 'tecnico';
+    else document.getElementById('vagaNivel').value = 'operacional';
 
-    if (lower.includes('remoto') || lower.includes('home office')) {
-      document.getElementById('vagaModelo').value = 'homeoffice';
-    } else if (lower.includes('híbrido') || lower.includes('hibrido')) {
-      document.getElementById('vagaModelo').value = 'hibrido';
-    } else {
-      document.getElementById('vagaModelo').value = 'presencial';
-    }
+    if (lower.includes('remoto') || lower.includes('home office')) document.getElementById('vagaModelo').value = 'homeoffice';
+    else if (lower.includes('híbrido') || lower.includes('hibrido')) document.getElementById('vagaModelo').value = 'hibrido';
+    else document.getElementById('vagaModelo').value = 'presencial';
 
-    let estadoEncontrado = (empresaAtiva && (empresaAtiva.uf || empresaAtiva.estado))
-      ? (empresaAtiva.uf || empresaAtiva.estado).toUpperCase()
-      : '';
+    let estadoEncontrado = (empresaAtiva && (empresaAtiva.uf || empresaAtiva.estado)) ? (empresaAtiva.uf || empresaAtiva.estado).toUpperCase() : '';
     if (!estadoEncontrado) {
       if (/\bpr\b|paraná/.test(lower)) estadoEncontrado = 'PR';
       else if (/\brs\b|rio grande do sul/.test(lower)) estadoEncontrado = 'RS';
       else if (/\bsp\b|são paulo/.test(lower)) estadoEncontrado = 'SP';
       else if (/\bsc\b|santa catarina/.test(lower)) estadoEncontrado = 'SC';
     }
-
-    if (estadoEncontrado) {
-      document.getElementById('vagaEstado').value = estadoEncontrado;
-    }
-    if (!document.getElementById('vagaCidade').value && empresaAtiva && empresaAtiva.cidade) {
-      document.getElementById('vagaCidade').value = empresaAtiva.cidade;
-    }
+    if (estadoEncontrado) document.getElementById('vagaEstado').value = estadoEncontrado;
+    if (!document.getElementById('vagaCidade').value && empresaAtiva && empresaAtiva.cidade) document.getElementById('vagaCidade').value = empresaAtiva.cidade;
 
     const matchUnidade = texto.match(/(?:unidade\s+(?:da|do|de)?\s*[^,.;]+|bairro\s+[^,.;]+)/i);
-    if (matchUnidade) {
-      document.getElementById('vagaBairro').value = matchUnidade[0].trim();
-    } else if (!document.getElementById('vagaBairro').value) {
-      document.getElementById('vagaBairro').value = `Unidade ${document.getElementById('vagaCidade').value || estadoEncontrado || 'Principal'}`;
-    }
+    if (matchUnidade) document.getElementById('vagaBairro').value = matchUnidade[0].trim();
+    else if (!document.getElementById('vagaBairro').value) document.getElementById('vagaBairro').value = `Unidade ${document.getElementById('vagaCidade').value || estadoEncontrado || 'Principal'}`;
 
     if (temAprendiz) document.getElementById('vagaContratacao').value = 'Jovem Aprendiz';
     else if (/freelance/i.test(lower)) document.getElementById('vagaContratacao').value = 'Freelance';
@@ -2503,11 +2528,12 @@
 
     const cidadeFinal = document.getElementById('vagaCidade').value || estadoEncontrado || 'A definir';
     const bairroFinal = document.getElementById('vagaBairro').value || cidadeFinal;
+    const diretrizVaga = (jardiConfigCache && jardiConfigCache.vaga_prompt) ? ` Diretrizes Jardi: ${jardiConfigCache.vaga_prompt}.` : '';
     document.getElementById('vagaDescricao').value =
       `Cargo: ${cargoDetectado}. Local: ${bairroFinal} (${cidadeFinal}${estadoEncontrado ? ' - ' + estadoEncontrado : ''}). ` +
       `Jornada: ${jornadaTexto}. Contratação: ${document.getElementById('vagaContratacao').value}. ` +
       `Remuneração e benefícios: ${document.getElementById('vagaSalario').value}. ` +
-      `Habilidades: comprometimento, organização, comunicação e trabalho em equipe.`;
+      `Habilidades: comprometimento, organização, comunicação e trabalho em equipe.${diretrizVaga}`;
 
     document.getElementById('vagaCriadaComJardi').value = 'sim';
     falarPainelEmpresa('Estrutura da vaga construída pela Jardi e campos preenchidos. Você pode editar ou publicar.');
@@ -2595,19 +2621,13 @@
     else if (publicoAfirmativo === 'aprendiz') focoRotulo = 'Menor Aprendiz (14 a 24 anos)';
     else if (publicoAfirmativo === 'aprendiz_pcd') focoRotulo = 'Menor Aprendiz PcD (14 a 24 anos / PcD sem limite máximo de idade)';
 
-    const nomeEmpresaAtual = empresaAtiva
-      ? (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira')
-      : 'Empresa Parceira';
-    const cnpjEmpresaAtual = empresaAtiva
-      ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '')
-      : '';
+    const nomeEmpresaAtual = empresaAtiva ? (empresaAtiva.nomeFantasia || empresaAtiva.razaoSocial || 'Empresa Parceira') : 'Empresa Parceira';
+    const cnpjEmpresaAtual = empresaAtiva ? String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '') : '';
 
     const todasVagas = obterTodasVagasGlobais();
     const vagaId = ehEdicao ? idEdicao : ('vaga_' + Date.now());
     const vagaExistente = ehEdicao ? todasVagas.find(v => v.id === vagaId) : null;
-    const duracaoDias = ehEdicao
-      ? (vagaExistente ? Number(vagaExistente.duracaoDias || 60) : obterDuracaoDiasVaga())
-      : obterDuracaoDiasVaga();
+    const duracaoDias = ehEdicao ? (vagaExistente ? Number(vagaExistente.duracaoDias || 60) : obterDuracaoDiasVaga()) : obterDuracaoDiasVaga();
 
     const criadaEmIso = (vagaExistente && vagaExistente.criadaEm) ? vagaExistente.criadaEm : new Date().toISOString();
     const expiraEmIso = (vagaExistente && vagaExistente.expiraEm && ehEdicao)
@@ -2617,28 +2637,31 @@
     const objetoVaga = {
       ...(vagaExistente || {}),
       id: vagaId,
-      titulo: titulo,
+      titulo,
       cargo: titulo,
       empresa: nomeEmpresaAtual,
       nomeEmpresa: nomeEmpresaAtual,
       empresaCnpj: cnpjEmpresaAtual,
-      publicoAfirmativo: publicoAfirmativo,
+      empresa_cnpj: cnpjEmpresaAtual,
+      publicoAfirmativo,
       foco: focoRotulo,
       tipoVaga: focoRotulo,
-      somentePcd: somentePcd,
-      jovemAprendiz: jovemAprendiz,
-      nivel: nivel,
-      modelo: modelo,
+      somentePcd,
+      pcd: somentePcd,
+      jovemAprendiz,
+      menor_aprendiz: jovemAprendiz,
+      nivel,
+      modelo,
       uf: estado,
-      estado: estado,
-      cidade: cidade,
-      bairro: bairro,
-      contratacao: contratacao,
+      estado,
+      cidade,
+      bairro,
+      contratacao,
       salario: salarioFinal,
-      jornada: jornada,
-      descricao: descricao,
+      jornada,
+      descricao,
       otimizadaJardi: comJardi,
-      duracaoDias: duracaoDias,
+      duracaoDias,
       status: (vagaExistente && vagaExistente.status) ? vagaExistente.status : 'ativa',
       criadaEm: criadaEmIso,
       expiraEm: expiraEmIso,
@@ -2651,9 +2674,8 @@
       else todasVagas.push(objetoVaga);
     } else {
       todasVagas.push(objetoVaga);
-      if (statusPub.motivo === 'dentro_plano') {
-        estadoEmpresa.vagasUsadasNoCiclo += 1;
-      } else if (temVagaAvulsaDisponivel()) {
+      if (statusPub.motivo === 'dentro_plano') estadoEmpresa.vagasUsadasNoCiclo += 1;
+      else if (temVagaAvulsaDisponivel()) {
         estadoEmpresa.vagaAvulsaUsada = true;
         estadoEmpresa.vagaAvulsaUnicaAtiva = false;
       }
@@ -2685,6 +2707,7 @@
       if (empresaAtiva.bairro) document.getElementById('vagaBairro').value = empresaAtiva.bairro;
     }
     atualizarDicaPublicoAfirmativo();
+    atualizarBadgeEControlesPublicacao();
     if (fecharForm) {
       document.getElementById('formPublicarVaga').classList.add('hidden');
       document.getElementById('btnAbrirFormVaga').setAttribute('aria-expanded', 'false');
@@ -2720,13 +2743,9 @@
       const prazoTotal = Number(v.duracaoDias || (estadoEmpresa.planoRecorrente ? 90 : 60));
 
       let badgeDirecionamento = '<span class="tag-afirmativa geral">Ampla Concorrência</span>';
-      if (v.publicoAfirmativo === 'pcd') {
-        badgeDirecionamento = '<span class="tag-afirmativa">♿ Vaga Afirmativa PcD</span>';
-      } else if (v.publicoAfirmativo === 'aprendiz') {
-        badgeDirecionamento = '<span class="tag-afirmativa aprendiz">🎓 Menor Aprendiz (14 a 24 anos)</span>';
-      } else if (v.publicoAfirmativo === 'aprendiz_pcd') {
-        badgeDirecionamento = '<span class="tag-afirmativa">♿🎓 Menor Aprendiz PcD</span>';
-      }
+      if (v.publicoAfirmativo === 'pcd') badgeDirecionamento = '<span class="tag-afirmativa">♿ Vaga Afirmativa PcD</span>';
+      else if (v.publicoAfirmativo === 'aprendiz') badgeDirecionamento = '<span class="tag-afirmativa aprendiz">🎓 Menor Aprendiz (14 a 24 anos)</span>';
+      else if (v.publicoAfirmativo === 'aprendiz_pcd') badgeDirecionamento = '<span class="tag-afirmativa">♿🎓 Menor Aprendiz PcD</span>';
 
       const localTexto = [v.bairro, v.cidade, v.uf].filter(Boolean).join(' • ');
       const statusHtml = preenchida
@@ -2779,6 +2798,7 @@
     document.getElementById('tituloFormVaga').textContent = 'Editar Oportunidade Publicada';
     document.getElementById('btnSubmitPublicarVaga').textContent = 'Salvar Alterações da Vaga';
     document.getElementById('btnSubmitPublicarVaga').disabled = false;
+    document.getElementById('btnSubmitPublicarVaga').classList.remove('hidden');
     document.getElementById('formPublicarVaga').classList.remove('hidden');
     document.getElementById('btnAbrirFormVaga').setAttribute('aria-expanded', 'true');
     document.getElementById('vagaTitulo').focus();
@@ -2851,9 +2871,7 @@
       return `<option value="${v.id}">${v.titulo} — ${qtd} inscrito(s)</option>`;
     }).join('');
 
-    if (valorAtual && vagas.some(v => v.id === valorAtual)) {
-      sel.value = valorAtual;
-    }
+    if (valorAtual && vagas.some(v => v.id === valorAtual)) sel.value = valorAtual;
     renderizarTriagemCandidatos();
   }
 
@@ -2878,7 +2896,7 @@
     combinadas.forEach((item, idx) => {
       if (!item || typeof item !== 'object') return;
       const base = (item.dados_json && typeof item.dados_json === 'object') ? { ...item, ...item.dados_json } : item;
-      const chave = String(base.idCandidatura || base.id || `${base.vagaId || ''}_${(base.candidato && base.candidato.cpf) || idx}`);
+      const chave = String(base.idCandidatura || base.id || `${base.vaga_id || base.vagaId || ''}_${(base.candidato && base.candidato.cpf) || base.cpf || idx}`);
       mapa.set(chave, { ...(mapa.get(chave) || {}), ...base });
     });
 
@@ -2886,17 +2904,17 @@
     const idVaga = String((vaga && vaga.id) || '').trim();
 
     return Array.from(mapa.values()).filter(reg => {
-      const rVagaId = String(reg.vagaId || reg.vaga_id || '').trim();
-      const rVagaTitulo = String(reg.vagaTitulo || reg.vaga_titulo || '').trim().toLowerCase();
-      const bateId = Boolean(idVaga && rVagaId && rVagaId === idVaga);
-      const bateTitulo = Boolean(tituloVagaNorm && rVagaTitulo && rVagaTitulo === tituloVagaNorm);
-      return bateId || bateTitulo;
+      const rVagaId = String(reg.vaga_id || reg.vagaId || '').trim();
+      const rVagaTitulo = String(reg.vaga_titulo || reg.vagaTitulo || '').trim().toLowerCase();
+      return (idVaga && rVagaId && rVagaId === idVaga) || (tituloVagaNorm && rVagaTitulo && rVagaTitulo === tituloVagaNorm);
     });
   }
 
   function calcularAderenciaCandidato(cand, vaga) {
     let score = 0;
     const textoCand = [
+      cand.profissao || '',
+      Array.isArray(cand.profissoes) ? cand.profissoes.join(' ') : '',
       cand.areaAtuacao || cand.area || '',
       cand.habilidades || cand.competencias || '',
       cand.resumo || cand.objetivo || '',
@@ -2908,18 +2926,12 @@
       .split(/[^a-zà-ú0-9]+/)
       .filter(p => p.length >= 4);
 
-    palavrasVaga.forEach(p => {
-      if (textoCand.includes(p)) score += 10;
-    });
+    palavrasVaga.forEach(p => { if (textoCand.includes(p)) score += 10; });
 
-    if (vaga.cidade && cand.cidade && String(vaga.cidade).toLowerCase() === String(cand.cidade).toLowerCase()) {
-      score += 20;
-    }
-    if (cand.contratouJardi || cand.destaqueJardi || cand.planoJardi) {
-      score += 35;
-    }
-    if (vaga.somentePcd && cand.pcd) score += 25;
-    if (vaga.jovemAprendiz && cand.jovemAprendiz) score += 25;
+    if (vaga.cidade && cand.cidade && String(vaga.cidade).toLowerCase() === String(cand.cidade).toLowerCase()) score += 20;
+    if (cand.jardi_liberada || cand.contratouJardi || cand.destaqueJardi || cand.planoJardi) score += 35;
+    if (vaga.somentePcd && (cand.pcd || cand.possuiPcd)) score += 25;
+    if (vaga.jovemAprendiz && (cand.jovemAprendiz || cand.menorAprendiz)) score += 25;
     return score;
   }
 
@@ -2929,12 +2941,11 @@
 
     const inscritosDasCandidaturas = registrosCandidatura.map((reg, idx) => {
       const cInfo = (reg.candidato && typeof reg.candidato === 'object') ? reg.candidato : reg;
-      const cpfLimpo = String(cInfo.cpfNormalizado || cInfo.cpf || reg.cpf || '').replace(/\D/g, '');
+      const cpfLimpo = String(cInfo.cpf_normalizado || cInfo.cpfNormalizado || cInfo.cpf || reg.cpf || '').replace(/\D/g, '');
       const cadBase = todos.find(c => {
-        const bCpf = String((c && (c.cpfNormalizado || c.cpf)) || '').replace(/\D/g, '');
+        const bCpf = String((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf)) || '').replace(/\D/g, '');
         return cpfLimpo && bCpf && bCpf === cpfLimpo;
       }) || {};
-
       const resumoCurriculo = (reg.curriculoGerado && reg.curriculoGerado.resumo) ? reg.curriculoGerado.resumo : '';
       const profissoesLista = Array.isArray(cInfo.profissoes) && cInfo.profissoes.length
         ? cInfo.profissoes.join(', ')
@@ -2946,31 +2957,36 @@
         id: cadBase.id || cpfLimpo || cInfo.email || reg.idCandidatura || ('insc_' + idx),
         cpf: cpfLimpo || cadBase.cpf || '',
         nome: cInfo.nome || cadBase.nome || 'Candidato(a)',
+        email: cInfo.email || cadBase.email || '',
+        whatsapp: cInfo.whatsapp || cInfo.telefone || cadBase.whatsapp || cadBase.telefone || '',
         cidade: cInfo.cidade || (cadBase.endereco && cadBase.endereco.cidade) || cadBase.cidade || '',
         uf: cInfo.estado || (cadBase.endereco && cadBase.endereco.estado) || cadBase.uf || '',
         pcd: Boolean(cInfo.possuiPcd ?? cInfo.pcd ?? cadBase.possuiPcd ?? cadBase.pcd),
         jovemAprendiz: Boolean(cInfo.menorAprendiz ?? cInfo.jovemAprendiz ?? cadBase.menorAprendiz ?? cadBase.jovemAprendiz),
-        habilidades: cadBase.habilidades || cadBase.competencias || profissoesLista || cInfo.cargoDesejado || 'Habilidades cadastradas no perfil',
+        habilidades: cadBase.habilidades || cadBase.competencias || profissoesLista || cadBase.profissao || cInfo.cargoDesejado || 'Habilidades cadastradas no perfil',
         resumo: resumoCurriculo || cadBase.resumo || cInfo.historicoProfissional || 'Candidatura enviada na plataforma RH Sem Limites.'
       };
     });
 
+    const tituloNorm = String((vaga && (vaga.titulo || vaga.cargo)) || '').trim().toLowerCase();
     const inscritosDiretosBase = todos.filter(c => {
       const vagasCand = Array.isArray(c.vagasCandidatadas) ? c.vagasCandidatadas : [];
-      return vagasCand.includes(vaga.id) || vagasCand.includes(vaga.titulo);
+      if (vagasCand.includes(vaga.id) || vagasCand.includes(vaga.titulo)) return true;
+      const profCand = String((c && (c.profissao || c.cargoDesejado)) || '').trim().toLowerCase();
+      const listaProf = Array.isArray(c && c.profissoes) ? c.profissoes.map(p => String(p).trim().toLowerCase()) : [];
+      return Boolean(tituloNorm && (profCand === tituloNorm || listaProf.includes(tituloNorm)));
     });
 
     const mapaInscritos = new Map();
     [...inscritosDasCandidaturas, ...inscritosDiretosBase].forEach((c, idx) => {
-      const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_vaga_${idx}`);
+      const chave = String((c && (c.cpf_normalizado || c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_vaga_${idx}`);
       mapaInscritos.set(chave, { ...(mapaInscritos.get(chave) || {}), ...c });
     });
 
-    const base = mapaInscritos.size > 0
-      ? Array.from(mapaInscritos.values())
-      : todos;
+    const inscritosReais = Array.from(mapaInscritos.values());
+    if (!inscritosReais.length) return [];
 
-    return base.filter(c => {
+    return inscritosReais.filter(c => {
       const ehPcd = Boolean(c.pcd || c.possuiPcd);
       const ehAprendiz = Boolean(c.jovemAprendiz || c.menorAprendiz);
       if (vaga.publicoAfirmativo === 'pcd') return ehPcd;
@@ -2998,7 +3014,6 @@
 
   function renderizarTriagemCandidatos() {
     const vagaId = document.getElementById('seletorVagaTriagem').value;
-    const limiteSel = document.getElementById('limiteTriagemJardi').value;
     const vagas = obterVagasDaEmpresaAtual();
     const vaga = vagas.find(v => v.id === vagaId);
     const resumoEl = document.getElementById('resumoInscritosVaga');
@@ -3014,71 +3029,106 @@
     sincronizarMetricasGeograficasInvisiveis(vaga.uf || vaga.estado, vaga.cidade, vaga.id, vaga.titulo, normalizarTipoVagaInvisivel(vaga));
 
     let candidatos = obterCandidatosParaVaga(vaga);
-    const totalInscritos = candidatos.length;
+    const mapaStatus = statusTriagemPorVaga[vaga.id] || {};
+    candidatos = candidatos.filter((c, idx) => {
+      const cid = c.id || c.cpf || c.email || ('cand_' + idx);
+      return mapaStatus[cid] !== 'excluido' && mapaStatus[cid] !== 'oculto';
+    });
 
+    const totalInscritos = candidatos.length;
     if (triagemJardiAtiva && jardiLiberadaNoContextoAtual()) {
       candidatos = [...candidatos].sort((a, b) => calcularAderenciaCandidato(b, vaga) - calcularAderenciaCandidato(a, vaga));
-      if (limiteSel !== 'todos') {
-        candidatos = candidatos.slice(0, Number(limiteSel));
-      }
+      const limiteSel = document.getElementById('limiteTriagemJardi').value;
+      if (limiteSel !== 'todos') candidatos = candidatos.slice(0, Number(limiteSel));
     }
 
-    resumoEl.textContent = `Total de inscritos compatíveis com a vaga "${vaga.titulo}": ${totalInscritos} candidato(s) — Exibindo ${candidatos.length}.`;
+    const totalPaginas = Math.max(1, Math.ceil(candidatos.length / TAMANHO_PAGINA_TRIAGEM));
+    if (paginaTriagemAtual > totalPaginas) paginaTriagemAtual = totalPaginas;
+    const inicio = (paginaTriagemAtual - 1) * TAMANHO_PAGINA_TRIAGEM;
+    const paginados = candidatos.slice(inicio, inicio + TAMANHO_PAGINA_TRIAGEM);
 
-    if (!candidatos.length) {
-      listaEl.innerHTML = '<p style="font-style: italic; color: #777;">Nenhum candidato inscrito ou compatível com o perfil desta vaga no momento.</p>';
+    resumoEl.textContent = `Total de inscritos na vaga "${vaga.titulo}": ${totalInscritos} candidato(s) — Página ${paginaTriagemAtual} de ${totalPaginas} (${paginados.length} exibidos).`;
+
+    if (!paginados.length) {
+      listaEl.innerHTML = '<p style="font-style: italic; color: #777;">Nenhum candidato se inscreveu para esta vaga até o momento.</p>';
       atualizarBarraSelecionados(vaga.id);
       return;
     }
 
     const marcados = selecionadosPorVaga[vaga.id] || [];
+    const diretrizMsg = (jardiConfigCache && jardiConfigCache.mensagem_prompt) || (configMasterCache.diretrizesJardiModos && configMasterCache.diretrizesJardiModos.mensagem) || '';
 
-    listaEl.innerHTML = candidatos.map((c, idx) => {
+    const htmlItens = paginados.map((c, idx) => {
       const cid = c.id || c.cpf || c.email || ('cand_' + idx);
       const nome = c.nome || c.nomeCompleto || 'Candidato';
-      const habs = c.habilidades || c.competencias || c.areaAtuacao || 'Habilidades cadastradas no perfil';
+      const email = c.email || 'Não informado';
+      const foneBruto = String(c.whatsapp || c.telefone || '').trim();
+      const foneDigitos = foneBruto.replace(/\D/g, '');
+      const waNum = foneDigitos.length >= 10 ? (foneDigitos.startsWith('55') ? foneDigitos : '55' + foneDigitos) : '';
+      const habs = c.habilidades || c.competencias || c.profissao || c.areaAtuacao || 'Habilidades cadastradas no perfil';
       const cidadeCand = [c.cidade, c.uf || c.estado].filter(Boolean).join('/');
-      const temJardi = Boolean(c.contratouJardi || c.destaqueJardi || c.planoJardi);
+      const ehAderente = mapaStatus[cid] === 'aderente';
       const checked = marcados.includes(cid) ? 'checked' : '';
-      const cidEscapado = encodeURIComponent(cid);
+      const cidEsc = encodeURIComponent(cid);
+      const sanfonaId = `sanfona_emp_${paginaTriagemAtual}_${idx}`;
+
+      const msgPadrao = (diretrizMsg ? `${diretrizMsg} ` : '') +
+        `Olá ${nome}! Seu perfil foi selecionado na triagem da vaga ${vaga.titulo} na RH Sem Limites. Podemos conversar?`;
+      const waUrl = waNum ? `https://api.whatsapp.com/send?phone=${waNum}&text=${encodeURIComponent(msgPadrao)}` : '';
 
       return `
-        <div class="candidato-item ${temJardi ? 'jardi-prioridade' : ''}">
+        <div class="candidato-item ${ehAderente ? 'jardi-prioridade' : ''}">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-            <label style="display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
-              <input type="checkbox" ${checked} onchange="alternarSelecaoCandidato('${vaga.id}', decodeURIComponent('${cidEscapado}'), this.checked)">
-              <span>${nome}</span>
-              ${temJardi ? '<span class="jardi-badge-ativo">● Destaque Jardi</span>' : ''}
-            </label>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <input type="checkbox" ${checked} aria-label="Selecionar ${nome}" onchange="alternarSelecaoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'), this.checked)">
+              <button type="button" class="btn-acess" aria-expanded="false" aria-controls="${sanfonaId}" onclick="alternarSanfonaCandidatoEmpresa('${sanfonaId}', this)" style="background:none;border:none;color:var(--primary-dark);font-weight:bold;padding:0;text-decoration:underline;">
+                ${nome}
+              </button>
+              ${ehAderente ? '<span class="jardi-badge-ativo">✓ Aderente</span>' : ''}
+            </div>
             <span style="font-size: 0.85rem; color: #555;">${cidadeCand || 'Local não informado'}</span>
           </div>
-          <p style="margin: 6px 0 10px 0; font-size: 0.9rem;"><strong>Habilidades / Perfil:</strong> ${habs}</p>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="btn-action btn-small" style="background-color: #004182;" onclick="visualizarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEscapado}'))">📄 Visualizar Currículo</button>
-            <button type="button" class="btn-action btn-small btn-accent" onclick="baixarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEscapado}'))">⬇️ Baixar Currículo</button>
-            <button type="button" class="btn-action btn-small" style="background-color: #333;" onclick="salvarCandidatoEmpresa(decodeURIComponent('${cidEscapado}'))">💾 Salvar</button>
+          <p style="margin: 6px 0 8px 0; font-size: 0.9rem;"><strong>Habilidades / Perfil:</strong> ${habs}</p>
+          <div id="${sanfonaId}" class="sub-box hidden" style="margin: 8px 0;">
+            <p style="margin:0 0 4px 0;"><strong>Nome completo:</strong> ${nome}</p>
+            <p style="margin:0 0 4px 0;"><strong>E-mail:</strong> ${email}</p>
+            <p style="margin:0 0 6px 0;"><strong>WhatsApp:</strong> ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" style="color:#1b5e20;font-weight:bold;">${foneBruto} (Abrir WhatsApp / Business)</a>` : (foneBruto || 'Não informado')}</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-small btn-accent">💬 WhatsApp (Mensagem Jardi)</a>` : ''}
+              <a href="mailto:${email}?subject=${encodeURIComponent('Vaga ' + vaga.titulo)}" class="btn-action btn-small" style="background-color:#004182;">✉️ E-mail</a>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+            <button type="button" class="btn-action btn-small" style="background-color: #004182;" onclick="visualizarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'))">📄 Abrir Currículo</button>
+            <button type="button" class="btn-action btn-small btn-accent" onclick="baixarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'))">⬇️ Baixar em PDF</button>
+            <button type="button" class="btn-action btn-small" style="background-color: #2e7d32;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'aderente')">✅ Aderente</button>
+            <button type="button" class="btn-action btn-small" style="background-color: #6c757d;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'oculto')">👁️ Ocultar</button>
+            <button type="button" class="btn-action btn-small" style="background-color: #c62828;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'excluido')">🗑️ Excluir</button>
           </div>
         </div>
       `;
     }).join('');
 
+    const paginacaoHtml = totalPaginas > 1 ? `
+      <div style="display:flex; gap:10px; justify-content:center; align-items:center; margin-top:14px;">
+        <button type="button" class="btn-acess" onclick="mudarPaginaTriagem(-1)" ${paginaTriagemAtual <= 1 ? 'disabled' : ''}>⬅️ Anterior (15)</button>
+        <strong>Página ${paginaTriagemAtual} de ${totalPaginas}</strong>
+        <button type="button" class="btn-acess" onclick="mudarPaginaTriagem(1)" ${paginaTriagemAtual >= totalPaginas ? 'disabled' : ''}>Próxima (15) ➡️</button>
+      </div>
+    ` : '';
+
+    listaEl.innerHTML = htmlItens + paginacaoHtml;
     atualizarBarraSelecionados(vaga.id);
   }
 
   function alternarSelecaoCandidato(vagaId, candId, marcado) {
-    if (!Array.isArray(selecionadosPorVaga[vagaId])) {
-      selecionadosPorVaga[vagaId] = [];
-    }
+    if (!Array.isArray(selecionadosPorVaga[vagaId])) selecionadosPorVaga[vagaId] = [];
     if (marcado) {
-      if (!selecionadosPorVaga[vagaId].includes(candId)) {
-        selecionadosPorVaga[vagaId].push(candId);
-      }
+      if (!selecionadosPorVaga[vagaId].includes(candId)) selecionadosPorVaga[vagaId].push(candId);
     } else {
       selecionadosPorVaga[vagaId] = selecionadosPorVaga[vagaId].filter(id => id !== candId);
     }
-    try {
-      localStorage.setItem('rhSemLimites_selecionadosEmpresa', JSON.stringify(selecionadosPorVaga));
-    } catch (e) {}
+    try { localStorage.setItem('rhSemLimites_selecionadosEmpresa', JSON.stringify(selecionadosPorVaga)); } catch (e) {}
     atualizarBarraSelecionados(vagaId);
   }
 
@@ -3109,7 +3159,7 @@
     const whats = c.whatsapp || c.telefone || 'Não informado';
     const cidade = [c.cidade, c.uf || c.estado].filter(Boolean).join('/') || 'Não informada';
     const escolaridade = c.escolaridade || 'Não informada';
-    const habilidades = c.habilidades || c.competencias || c.areaAtuacao || 'Não informadas';
+    const habilidades = c.habilidades || c.competencias || c.profissao || c.areaAtuacao || 'Não informadas';
     const resumo = c.resumo || c.objetivo || 'Perfil cadastrado na plataforma RH Sem Limites.';
     return `CURRÍCULO - RH SEM LIMITES\nNome: ${nome}\nE-mail: ${email}\nWhatsApp: ${whats}\nCidade/UF: ${cidade}\nEscolaridade: ${escolaridade}\nHabilidades: ${habilidades}\nResumo: ${resumo}`;
   }
@@ -3123,7 +3173,7 @@
       <p style="margin: 0 0 6px 0;"><strong>Nome:</strong> ${nome}</p>
       <p style="margin: 0 0 6px 0;"><strong>Localidade:</strong> ${[c.cidade, c.uf || c.estado].filter(Boolean).join('/') || 'Não informada'}</p>
       <p style="margin: 0 0 6px 0;"><strong>Escolaridade:</strong> ${c.escolaridade || 'Não informada'}</p>
-      <p style="margin: 0 0 6px 0;"><strong>Habilidades:</strong> ${c.habilidades || c.competencias || c.areaAtuacao || 'Não informadas'}</p>
+      <p style="margin: 0 0 6px 0;"><strong>Habilidades:</strong> ${c.habilidades || c.competencias || c.profissao || c.areaAtuacao || 'Não informadas'}</p>
       <p style="margin: 0;"><strong>Resumo / Objetivo:</strong> ${c.resumo || c.objetivo || 'Perfil cadastrado na RH Sem Limites.'}</p>
     `;
     document.getElementById('btnBaixarCurriculoModal').onclick = () => baixarCurriculoCandidato(vagaId, candId);
@@ -3138,15 +3188,18 @@
   function baixarCurriculoCandidato(vagaId, candId) {
     const c = buscarCandidatoPorId(vagaId, candId);
     if (!c) return;
-    const nome = (c.nome || c.nomeCompleto || 'candidato').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const blob = new Blob([montarTextoCurriculo(c)], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `curriculo-${nome}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    alert(`Currículo de ${c.nome || c.nomeCompleto || 'candidato'} baixado com sucesso!`);
+    const texto = montarTextoCurriculo(c).replace(/\n/g, '<br>');
+    const jan = window.open('', '_blank', 'width=800,height=600');
+    if (!jan) {
+      alert('Permita pop-ups para gerar o PDF do currículo.');
+      return;
+    }
+    jan.document.write(`
+      <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo - ${c.nome || 'Candidato'}</title>
+      <style>body{font-family:Arial,sans-serif;padding:30px;line-height:1.6;color:#111;}h1{color:#004182;border-bottom:2px solid #0a66c2;padding-bottom:8px;}</style>
+      </head><body><h1>RH Sem Limites — Currículo</h1><p>${texto}</p><script>window.onload=function(){window.print();};<\/script></body></html>
+    `);
+    jan.document.close();
   }
 
   function salvarCandidatoEmpresa(candId, objetoDireto) {
@@ -3155,9 +3208,7 @@
     if (!c) return;
     if (!candidatosSalvosEmpresa.some(item => (item.id || item.email) === (c.id || c.email))) {
       candidatosSalvosEmpresa.push(c);
-      try {
-        localStorage.setItem('rhSemLimites_candidatosSalvosEmpresa', JSON.stringify(candidatosSalvosEmpresa));
-      } catch (e) {}
+      try { localStorage.setItem('rhSemLimites_candidatosSalvosEmpresa', JSON.stringify(candidatosSalvosEmpresa)); } catch (e) {}
     }
     alert(`Candidato(a) ${c.nome || c.nomeCompleto || ''} salvo(a) na lista da empresa!`);
   }
@@ -3180,10 +3231,11 @@
 
   function aplicarModeloMensagemJardi(tipo) {
     const textarea = document.getElementById('textoMensagemSelecionados');
+    const promptBase = (jardiConfigCache && jardiConfigCache.mensagem_prompt) ? `${jardiConfigCache.mensagem_prompt} ` : '';
     if (tipo === 'contato_breve') {
-      textarea.value = 'Olá {nome}! Você foi selecionado(a) para a etapa da vaga {vaga} na RH Sem Limites. Em breve entraremos em contato para alinhar os próximos passos.';
+      textarea.value = `${promptBase}Olá {nome}! Você foi selecionado(a) para a etapa da vaga {vaga} na RH Sem Limites. Em breve entraremos em contato para alinhar os próximos passos.`;
     } else {
-      textarea.value = 'Olá {nome}! Você foi selecionado(a) para entrevista da vaga {vaga} (com auxílio da Jardi). Em breve marcaremos o horário com você!';
+      textarea.value = `${promptBase}Olá {nome}! Você foi selecionado(a) para entrevista da vaga {vaga} (com auxílio da Jardi). Em breve marcaremos o horário com você!`;
     }
   }
 
@@ -3215,16 +3267,16 @@
 
     const comNumero = itens.filter(i => i.numeroWa);
     if (comNumero.length > 0) {
-      window.open(`https://wa.me/${comNumero[0].numeroWa}?text=${encodeURIComponent(comNumero[0].msgPersonalizada)}`, '_blank', 'noopener,noreferrer');
+      window.open(`https://api.whatsapp.com/send?phone=${comNumero[0].numeroWa}&text=${encodeURIComponent(comNumero[0].msgPersonalizada)}`, '_blank', 'noopener,noreferrer');
     }
 
     boxLinks.innerHTML = `
-      <p style="margin: 0 0 8px 0; font-size: 0.9rem;"><strong>Mensagens personalizadas geradas (${itens.length}):</strong> Clique abaixo para abrir o WhatsApp de cada candidato selecionado.</p>
+      <p style="margin: 0 0 8px 0; font-size: 0.9rem;"><strong>Mensagens personalizadas geradas (${itens.length}):</strong> Clique abaixo para abrir o WhatsApp / Business de cada candidato selecionado.</p>
       ${itens.map(i => `
         <div style="background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin-bottom: 6px; font-size: 0.88rem;">
           <strong>${i.nome}:</strong> ${i.msgPersonalizada}
           ${i.numeroWa
-            ? `<br><a href="https://wa.me/${i.numeroWa}?text=${encodeURIComponent(i.msgPersonalizada)}" target="_blank" rel="noopener noreferrer" style="color: #1b5e20; font-weight: bold;">💬 Abrir WhatsApp de ${i.nome}</a>`
+            ? `<br><a href="https://api.whatsapp.com/send?phone=${i.numeroWa}&text=${encodeURIComponent(i.msgPersonalizada)}" target="_blank" rel="noopener noreferrer" style="color: #1b5e20; font-weight: bold;">💬 Abrir WhatsApp de ${i.nome}</a>`
             : `<br><span style="color: #8d6e00;">WhatsApp não informado no cadastro deste candidato.</span>`
           }
         </div>
@@ -3247,11 +3299,9 @@
   }
 
   function editarPerfilEmpresa() {
-    const cnpjLimpo = empresaAtiva ? String(empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '') : '';
+    const cnpjLimpo = empresaAtiva ? String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '') : '';
     const emailLimpo = empresaAtiva ? String(empresaAtiva.email || '').trim().toLowerCase() : '';
-    try {
-      sessionStorage.setItem(CHAVE_EDICAO_SESSAO_EMP, JSON.stringify({ cnpj: cnpjLimpo, email: emailLimpo }));
-    } catch (e) {}
+    try { sessionStorage.setItem(CHAVE_EDICAO_SESSAO_EMP, JSON.stringify({ cnpj: cnpjLimpo, email: emailLimpo })); } catch (e) {}
     const qs = new URLSearchParams({ editar: '1' });
     if (cnpjLimpo) qs.set('documento', cnpjLimpo);
     if (emailLimpo) qs.set('email', emailLimpo);
@@ -3260,18 +3310,19 @@
 
   async function excluirContaEmpresa() {
     if (confirm('Deseja realmente excluir sua conta? Esta ação é irreversível.')) {
-      if (empresaAtiva && empresaAtiva.cnpjNormalizado) {
+      const cnpjLimpo = empresaAtiva ? String(empresaAtiva.cnpj_normalizado || empresaAtiva.cnpjNormalizado || empresaAtiva.cnpj || '').replace(/\D/g, '') : '';
+      if (cnpjLimpo) {
         try {
           const empresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
-          const filtradas = empresas.filter(e => String(e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') !== empresaAtiva.cnpjNormalizado);
+          const filtradas = empresas.filter(e => String(e.cnpj_normalizado || e.cnpjNormalizado || e.cnpj || '').replace(/\D/g, '') !== cnpjLimpo);
           localStorage.setItem('rhSemLimites_empresas', JSON.stringify(filtradas));
 
           const usuarios = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
-          const uFiltrados = usuarios.filter(u => String(u.documentoDigitos || u.documento || '').replace(/\D/g, '') !== empresaAtiva.cnpjNormalizado);
+          const uFiltrados = usuarios.filter(u => String(u.documentoDigitos || u.documento || '').replace(/\D/g, '') !== cnpjLimpo);
           localStorage.setItem('rhSemLimites_usuariosCadastrados', JSON.stringify(uFiltrados));
         } catch (err) {}
-        await excluirEmpresaSupabase(empresaAtiva.cnpjNormalizado);
-        localStorage.removeItem(`rhSemLimites_estadoPlano_${empresaAtiva.cnpjNormalizado}`);
+        await excluirEmpresaSupabase(cnpjLimpo);
+        localStorage.removeItem(`rhSemLimites_estadoPlano_${cnpjLimpo}`);
       }
       localStorage.removeItem('rhSemLimites_empresaAtiva');
       localStorage.removeItem('rhSemLimites_estadoPlanoEmpresa');
@@ -3292,9 +3343,7 @@
       textarea.value = `Olá! Sou da empresa ${nomeEmp} (CNPJ: ${cnpjEmp}). Tivemos um problema no pagamento de ${itemRef} e precisamos de suporte para liberação manual.`;
     }
     alternarBloco('boxSuporteLiberacaoPagamento', btn, 'Suporte de pagamento e liberação manual');
-    if (!box.classList.contains('hidden')) {
-      textarea.focus();
-    }
+    if (!box.classList.contains('hidden')) textarea.focus();
   }
 
   async function enviarMensagemSuportePagamento() {
@@ -3307,11 +3356,7 @@
       tipo: 'suporte_pagamento_liberacao',
       assunto: 'Empresa — Suporte de Pagamento / Liberação Manual (WhatsApp)',
       mensagem: msg,
-      detalhes: {
-        planoCodigo: estadoEmpresa.planoCodigo,
-        ultimoCheckout: estadoEmpresa.ultimoCheckoutIniciado || null,
-        canal: 'whatsapp'
-      }
+      detalhes: { planoCodigo: estadoEmpresa.planoCodigo, ultimoCheckout: estadoEmpresa.ultimoCheckoutIniciado || null, canal: 'whatsapp' }
     });
     abrirWhatsAppComMensagem(msg);
     falarPainelEmpresa('Mensagem de suporte registrada e aberta no WhatsApp.');
@@ -3319,12 +3364,7 @@
 
   function abrirModalPagamentoMercadoPago(codigoSelecao, nomeItem, valorTexto) {
     selecaoPagamentoPendente = { codigo: codigoSelecao, nome: nomeItem, valor: valorTexto };
-    estadoEmpresa.ultimoCheckoutIniciado = {
-      codigo: codigoSelecao,
-      nome: nomeItem,
-      valor: valorTexto,
-      iniciadoEm: new Date().toISOString()
-    };
+    estadoEmpresa.ultimoCheckoutIniciado = { codigo: codigoSelecao, nome: nomeItem, valor: valorTexto, iniciadoEm: new Date().toISOString() };
     salvarEstadoPlano();
 
     const desc = document.getElementById('descricaoModalMP');
@@ -3346,242 +3386,45 @@
     falarPainelEmpresa('Direcionando para o Mercado Pago.');
   }
 
+  let paginaTriagemAtual = 1;
+  const TAMANHO_PAGINA_TRIAGEM = 15;
+  let statusTriagemPorVaga = {};
+  try { statusTriagemPorVaga = JSON.parse(localStorage.getItem('rhSemLimites_statusTriagemEmpresa') || '{}'); } catch (e) {}
 
-/* === PATCH EMPRESA: TRIAGEM SEM CAÇA-RATOS, SANFONA, 15 EM 15, PDF E LIMPEZA AO SAIR === */
-let paginaTriagemAtual = 1;
-const TAMANHO_PAGINA_TRIAGEM = 15;
-let statusTriagemPorVaga = {};
-try {
-  statusTriagemPorVaga = JSON.parse(localStorage.getItem('rhSemLimites_statusTriagemEmpresa') || '{}');
-} catch (e) {}
-
-function salvarStatusTriagemLocal() {
-  try {
-    localStorage.setItem('rhSemLimites_statusTriagemEmpresa', JSON.stringify(statusTriagemPorVaga));
-  } catch (e) {}
-}
-
-function definirStatusCandidatoTriagem(vagaId, candId, status) {
-  if (!statusTriagemPorVaga[vagaId]) statusTriagemPorVaga[vagaId] = {};
-  statusTriagemPorVaga[vagaId][candId] = status;
-  salvarStatusTriagemLocal();
-  renderizarTriagemCandidatos();
-}
-
-obterCandidatosParaVaga = function(vaga) {
-  const todos = obterBaseCandidatos();
-  const registrosCandidatura = obterCandidaturasRegistradas(vaga);
-
-  const inscritosDasCandidaturas = registrosCandidatura.map((reg, idx) => {
-    const cInfo = (reg.candidato && typeof reg.candidato === 'object') ? reg.candidato : reg;
-    const cpfLimpo = String(cInfo.cpfNormalizado || cInfo.cpf || reg.cpf || '').replace(/\D/g, '');
-    const cadBase = todos.find(c => {
-      const bCpf = String((c && (c.cpfNormalizado || c.cpf)) || '').replace(/\D/g, '');
-      return cpfLimpo && bCpf && bCpf === cpfLimpo;
-    }) || {};
-    const resumoCurriculo = (reg.curriculoGerado && reg.curriculoGerado.resumo) ? reg.curriculoGerado.resumo : '';
-    const profissoesLista = Array.isArray(cInfo.profissoes) && cInfo.profissoes.length
-      ? cInfo.profissoes.join(', ')
-      : (Array.isArray(cadBase.profissoes) ? cadBase.profissoes.join(', ') : '');
-
-    return {
-      ...cadBase,
-      ...cInfo,
-      id: cadBase.id || cpfLimpo || cInfo.email || reg.idCandidatura || ('insc_' + idx),
-      cpf: cpfLimpo || cadBase.cpf || '',
-      nome: cInfo.nome || cadBase.nome || 'Candidato(a)',
-      email: cInfo.email || cadBase.email || '',
-      whatsapp: cInfo.whatsapp || cInfo.telefone || cadBase.whatsapp || cadBase.telefone || '',
-      cidade: cInfo.cidade || (cadBase.endereco && cadBase.endereco.cidade) || cadBase.cidade || '',
-      uf: cInfo.estado || (cadBase.endereco && cadBase.endereco.estado) || cadBase.uf || '',
-      pcd: Boolean(cInfo.possuiPcd ?? cInfo.pcd ?? cadBase.possuiPcd ?? cadBase.pcd),
-      jovemAprendiz: Boolean(cInfo.menorAprendiz ?? cInfo.jovemAprendiz ?? cadBase.menorAprendiz ?? cadBase.jovemAprendiz),
-      habilidades: cadBase.habilidades || cadBase.competencias || profissoesLista || cInfo.cargoDesejado || 'Habilidades cadastradas no perfil',
-      resumo: resumoCurriculo || cadBase.resumo || cInfo.historicoProfissional || 'Candidatura enviada na plataforma RH Sem Limites.'
-    };
-  });
-
-  const inscritosDiretosBase = todos.filter(c => {
-    const vagasCand = Array.isArray(c.vagasCandidatadas) ? c.vagasCandidatadas : [];
-    return vagasCand.includes(vaga.id) || vagasCand.includes(vaga.titulo);
-  });
-
-  const mapaInscritos = new Map();
-  [...inscritosDasCandidaturas, ...inscritosDiretosBase].forEach((c, idx) => {
-    const chave = String((c && (c.cpfNormalizado || c.cpf || c.email || c.id)) || `cand_vaga_${idx}`);
-    mapaInscritos.set(chave, { ...(mapaInscritos.get(chave) || {}), ...c });
-  });
-
-  const inscritosReais = Array.from(mapaInscritos.values());
-  if (!inscritosReais.length) return [];
-
-  return inscritosReais.filter(c => {
-    const ehPcd = Boolean(c.pcd || c.possuiPcd);
-    const ehAprendiz = Boolean(c.jovemAprendiz || c.menorAprendiz);
-    if (vaga.publicoAfirmativo === 'pcd') return ehPcd;
-    if (vaga.publicoAfirmativo === 'aprendiz') return ehAprendiz;
-    if (vaga.publicoAfirmativo === 'aprendiz_pcd') return Boolean(ehPcd || ehAprendiz);
-    return true;
-  });
-};
-
-function alternarSanfonaCandidatoEmpresa(sanfonaId, btn) {
-  const el = document.getElementById(sanfonaId);
-  if (!el) return;
-  const abrir = el.classList.contains('hidden');
-  el.classList.toggle('hidden');
-  if (btn) btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-}
-
-function mudarPaginaTriagem(delta) {
-  paginaTriagemAtual = Math.max(1, paginaTriagemAtual + delta);
-  renderizarTriagemCandidatos();
-}
-
-renderizarTriagemCandidatos = function() {
-  const vagaId = document.getElementById('seletorVagaTriagem').value;
-  const vagas = obterVagasDaEmpresaAtual();
-  const vaga = vagas.find(v => v.id === vagaId);
-  const resumoEl = document.getElementById('resumoInscritosVaga');
-  const listaEl = document.getElementById('listaCandidatosTriagem');
-
-  if (!vaga) {
-    resumoEl.textContent = '';
-    listaEl.innerHTML = '';
-    atualizarBarraSelecionados('');
-    return;
+  function salvarStatusTriagemLocal() {
+    try { localStorage.setItem('rhSemLimites_statusTriagemEmpresa', JSON.stringify(statusTriagemPorVaga)); } catch (e) {}
   }
 
-  let candidatos = obterCandidatosParaVaga(vaga);
-  const mapaStatus = statusTriagemPorVaga[vaga.id] || {};
-  candidatos = candidatos.filter((c, idx) => {
-    const cid = c.id || c.cpf || c.email || ('cand_' + idx);
-    return mapaStatus[cid] !== 'excluido' && mapaStatus[cid] !== 'oculto';
+  function definirStatusCandidatoTriagem(vagaId, candId, status) {
+    if (!statusTriagemPorVaga[vagaId]) statusTriagemPorVaga[vagaId] = {};
+    statusTriagemPorVaga[vagaId][candId] = status;
+    salvarStatusTriagemLocal();
+    renderizarTriagemCandidatos();
+  }
+
+  function alternarSanfonaCandidatoEmpresa(sanfonaId, btn) {
+    const el = document.getElementById(sanfonaId);
+    if (!el) return;
+    const abrir = el.classList.contains('hidden');
+    el.classList.toggle('hidden');
+    if (btn) btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  }
+
+  function mudarPaginaTriagem(delta) {
+    paginaTriagemAtual = Math.max(1, paginaTriagemAtual + delta);
+    renderizarTriagemCandidatos();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const btnSair = document.querySelector('header.welcome-card a[href="index.html"]');
+    if (btnSair) {
+      btnSair.addEventListener('click', () => {
+        if (timerSyncEmpresa) clearInterval(timerSyncEmpresa);
+        localStorage.removeItem('rhSemLimites_empresaAtiva');
+        localStorage.removeItem('rhSemLimites_estadoPlanoEmpresa');
+      });
+    }
   });
-
-  const totalInscritos = candidatos.length;
-  if (triagemJardiAtiva) {
-    candidatos = [...candidatos].sort((a, b) => calcularAderenciaCandidato(b, vaga) - calcularAderenciaCandidato(a, vaga));
-  }
-
-  const totalPaginas = Math.max(1, Math.ceil(candidatos.length / TAMANHO_PAGINA_TRIAGEM));
-  if (paginaTriagemAtual > totalPaginas) paginaTriagemAtual = totalPaginas;
-  const inicio = (paginaTriagemAtual - 1) * TAMANHO_PAGINA_TRIAGEM;
-  const paginados = candidatos.slice(inicio, inicio + TAMANHO_PAGINA_TRIAGEM);
-
-  resumoEl.textContent = `Total de inscritos na vaga "${vaga.titulo}": ${totalInscritos} candidato(s) — Página ${paginaTriagemAtual} de ${totalPaginas} (${paginados.length} exibidos).`;
-
-  if (!paginados.length) {
-    listaEl.innerHTML = '<p style="font-style: italic; color: #777;">Nenhum candidato se inscreveu para esta vaga até o momento.</p>';
-    atualizarBarraSelecionados(vaga.id);
-    return;
-  }
-
-  const marcados = selecionadosPorVaga[vaga.id] || [];
-  const diretrizMsg = (configMasterCache.diretrizesJardiModos && configMasterCache.diretrizesJardiModos.mensagem) || '';
-
-  const htmlItens = paginados.map((c, idx) => {
-    const cid = c.id || c.cpf || c.email || ('cand_' + idx);
-    const nome = c.nome || c.nomeCompleto || 'Candidato';
-    const email = c.email || 'Não informado';
-    const foneBruto = String(c.whatsapp || c.telefone || '').trim();
-    const foneDigitos = foneBruto.replace(/\D/g, '');
-    const waNum = foneDigitos.length >= 10 ? (foneDigitos.startsWith('55') ? foneDigitos : '55' + foneDigitos) : '';
-    const habs = c.habilidades || c.competencias || c.areaAtuacao || 'Habilidades cadastradas no perfil';
-    const cidadeCand = [c.cidade, c.uf || c.estado].filter(Boolean).join('/');
-    const ehAderente = mapaStatus[cid] === 'aderente';
-    const checked = marcados.includes(cid) ? 'checked' : '';
-    const cidEsc = encodeURIComponent(cid);
-    const sanfonaId = `sanfona_emp_${paginaTriagemAtual}_${idx}`;
-
-    const msgJardi = encodeURIComponent(
-      (diretrizMsg ? `[Jardi] ` : '') +
-      `Olá ${nome}! Seu perfil foi selecionado na triagem da vaga ${vaga.titulo} na RH Sem Limites. Podemos conversar?`
-    );
-
-    const blocoContato = triagemJardiAtiva
-      ? `
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-          ${waNum ? `<a href="https://wa.me/${waNum}?text=${msgJardi}" target="_blank" rel="noopener noreferrer" class="btn-action btn-small btn-accent">💬 WhatsApp (Mensagem Jardi)</a>` : ''}
-          <a href="mailto:${email}?subject=${encodeURIComponent('Vaga ' + vaga.titulo)}" class="btn-action btn-small" style="background-color:#004182;">✉️ E-mail</a>
-        </div>
-      `
-      : `
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-          ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" rel="noopener noreferrer" class="btn-action btn-small btn-accent">💬 WhatsApp</a>` : ''}
-          <a href="mailto:${email}" class="btn-action btn-small" style="background-color:#004182;">✉️ E-mail</a>
-        </div>
-      `;
-
-    return `
-      <div class="candidato-item ${ehAderente ? 'jardi-prioridade' : ''}">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <input type="checkbox" ${checked} aria-label="Selecionar ${nome}" onchange="alternarSelecaoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'), this.checked)">
-            <button type="button" class="btn-acess" aria-expanded="false" aria-controls="${sanfonaId}" onclick="alternarSanfonaCandidatoEmpresa('${sanfonaId}', this)" style="background:none;border:none;color:var(--primary-dark);font-weight:bold;padding:0;text-decoration:underline;">
-              ${nome}
-            </button>
-            ${ehAderente ? '<span class="jardi-badge-ativo">✓ Aderente</span>' : ''}
-          </div>
-          <span style="font-size: 0.85rem; color: #555;">${cidadeCand || 'Local não informado'}</span>
-        </div>
-        <p style="margin: 6px 0 8px 0; font-size: 0.9rem;"><strong>Habilidades / Perfil:</strong> ${habs}</p>
-        <div id="${sanfonaId}" class="sub-box hidden" style="margin: 8px 0;">
-          <p style="margin:0 0 4px 0;"><strong>Nome completo:</strong> ${nome}</p>
-          <p style="margin:0 0 4px 0;"><strong>E-mail:</strong> ${email}</p>
-          <p style="margin:0 0 6px 0;"><strong>WhatsApp:</strong> ${foneBruto || 'Não informado'}</p>
-          ${blocoContato}
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
-          <button type="button" class="btn-action btn-small" style="background-color: #004182;" onclick="visualizarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'))">📄 Abrir Currículo</button>
-          <button type="button" class="btn-action btn-small btn-accent" onclick="baixarCurriculoCandidato('${vaga.id}', decodeURIComponent('${cidEsc}'))">⬇️ Baixar em PDF</button>
-          <button type="button" class="btn-action btn-small" style="background-color: #2e7d32;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'aderente')">✅ Aderente</button>
-          <button type="button" class="btn-action btn-small" style="background-color: #6c757d;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'oculto')">👁️ Ocultar</button>
-          <button type="button" class="btn-action btn-small" style="background-color: #c62828;" onclick="definirStatusCandidatoTriagem('${vaga.id}', decodeURIComponent('${cidEsc}'), 'excluido')">🗑️ Excluir</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  const paginacaoHtml = totalPaginas > 1 ? `
-    <div style="display:flex; gap:10px; justify-content:center; align-items:center; margin-top:14px;">
-      <button type="button" class="btn-acess" onclick="mudarPaginaTriagem(-1)" ${paginaTriagemAtual <= 1 ? 'disabled' : ''}>⬅️ Anterior (15)</button>
-      <strong>Página ${paginaTriagemAtual} de ${totalPaginas}</strong>
-      <button type="button" class="btn-acess" onclick="mudarPaginaTriagem(1)" ${paginaTriagemAtual >= totalPaginas ? 'disabled' : ''}>Próxima (15) ➡️</button>
-    </div>
-  ` : '';
-
-  listaEl.innerHTML = htmlItens + paginacaoHtml;
-  atualizarBarraSelecionados(vaga.id);
-};
-
-baixarCurriculoCandidato = function(vagaId, candId) {
-  const c = buscarCandidatoPorId(vagaId, candId);
-  if (!c) return;
-  const texto = montarTextoCurriculo(c).replace(/\n/g, '<br>');
-  const jan = window.open('', '_blank', 'width=800,height=600');
-  if (!jan) {
-    alert('Permita pop-ups para gerar o PDF do currículo.');
-    return;
-  }
-  jan.document.write(`
-    <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Currículo - ${c.nome || 'Candidato'}</title>
-    <style>body{font-family:Arial,sans-serif;padding:30px;line-height:1.6;color:#111;}h1{color:#004182;border-bottom:2px solid #0a66c2;padding-bottom:8px;}</style>
-    </head><body><h1>RH Sem Limites — Currículo</h1><p>${texto}</p><script>window.onload=function(){window.print();};<\/script></body></html>
-  `);
-  jan.document.close();
-};
-
-document.addEventListener('DOMContentLoaded', () => {
-  const btnSair = document.querySelector('header.welcome-card a[href="index.html"]');
-  if (btnSair) {
-    btnSair.addEventListener('click', () => {
-      localStorage.removeItem('rhSemLimites_empresaAtiva');
-      localStorage.removeItem('rhSemLimites_estadoPlanoEmpresa');
-    });
-  }
-});
-
 </script>
 
 </body>

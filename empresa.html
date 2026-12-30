@@ -263,6 +263,16 @@
       outline: 3px solid var(--focus-outline);
     }
 
+    .aviso-sync {
+      background-color: #eef6f9;
+      border-left: 4px solid var(--primary);
+      color: #004182;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -299,6 +309,7 @@
   </div>
 
   <h1 id="tituloPaginaEmpresa">CADASTRO DA EMPRESA - RH SEM LIMITES</h1>
+  <div id="avisoSessaoAuth" class="aviso-sync hidden" role="status" aria-live="polite"></div>
 
   <form id="formEmpresa" autocomplete="off" onsubmit="finalizarCadastro(event)" aria-label="Formulário de Cadastro de Empresa">
 
@@ -502,6 +513,7 @@
   const CHAVE_EDICAO_SESSAO_EMP = "rhSemLimites_editandoEmpresa";
 
   let supabaseClientEmpresa = null;
+  let sessaoAuthEmpresa = null;
 
   function obterClienteSupabaseEmpresa() {
     if (supabaseClientEmpresa) return supabaseClientEmpresa;
@@ -519,17 +531,49 @@
     return supabaseClientEmpresa;
   }
 
+  async function obterSessaoAuthEmpresa() {
+    const client = obterClienteSupabaseEmpresa();
+    if (!client || !client.auth || typeof client.auth.getSession !== 'function') return null;
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (!error && data && data.session) {
+        sessaoAuthEmpresa = data.session;
+        return data.session;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function atualizarAvisoAuth(session) {
+    const el = document.getElementById('avisoSessaoAuth');
+    if (!el) return;
+    if (session && session.user) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    let primeiroAcesso = null;
+    try { primeiroAcesso = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null'); } catch (e) {}
+    if (primeiroAcesso && primeiroAcesso.tipo === 'empresa') {
+      el.textContent = 'Primeiro acesso detectado: complete os dados da empresa para sincronizar com o painel corporativo e o painel ADM. Caso tenha acabado de criar a conta, lembre-se de confirmar o e-mail no Supabase Auth para sessão ativa.';
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+      el.textContent = '';
+    }
+  }
+
   function normalizarRegistroEmpresa(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const baseJson = (raw.dados_json && typeof raw.dados_json === 'object') ? raw.dados_json : {};
     const baseDados = (raw.dados && typeof raw.dados === 'object') ? raw.dados : {};
     const mesclado = Object.assign({}, baseJson, baseDados, raw);
     const cnpjLimpo = String(
-      mesclado.cnpjNormalizado || mesclado.cnpj || mesclado.documento || mesclado.documentoDigitos || ''
+      mesclado.cnpj_normalizado || mesclado.cnpjNormalizado || mesclado.cnpj || mesclado.documento || mesclado.documentoDigitos || ''
     ).replace(/\D/g, '');
     const emailLimpo = String(mesclado.email || mesclado.emailResponsavel || '').trim().toLowerCase();
     const ufSigla = String(mesclado.uf || mesclado.estado || '').trim().toUpperCase();
-    const senhaLimpa = String(mesclado.senha || baseJson.senha || baseDados.senha || '').trim();
+    const ramoValor = mesclado.segmento || mesclado.ramo || '';
 
     return Object.assign({}, mesclado, {
       id: mesclado.id || (cnpjLimpo ? ('emp_' + cnpjLimpo) : ('emp_' + Date.now())),
@@ -537,10 +581,18 @@
       nomeFantasia: mesclado.nomeFantasia || mesclado.nome_fantasia || '',
       cnpj: cnpjLimpo.length === 14 ? formatarCNPJTexto(cnpjLimpo) : (mesclado.cnpj || ''),
       cnpjNormalizado: cnpjLimpo,
+      cnpj_normalizado: cnpjLimpo,
+      ramo: ramoValor,
+      segmento: ramoValor,
       email: emailLimpo,
       uf: ufSigla,
       estado: ufSigla,
-      senha: senhaLimpa
+      statusFinanceiro: mesclado.status_financeiro || mesclado.statusFinanceiro || 'ativo',
+      publicacaoLiberada: typeof mesclado.publicacao_liberada === 'boolean' ? mesclado.publicacao_liberada : Boolean(mesclado.publicacaoLiberada),
+      fluxosLiberados: (mesclado.fluxos_liberados && typeof mesclado.fluxos_liberados === 'object')
+        ? mesclado.fluxos_liberados
+        : ((mesclado.fluxosLiberados && typeof mesclado.fluxosLiberados === 'object') ? mesclado.fluxosLiberados : {}),
+      user_id: mesclado.user_id || null
     });
   }
 
@@ -549,28 +601,31 @@
     if (!client || typeof client.from !== 'function') return null;
     const cnpjLimpo = String(cnpjDigitos || '').replace(/\D/g, '');
     const email = String(emailLimpo || '').trim().toLowerCase();
+    const idCandidato = cnpjLimpo ? ('emp_' + cnpjLimpo) : '';
     if (!cnpjLimpo && !email) return null;
 
     try {
+      if (idCandidato) {
+        const resId = await client.from('empresas').select('*').eq('id', idCandidato).limit(1);
+        if (!resId.error && Array.isArray(resId.data) && resId.data.length) {
+          return normalizarRegistroEmpresa(resId.data[0]);
+        }
+      }
       if (cnpjLimpo) {
+        const resNorm = await client.from('empresas').select('*').eq('cnpj_normalizado', cnpjLimpo).limit(1);
+        if (!resNorm.error && Array.isArray(resNorm.data) && resNorm.data.length) {
+          return normalizarRegistroEmpresa(resNorm.data[0]);
+        }
         const candidatosCnpj = [cnpjLimpo, formatarCNPJTexto(cnpjLimpo)].filter(Boolean);
         for (const docBusca of candidatosCnpj) {
-          const resCnpj = await client
-            .from('empresas')
-            .select('*')
-            .eq('cnpj', docBusca)
-            .limit(1);
+          const resCnpj = await client.from('empresas').select('*').eq('cnpj', docBusca).limit(1);
           if (!resCnpj.error && Array.isArray(resCnpj.data) && resCnpj.data.length) {
             return normalizarRegistroEmpresa(resCnpj.data[0]);
           }
         }
       }
       if (email) {
-        const resEmail = await client
-          .from('empresas')
-          .select('*')
-          .eq('email', email)
-          .limit(1);
+        const resEmail = await client.from('empresas').select('*').eq('email', email).limit(1);
         if (!resEmail.error && Array.isArray(resEmail.data) && resEmail.data.length) {
           return normalizarRegistroEmpresa(resEmail.data[0]);
         }
@@ -579,45 +634,29 @@
     return null;
   }
 
-  function obterSenhaRegistradaEmpresa(cnpjDigitos, emailCorporativo, empresaAnterior, empresaRemota) {
-    if (empresaAnterior && empresaAnterior.senha) return String(empresaAnterior.senha).trim();
-    if (empresaRemota && empresaRemota.senha) return String(empresaRemota.senha).trim();
-
-    const candidatos = [cnpjDigitos, formatarCNPJTexto(cnpjDigitos)].filter(Boolean);
-    try {
-      const primeiro = JSON.parse(localStorage.getItem('rhSemLimites_primeiroAcesso') || 'null');
-      if (primeiro && primeiro.senha) {
-        const docP = String(primeiro.documentoDigitos || primeiro.documento || primeiro.cnpj || '').replace(/\D/g, '');
-        if (docP === cnpjDigitos || (emailCorporativo && String(primeiro.email || '').toLowerCase() === emailCorporativo)) {
-          return String(primeiro.senha).trim();
-        }
-      }
-    } catch (e) {}
-
-    try {
-      const usuarios = JSON.parse(localStorage.getItem('rhSemLimites_usuariosCadastrados') || '[]');
-      if (Array.isArray(usuarios)) {
-        const achado = usuarios.find(u => {
-          const docU = String(u.documentoDigitos || u.documento || u.cnpj || '').replace(/\D/g, '');
-          return (docU && candidatos.includes(docU)) || (emailCorporativo && String(u.email || '').toLowerCase() === emailCorporativo);
-        });
-        if (achado && achado.senha) return String(achado.senha).trim();
-      }
-    } catch (e) {}
-
-    return '';
-  }
-
-  async function sincronizarEmpresaSupabase(dadosEmpresa) {
+  async function sincronizarEmpresaSupabase(dadosEmpresa, session) {
     const client = obterClienteSupabaseEmpresa();
     if (!client || typeof client.from !== 'function' || !dadosEmpresa) return { ok: false, registro: dadosEmpresa };
     try {
-      const cnpjLimpo = String(dadosEmpresa.cnpjNormalizado || dadosEmpresa.cnpj || '').replace(/\D/g, '');
+      const cnpjLimpo = String(dadosEmpresa.cnpj_normalizado || dadosEmpresa.cnpjNormalizado || dadosEmpresa.cnpj || '').replace(/\D/g, '');
       const ufSigla = String(dadosEmpresa.uf || dadosEmpresa.estado || '').trim().toUpperCase();
       const agoraIso = dadosEmpresa.atualizadoEm || new Date().toISOString();
+      const userId = (session && session.user && session.user.id) ? session.user.id : (dadosEmpresa.user_id || null);
+
+      const dadosJsonLimpo = Object.assign({}, dadosEmpresa, {
+        cnpj_normalizado: cnpjLimpo,
+        segmento: dadosEmpresa.ramo || dadosEmpresa.segmento || '',
+        status_financeiro: dadosEmpresa.statusFinanceiro || 'ativo',
+        publicacao_liberada: Boolean(dadosEmpresa.publicacaoLiberada),
+        fluxos_liberados: dadosEmpresa.fluxosLiberados || {},
+        atualizadoEm: agoraIso
+      });
+      delete dadosJsonLimpo.senha;
+
       const registroBanco = {
-        id: dadosEmpresa.id,
-        cnpj: cnpjLimpo || dadosEmpresa.cnpj,
+        id: dadosEmpresa.id || ('emp_' + cnpjLimpo),
+        cnpj: cnpjLimpo.length === 14 ? formatarCNPJTexto(cnpjLimpo) : dadosEmpresa.cnpj,
+        cnpj_normalizado: cnpjLimpo || null,
         razao_social: dadosEmpresa.razaoSocial,
         nome_fantasia: dadosEmpresa.nomeFantasia,
         email: dadosEmpresa.email,
@@ -625,29 +664,31 @@
         cidade: dadosEmpresa.cidade,
         estado: ufSigla,
         uf: ufSigla,
+        segmento: dadosEmpresa.ramo || dadosEmpresa.segmento || '',
+        status_financeiro: dadosEmpresa.statusFinanceiro || 'ativo',
+        publicacao_liberada: Boolean(dadosEmpresa.publicacaoLiberada),
+        fluxos_liberados: dadosEmpresa.fluxosLiberados || {},
         atualizado_em: agoraIso,
-        dados_json: Object.assign({}, dadosEmpresa, { atualizadoEm: agoraIso })
+        dados_json: dadosJsonLimpo
       };
-      if (dadosEmpresa.senha) {
-        registroBanco.senha = dadosEmpresa.senha;
-      }
+      if (userId) registroBanco.user_id = userId;
 
       const { data, error } = await client
         .from('empresas')
-        .upsert(registroBanco, { onConflict: 'cnpj' })
+        .upsert(registroBanco, { onConflict: 'id' })
         .select('*');
 
       if (error) {
-        return { ok: false, registro: dadosEmpresa };
+        return { ok: false, error, registro: dadosEmpresa };
       }
 
       const salvoRemoto = Array.isArray(data) && data.length
         ? normalizarRegistroEmpresa(data[0])
         : dadosEmpresa;
 
-      return { ok: true, registro: Object.assign({}, dadosEmpresa, salvoRemoto, { senha: salvoRemoto.senha || dadosEmpresa.senha || '' }) };
+      return { ok: true, registro: Object.assign({}, dadosEmpresa, salvoRemoto) };
     } catch (e) {
-      return { ok: false, registro: dadosEmpresa };
+      return { ok: false, error: e, registro: dadosEmpresa };
     }
   }
 
@@ -893,7 +934,8 @@
       document.getElementById('inscricaoEstadual').value = emp.inscricaoEstadual;
     }
 
-    if (emp.ramo) document.getElementById('ramoInput').value = emp.ramo;
+    const ramoVal = emp.ramo || emp.segmento;
+    if (ramoVal) document.getElementById('ramoInput').value = ramoVal;
 
     if (emp.tipoUnidade) {
       const radioUnidade = document.querySelector(`input[name="tipoUnidade"][value="${emp.tipoUnidade}"]`);
@@ -951,7 +993,7 @@
     const emailAlvo = String(emailLimpo || (edicaoSessao && edicaoSessao.email) || (empresaAtiva && empresaAtiva.email) || '').trim().toLowerCase();
 
     const naLista = listaEmpresas.find(item => {
-      const iCnpj = String(item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '');
+      const iCnpj = String(item.cnpj_normalizado || item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '');
       const iEmail = String(item.email || '').trim().toLowerCase();
       if (cnpjAlvo && iCnpj === cnpjAlvo) return true;
       if (!cnpjAlvo && emailAlvo && iEmail === emailAlvo) return true;
@@ -966,6 +1008,9 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     obterClienteSupabaseEmpresa();
+    const session = await obterSessaoAuthEmpresa();
+    atualizarAvisoAuth(session);
+
     const params = new URLSearchParams(window.location.search);
     const modoEditar = params.get('editar') === '1';
     const docUrl = String(params.get('documento') || params.get('cnpj') || '').replace(/\D/g, '');
@@ -978,25 +1023,26 @@
 
     const localEncontrada = localizarEmpresaLocal(docUrl, emailUrl);
     const cnpjBusca = docUrl || (localEncontrada && localEncontrada.cnpjNormalizado) || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? String(primeiroAcesso.documento || '').replace(/\D/g, '') : '');
-    const emailBusca = emailUrl || (localEncontrada && localEncontrada.email) || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? String(primeiroAcesso.email || '').trim().toLowerCase() : '');
+    const emailBusca = emailUrl || (localEncontrada && localEncontrada.email) || (primeiroAcesso && primeiroAcesso.tipo === 'empresa' ? String(primeiroAcesso.email || '').trim().toLowerCase() : (session && session.user ? String(session.user.email || '').trim().toLowerCase() : ''));
 
     const remota = await buscarEmpresaNoSupabase(cnpjBusca, emailBusca);
-    if (remota && remota.senha) {
+    if (remota) {
       empresaEmEdicao = Object.assign({}, empresaEmEdicao || {}, localEncontrada || {}, remota);
     }
 
-    if (modoEditar) {
-      let empresaEdicao = localEncontrada;
-      if (remota) {
-        empresaEdicao = Object.assign({}, localEncontrada || {}, remota);
-      }
+    if (modoEditar || remota) {
+      const empresaEdicao = remota
+        ? Object.assign({}, localEncontrada || {}, remota)
+        : localEncontrada;
 
-      if (empresaEdicao) {
+      if (empresaEdicao && (modoEditar || empresaEdicao.razaoSocial || empresaEdicao.nomeFantasia)) {
         empresaEmEdicao = empresaEdicao;
-        document.getElementById('tituloPaginaEmpresa').textContent = 'EDITAR PERFIL DA EMPRESA - RH SEM LIMITES';
-        document.getElementById('btnSalvarEmpresa').textContent = 'Salvar Alterações e Voltar ao Painel';
+        if (modoEditar) {
+          document.getElementById('tituloPaginaEmpresa').textContent = 'EDITAR PERFIL DA EMPRESA - RH SEM LIMITES';
+          document.getElementById('btnSalvarEmpresa').textContent = 'Salvar Alterações e Voltar ao Painel';
+        }
         preencherFormularioComDados(empresaEdicao);
-        falarEmpresa('Modo de edição da empresa carregado.');
+        falarEmpresa(modoEditar ? 'Modo de edição da empresa carregado.' : 'Dados da empresa carregados.');
         return;
       }
     }
@@ -1031,7 +1077,7 @@
   function persistirEmpresaLocal(dadosEmpresa, emailCorporativo, cnpjDigitos, cnpjFormatado, primeiroAcesso) {
     const listaEmpresas = JSON.parse(localStorage.getItem('rhSemLimites_empresas') || '[]');
     const lista = Array.isArray(listaEmpresas) ? listaEmpresas : [];
-    const idx = lista.findIndex(item => String(item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '') === cnpjDigitos);
+    const idx = lista.findIndex(item => String(item.cnpj_normalizado || item.cnpjNormalizado || item.cnpj || '').replace(/\D/g, '') === cnpjDigitos);
     if (idx >= 0) {
       lista[idx] = dadosEmpresa;
     } else {
@@ -1048,7 +1094,6 @@
       (emailCorporativo && String(u.email || '').toLowerCase() === emailCorporativo)
     );
     const senhaPreservada =
-      (dadosEmpresa && dadosEmpresa.senha) ||
       (uIdx >= 0 && listaUsuarios[uIdx].senha) ||
       (primeiroAcesso && primeiroAcesso.senha) ||
       '';
@@ -1085,6 +1130,7 @@
 
     if (btnSalvar) btnSalvar.disabled = true;
 
+    const session = await obterSessaoAuthEmpresa();
     const natureza = document.getElementById('naturezaJuridica').value;
     const ramo = document.getElementById('ramoInput').value.trim();
     const porte = document.getElementById('porteColaboradores').value;
@@ -1100,7 +1146,7 @@
     const emailCorporativo = document.getElementById('emailResponsavel').value.trim().toLowerCase();
     const whatsappContato = document.getElementById('telefoneResponsavel').value.trim();
     const uf = document.getElementById('estado').value.trim().toUpperCase();
-    const eraEdicao = Boolean(empresaEmEdicao);
+    const eraEdicao = Boolean(empresaEmEdicao && (empresaEmEdicao.razaoSocial || empresaEmEdicao.nomeFantasia));
     const agoraIso = new Date().toISOString();
 
     let primeiroAcesso = null;
@@ -1109,21 +1155,22 @@
     } catch (err) {}
 
     const remotaAtual = await buscarEmpresaNoSupabase(cnpjDigitos, emailCorporativo);
-    const senhaPreservada = obterSenhaRegistradaEmpresa(cnpjDigitos, emailCorporativo, empresaEmEdicao, remotaAtual);
+    const baseAnterior = Object.assign({}, remotaAtual || {}, empresaEmEdicao || {});
 
     let dadosEmpresa = {
-      ...(empresaEmEdicao || {}),
-      id: (empresaEmEdicao && empresaEmEdicao.id) ? empresaEmEdicao.id : ('emp_' + cnpjDigitos),
+      ...baseAnterior,
+      id: baseAnterior.id || ('emp_' + cnpjDigitos),
       razaoSocial: document.getElementById('razosocial').value.trim(),
       nomeFantasia: document.getElementById('nomeFantasia').value.trim(),
       cnpj: cnpjFormatado,
       cnpjNormalizado: cnpjDigitos,
-      senha: senhaPreservada,
+      cnpj_normalizado: cnpjDigitos,
       naturezaJuridica: natureza,
       natureza: natureza,
       inscricaoEstadual: isentoIE ? 'Isento' : document.getElementById('inscricaoEstadual').value.trim(),
       isentoIE: isentoIE,
       ramo: ramo,
+      segmento: ramo,
       tipoUnidade: tipoUnidadeEl ? tipoUnidadeEl.value : 'Matriz',
       temOutrasLojas: outrasLojasEl ? outrasLojasEl.value : 'Não',
       qtdLojas: document.getElementById('qtdLojas').value.trim(),
@@ -1148,9 +1195,13 @@
       website: document.getElementById('website').value.trim(),
       linkedinEmpresa: document.getElementById('linkedinEmpresa').value.trim(),
       lgpdAceito: document.getElementById('lgpdEmpresa').checked,
-      statusFinanceiro: (empresaEmEdicao && empresaEmEdicao.statusFinanceiro) ? empresaEmEdicao.statusFinanceiro : 'ativo',
+      statusFinanceiro: baseAnterior.statusFinanceiro || baseAnterior.status_financeiro || 'ativo',
+      publicacaoLiberada: typeof baseAnterior.publicacaoLiberada === 'boolean' ? baseAnterior.publicacaoLiberada : Boolean(baseAnterior.publicacao_liberada),
+      fluxosLiberados: baseAnterior.fluxosLiberados || baseAnterior.fluxos_liberados || {},
+      user_id: (session && session.user && session.user.id) ? session.user.id : (baseAnterior.user_id || null),
       atualizadoEm: agoraIso
     };
+    delete dadosEmpresa.senha;
 
     try {
       persistirEmpresaLocal(dadosEmpresa, emailCorporativo, cnpjDigitos, cnpjFormatado, primeiroAcesso);
@@ -1158,9 +1209,10 @@
       console.log('Erro ao salvar empresa localmente:', err);
     }
 
-    const resultadoSupa = await sincronizarEmpresaSupabase(dadosEmpresa);
+    const resultadoSupa = await sincronizarEmpresaSupabase(dadosEmpresa, session);
     if (resultadoSupa && resultadoSupa.registro) {
       dadosEmpresa = resultadoSupa.registro;
+      delete dadosEmpresa.senha;
       try {
         persistirEmpresaLocal(dadosEmpresa, emailCorporativo, cnpjDigitos, cnpjFormatado, primeiroAcesso);
       } catch (err) {}
@@ -1180,7 +1232,9 @@
       ? (resultadoSupa.ok
           ? 'Alterações da empresa salvas e sincronizadas com sucesso! Redirecionando para o painel corporativo.'
           : 'Alterações da empresa salvas no navegador! Redirecionando para o painel corporativo.')
-      : 'Cadastro da Empresa salvo com sucesso! Seja bem-vinda à RH Sem Limites.';
+      : (resultadoSupa.ok
+          ? 'Cadastro da Empresa salvo e sincronizado com sucesso! Seja bem-vinda à RH Sem Limites.'
+          : 'Cadastro da Empresa salvo no navegador! Seja bem-vinda à RH Sem Limites.');
 
     falarEmpresa(msgConfirmacao);
     alert(msgConfirmacao);
